@@ -7,7 +7,7 @@ description: admin-ui의 지표 증감 표시에서 공용 TrendBadge의 부호�
 
 적용 프로젝트는 `asan-metaverse-admin-ui`다. `asan-metaverse-user-ui`에 같은 자산이 존재한다는 계약이 아니다.
 
-2026-10-02 `feature/ec-seller-ui`의 `src/shared/ui/trend-badge/trend-badge.tsx`와 CSS, `widgets/ec-seller/ui/ec-trend-caption.tsx`를 재확인했다. 자산은 판매자 브랜치의 `b6fc92d2eed80a4920cc4681bda7f44a3565a8f5`에 커밋됐다. 사용 전 현재 worktree의 파일·계약을 확인한다. 카탈로그 등록 자체가 다른 브랜치에 컴포넌트를 배포하지 않는다.
+2026-11-10 admin-ui `sy-main` `c30f265`의 `src/shared/ui/trend-badge/trend-badge.tsx`와 CSS(`b6fc92d` 이후 변경 없음), `src/widgets/ec/ui/ec-trend-caption.tsx`(`6e5ea33`에서 `widgets/ec-seller`에서 이동)를 재확인했다. 사용처는 `EcTrendCaption`과 `src/pages/dashboard/ui/dashboard-view.tsx`다. 사용 전 현재 worktree의 파일·계약을 확인한다. 카탈로그 등록 자체가 다른 브랜치에 컴포넌트를 배포하지 않는다.
 
 ## 계약
 
@@ -33,4 +33,4 @@ import TrendBadge from "~/shared/ui/trend-badge/trend-badge";
 <TrendBadge value={-0.5} unit="%p" comparisonLabel="전월 대비" />
 ```
 
-`KpiCard.caption`을 사용할 수 있다. 판매자 작업 브랜치에서는 `trend` 헤더 슬롯도 추가됐으므로 실제 카드 계약을 확인한다. 기존 브랜치에도 슬롯이 있다고 가정하지 않는다.
+`KpiCard.caption`을 사용할 수 있다. admin-ui `sy-main`의 `KpiCard`에는 `trend?: ReactNode` 헤더 슬롯도 있다(사용처 `ec-admin-dashboard-view.tsx`, `dashboard-view.tsx`). 다른 프로젝트의 카드에도 슬롯이 있다고 가정하지 않는다.

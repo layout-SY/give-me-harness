@@ -18,6 +18,19 @@ description: 재사용 가능한 대상 훅을 탐색하고 분리 전에 공용
 
 `src/features/meeting/hook/` 아래의 미팅 RTC 훅이 존재하면 기능 내부 생명주기를 소유하는지 확인하며, 확인된 경우 공용 훅으로 승격하지 않습니다.
 
+## 프로젝트별 확인 (2026-11-10)
+
+위 표의 자산이 프로젝트마다 있는지는 다음과 같습니다. 이 목록 밖의 프로젝트나 이후 변경은 실제 검색으로 다시 확인합니다.
+
+- user-ui `sy-main` `ce0f151`: `useApi`, `useFetchAdapter`, 게시/구독이 모두 있습니다. 미팅 RTC 훅(`src/features/meeting/hook/`, `agora/` 포함)도 있습니다.
+- admin-ui `sy-main` `c30f265`: `useApi`와 게시/구독은 있습니다. `useFetchAdapter`는 `cd08d5e`에서 삭제되어 없으므로 admin-ui 재사용 후보로 쓰지 않습니다. `src/features/meeting`은 `d641bef`에서 제거되어 미팅 RTC 훅 확인은 해당하지 않습니다.
+
+admin-ui에서만 확인한 공용 훅입니다. user-ui에도 `src/shared/ui/dialog/hook.ts`가 있지만 계약은 대조하지 않았으므로 아래 계약을 user-ui에 적용하지 않습니다.
+
+| 자산 | 경로 | 계약 |
+| --- | --- | --- |
+| `useDialog`(admin-ui) | `src/shared/ui/dialog/hook.ts`, 공개 import `~/shared/ui/dialog` | `alert({ header?, content, callback? })`, `confirm({ header?, content }) => Promise<boolean>`, `result({ status: "success" \| "failure", message, code?, callback? })`를 돌려줍니다. 상태는 zustand store(`dialog.store.ts`) 하나에 있고 `src/app/App.tsx`의 `<Dialog />` 한 곳이 렌더합니다. `result`는 ALERT 유형으로 열리며 제목은 "성공" 또는 "실패 (code)"입니다. HeroUI가 아닌 네이티브 `<dialog>`입니다. `result`는 2026-10-29 `c554c6e`에서 추가됐습니다. |
+
 후보의 실제 경로와 사용처를 확인하고 다음을 추가로 기록합니다.
 
 - 상태와 effect의 소유권
