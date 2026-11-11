@@ -35,20 +35,25 @@ ReactNode를 받는 `.ts` 모델에 넣어야 하면 `createElement(PackageLineI
 
 ### 확인 범위와 현재 상태
 
-2026-11-10 사용자 프로젝트 `sy-main` `ce0f151`을 확인했다. 선언은 `^1.25.0`, package-lock.json과 설치본은 **1.28.0**이다.
+2026-11-11 사용자 프로젝트 `sy-main` `5c4efca`을 확인했다(해커톤-API `accd084` 병합 후, 2026-11-10 `ce0f151`과 아이콘 수치 동일). 선언은 `^1.25.0`, package-lock.json과 설치본은 **1.28.0**이다.
 
 - 공용 아이콘 어댑터 `src/shared/assets/icons/line-icons.ts`가 있다(`04de5aa`에서 추가, `8b760c0`에서 확장). admin-ui와 같은 위치·이름 규칙이며 named re-export만 한다. `size`, `strokeWidth`, `className`, SVG 접근성 속성 등 원래 props를 유지하고 색은 `currentColor`다.
 - export는 10종이다: `ArrowUpRightLineIcon`, `CheckLineIcon`, `ChevronLeftLineIcon`, `ChevronRightLineIcon`, `CircleLineIcon`, `CircleDotLineIcon`, `InfoLineIcon`, `MenuLineIcon`, `PencilLineIcon`, `StarLineIcon`. 각각 lucide 1.28.0의 같은 이름 export를 감싼다.
 - 어댑터 사용처는 8개 파일이다. `src/shared/ui/screen/screen-header.tsx`(`onBack`의 뒤로 버튼)와 `src/features/hackathon/ui/**` 7개 파일이다.
-- 어댑터 밖에서 27개 파일이 `lucide-react`를 직접 import한다. 내역은 `src/shared/ui` 10개, `src/features/ec` 12개, `src/features/meeting` 4개, `src/app/layout/UserAppShellView.tsx` 1개다. 예: `src/features/ec/ui/parts/ProductCard.tsx`의 `ShoppingCart`. 직접 import는 [UI 자산 선정과 라이브러리 정책](../../../policy/ui-library/SKILL.md)의 공용 어댑터 규칙과 맞지 않는 현재 상태다. 기존 사용처의 정리는 별도 작업이다.
+- 어댑터 밖에서 27개 파일이 `lucide-react`를 직접 import한다. 내역은 `src/shared/ui` 10개(`accordion`, `chip-group`, `choice-card-group`, `image-carousel/image-frame`, `image-gallery-modal`, `load-error`, `progress-steps`, `quantity-stepper`, `screen/top-app-bar`, `thumbnail`), `src/features/ec` 12개, `src/features/meeting` 4개, `src/app/layout/UserAppShellView.tsx` 1개다. 예: `src/features/ec/ui/parts/ProductCard.tsx`의 `ShoppingCart`. 직접 import는 [UI 자산 선정과 라이브러리 정책](../../../policy/ui-library/SKILL.md)의 공용 어댑터 규칙과 맞지 않는 현재 상태다. 기존 사용처의 정리는 별도 작업이다.
 - `UserAppShellView.tsx`의 `LogOut`·`Menu`는 어댑터가 없던 시점에 그 소비처 한정으로 직접 import를 택했다. 지금은 같은 아이콘을 감싼 `MenuLineIcon`이 있다. 이 파일은 새 소비처의 기준이 아니며 정리 대상이다.
 - 같은 프로젝트에 자체 SVG 세트 `src/shared/assets/icons/*.icon.tsx`가 있으며 21개 파일이 사용한다(테스트 제외). `siren.icon.tsx`는 lucide `siren`의 path를 옮긴 자체 SVG이며 ISC 고지를 주석에 둔다. 이 파일은 `lucide-react`를 import하지 않으므로 직접 import 파일 수는 문자열 검색이 아니라 `from "lucide-react"`로 센다.
 - 새 소비처는 패키지를 직접 import하지 않고 `~/shared/assets/icons/line-icons`의 `<Name>LineIcon`을 쓴다. 필요한 아이콘은 설치본의 export 이름을 확인한 뒤 named re-export로 한 줄씩 추가한다. 전체 namespace import나 동적 registry는 만들지 않는다. 기존 직접 import를 새 소비처의 기준으로 삼지 않는다.
+- 어댑터 추가는 공용 경로(`src/shared/assets`) 변경이므로 작업 범위에 포함됐는지 먼저 확인한다.
 
 ```tsx
-import { CircleDotLineIcon } from "~/shared/assets/icons/line-icons";
+import { ChevronRightLineIcon } from "~/shared/assets/icons/line-icons";
 
-<CircleDotLineIcon aria-hidden="true" size={16} />
+// src/features/hackathon/ui/MySubmissionPage.tsx
+<button type="button" className="hk-text-action" onClick={onViewResult}>
+  결과 보기
+  <ChevronRightLineIcon aria-hidden="true" size={16} />
+</button>
 ```
 
 ### 사용 시 주의
@@ -56,3 +61,4 @@ import { CircleDotLineIcon } from "~/shared/assets/icons/line-icons";
 - 장식 아이콘은 `aria-hidden="true"`로 숨기고, 아이콘만 있는 버튼은 `IconButton`의 `aria-label` 또는 `title`로 버튼 자체의 이름을 제공한다.
 - HeroUI `Button`·`IconButton` 안의 아이콘 크기는 HeroUI CSS(`.button svg`)가 정하므로 `size` prop만으로는 표시 크기가 바뀌지 않는다. [HeroUI user-ui 절](../heroui/SKILL.md#user-ui)에 따라 화면 CSS와 `size` 값을 함께 맞춘다.
 - 이름 변경을 추정하지 말고 설치본 1.28.0의 export를 확인한다.
+- 어댑터를 바꾼 뒤에는 타입 검사·lint·build로 export와 사용처를 확인한다.
