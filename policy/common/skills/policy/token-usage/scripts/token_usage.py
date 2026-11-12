@@ -86,6 +86,14 @@ def parse_ts(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
+def instant(value: str) -> str:
+    """시각을 고정 폭 UTC 문자열로 맞춰 문자열 비교가 시간 순서와 같게 한다. 해석할 수 없으면 그대로 둔다."""
+    try:
+        return parse_ts(value).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    except (ValueError, AttributeError, TypeError):
+        return value
+
+
 def kst(value: str) -> str:
     try:
         return parse_ts(value).astimezone(KST).strftime("%m-%d %H:%M")
@@ -182,8 +190,10 @@ class ClaudeHost:
                 row = json.loads(line)
             except json.JSONDecodeError:
                 continue
+            if row.get("type") == "api-request-blob":
+                continue  # 시각 없는 요청 사본. 같은 메시지가 본 행에 이미 있다.
             ts = row.get("timestamp", "")
-            if until and ts and ts >= until:
+            if until and ts and instant(ts) >= until:
                 continue
             if row.get("version"):
                 versions[row["version"]] += 1
@@ -353,7 +363,7 @@ class CodexHost:
         model, previous_total = "", None
         for row in rows:
             ts, kind, payload = row.get("timestamp", ""), row.get("type"), row.get("payload") or {}
-            if until and ts and ts >= until:
+            if until and ts and instant(ts) >= until:
                 continue
             item_type = payload.get("type") if isinstance(payload, dict) else None
             if kind == "session_meta" and payload.get("cli_version"):
@@ -490,7 +500,7 @@ class OpenCodeHost:
         for message, created, data in connection.execute(
                 "select id, time_created, data from message where session_id = ? order by time_created", (session,)):
             ts = iso(created)
-            if until and ts >= until:
+            if until and instant(ts) >= until:
                 continue
             value = json.loads(data)
             parts = [json.loads(part) for (part,) in connection.execute(
@@ -587,7 +597,7 @@ def load_tasks(path: str | None) -> tuple[list, dict]:
     if not path:
         return [], {}
     value = json.loads(Path(path).read_text(encoding="utf-8"))
-    tasks = sorted(({**item, "start_utc": parse_ts(item["start"]).astimezone(timezone.utc).isoformat().replace("+00:00", "Z")}
+    tasks = sorted(({**item, "start_utc": instant(item["start"])}
                     for item in value.get("tasks", [])), key=lambda item: item["start_utc"])
     return tasks, value.get("agents", {})
 
@@ -595,7 +605,7 @@ def load_tasks(path: str | None) -> tuple[list, dict]:
 def task_of(ts: str, tasks: list) -> str:
     current = "-"
     for item in tasks:
-        if ts >= item["start_utc"]:
+        if instant(ts) >= item["start_utc"]:
             current = item["id"]
     return current
 
@@ -786,7 +796,7 @@ def main() -> None:
     parser.add_argument("--agent", help="agents: 이 ID로 시작하는 하위 에이전트의 호출별 상세(재개, 쓰기, 검색, 오류)")
     args = parser.parse_args()
     host = HOSTS[args.host](Path(args.home)) if args.home else HOSTS[args.host]()
-    until = parse_ts(args.until).astimezone(timezone.utc).isoformat().replace("+00:00", "Z") if args.until else ""
+    until = instant(args.until) if args.until else ""
 
     if args.command == "sessions":
         rows = sorted(host.sessions(Path(args.project)), key=lambda row: row["end"], reverse=True)[: args.limit]

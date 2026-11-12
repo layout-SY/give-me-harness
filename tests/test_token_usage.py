@@ -118,6 +118,33 @@ class ClaudeTokenUsageTests(unittest.TestCase):
         self.assertEqual(summary["by_task"]["B"]["agent_count"], 1)
         self.assertGreater(summary["by_task"]["A"]["parent"], 0)
 
+    def test_request_blob_copies_are_not_counted_as_inputs(self) -> None:
+        # Claude Code 2.1.304 이후 transcript는 시각 없는 요청 사본 행을 함께 기록한다.
+        blob = {"type": "api-request-blob", "sessionId": self.session, "hash": "h",
+                "message": {"role": "user", "content": [{"type": "text", "text": "Tool loaded."}]}}
+        for path in (self.transcript, self.transcript.with_suffix("") / "subagents/agent-abc123.jsonl"):
+            with path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(blob, ensure_ascii=False) + "\n")
+        parent = self.run_script("parent", "--session", self.session, "--until", "2026-10-10T00:30:00Z")
+        self.assertEqual([segment["input"] for segment in parent["segments"]], ["작업을 시작해"])
+        self.assertTrue(all(segment["at"] for segment in parent["segments"]))
+        [profile] = self.run_script("agents", "--session", self.session, "--agent", "abc")
+        self.assertEqual([item[2] for item in profile["later_inputs"]], ["후속 지시"])
+
+    def test_fractional_seconds_follow_task_and_until_boundaries(self) -> None:
+        with self.transcript.open("a", encoding="utf-8") as handle:
+            for row in assistant("2026-10-10T00:00:30.250Z", "m4", usage(1, 100, 0, 10), {"type": "text", "text": "늦은 응답"}):
+                handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+        tasks = self.base / "tasks.json"
+        tasks.write_text(json.dumps({"tasks": [{"id": "A", "label": "조사", "start": "2026-10-10T09:00:00+09:00"},
+                                               {"id": "C", "label": "정리", "start": "2026-10-10T09:00:30+09:00"}]}))
+        summary = self.run_script("summary", "--session", self.session, "--until", "2026-10-10T00:30:00Z", "--tasks", str(tasks))
+        # 00:00:30.250Z는 09:00:30(KST) 시작 작업 C에 속한다.
+        self.assertGreater(summary["by_task"]["C"]["parent"], 0)
+        # --until 00:00:30Z는 같은 초의 소수 초 응답을 포함하지 않는다.
+        cut = self.run_script("summary", "--session", self.session, "--until", "2026-10-10T00:00:30Z")
+        self.assertEqual(cut["parent"]["responses"], 2)
+
     def test_sessions_lists_only_this_project_with_first_and_last_requests(self) -> None:
         [row] = self.run_script("sessions", "--project", str(self.project))
         self.assertEqual(row["session"], self.session)
