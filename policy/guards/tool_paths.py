@@ -369,21 +369,80 @@ def shell_redirect_targets(command: str) -> tuple[str, ...]:
     return tuple(targets)
 
 
+SHELL_MUTATION_COMMANDS = frozenset({
+    "rm", "mv", "cp", "install", "touch", "mkdir", "rmdir", "truncate", "tee", "dd", "ln", "chmod", "chown", "patch",
+})
+_SHELL_SEPARATOR_CHARACTERS = ";&|()\n"
+_SED_IN_PLACE = re.compile(r"-[nErsuz]*i.*|--in-place(?:=.*)?")
+_PERL_IN_PLACE = re.compile(r"-[lnpaFs0-9]*i.*")
+
+
+def _shell_segments(command: str) -> list[list[str]] | None:
+    """명령을 구분자 단위 단어 목록으로 나눈다. 해석할 수 없으면 None."""
+    try:
+        lexer = shlex.shlex(command, posix=True, punctuation_chars=_SHELL_SEPARATOR_CHARACTERS)
+        lexer.whitespace = " \t\r"
+        lexer.whitespace_split = True
+        tokens = list(lexer)
+    except ValueError:
+        return None
+    segments: list[list[str]] = [[]]
+    for token in tokens:
+        if token and all(char in _SHELL_SEPARATOR_CHARACTERS for char in token):
+            if "(" in token or ")" in token:
+                return None
+            segments.append([])
+        else:
+            segments[-1].append(token)
+    return [words for words in segments if words]
+
+
+def _segment_mutation(command: str, depth: int = 0) -> bool | None:
+    """실제 명령 위치의 변경 명령만 판정한다. 해석할 수 없으면 None으로 정규식 판정에 맡긴다."""
+    segments = _shell_segments(command)
+    if segments is None or depth > 3:
+        return None
+    for words in segments:
+        while words and (words[0] in {"command", "exec", "env", "sudo"}
+                         or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[0])):
+            words = words[1:]
+        if not words:
+            continue
+        name = Path(words[0]).name
+        if name in SHELL_MUTATION_COMMANDS:
+            return True
+        if name in {"sed", "gsed"} and any(_SED_IN_PLACE.fullmatch(word) for word in words[1:]):
+            return True
+        if name == "perl" and any(_PERL_IN_PLACE.fullmatch(word) for word in words[1:]):
+            return True
+        nested = []
+        if name in {"sh", "bash", "zsh", "dash"}:
+            nested = [words[index + 1] for index, word in enumerate(words[1:-1], 1)
+                      if word.startswith("-") and not word.startswith("--") and "c" in word]
+        elif name == "eval":
+            nested = [" ".join(words[1:])]
+        for value in nested:
+            result = _segment_mutation(value, depth + 1)
+            if result is None:
+                result = bool(SHELL_MUTATION_PATTERN.search(value) or SHELL_IN_PLACE_PATTERN.search(value))
+            if result:
+                return True
+    return False
+
+
+def _shell_file_mutation(command: str) -> bool:
+    segment = _segment_mutation(command)
+    if segment is None:
+        segment = bool(SHELL_MUTATION_PATTERN.search(command) or SHELL_IN_PLACE_PATTERN.search(command))
+    return segment or bool(SHELL_RUNTIME_WRITE_PATTERN.search(command))
+
+
 def has_non_redirect_shell_mutation(command: str) -> bool:
-    return bool(
-        SHELL_MUTATION_PATTERN.search(command)
-        or SHELL_IN_PLACE_PATTERN.search(command)
-        or SHELL_RUNTIME_WRITE_PATTERN.search(command)
-        or BROAD_MUTATION_PATTERN.search(command)
-    )
+    return _shell_file_mutation(command) or bool(BROAD_MUTATION_PATTERN.search(command))
 
 
 def has_non_git_shell_mutation(command: str) -> bool:
-    return bool(
-        SHELL_MUTATION_PATTERN.search(command)
-        or SHELL_IN_PLACE_PATTERN.search(command)
-        or SHELL_RUNTIME_WRITE_PATTERN.search(command)
-    )
+    return _shell_file_mutation(command)
 
 
 def looks_like_shell_mutation(command: str) -> bool:

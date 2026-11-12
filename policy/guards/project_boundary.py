@@ -1,7 +1,9 @@
 """세션 프로젝트에 고정된 명령 경계. 연결 worktree는 동일 Git 저장소다."""
 from __future__ import annotations
 
+import glob
 import json
+import re
 from pathlib import Path
 from types import ModuleType
 from urllib.parse import unquote, urlparse
@@ -101,19 +103,83 @@ def command_denial(root: Path, command: str, cwd: Path, depth: int = 0) -> str |
         # 실행 파일·중앙 스킬 문서 같은 공용 자산의 위치를 worktree로 오인하지 않는다.
         for index, word in enumerate(words):
             raw = word.split("=", 1)[1] if "=" in word else word
+            if not raw:
+                continue  # `pattern =`·`''`처럼 빈 값은 경로가 아니다.
             if not raw.startswith(("/", "./", "../", "~/", "file://")) and (
                     ":" in raw or ("/" not in raw and not (location / raw).exists())):
+                continue
+            if _PATTERN_CHARACTER.search(raw) and not _EXPANSION.search(raw) and not raw.startswith("file://"):
+                problem = pattern_denial(root, location, raw, executable)
+                if problem:
+                    return problem
                 continue
             target = resolve(location, raw)
             if target is None:
                 return denial("명령 대상 경로 미확인")
             if foreign_repository(root, target):
-                if (executable in {"cat", "head", "tail", "sed", "rg", "ls"}
-                        and config.CENTRAL_ROOT.is_absolute() and target.is_relative_to(config.CENTRAL_ROOT.resolve())):
+                if central_read(executable, target):
                     continue
                 if bundle_script(words, index, target):
                     continue
                 return f"현재 프로젝트와 다른 Git 저장소의 명령 대상입니다: {target}. 해당 프로젝트의 별도 세션을 사용하세요."
+    return None
+
+
+# 중앙 정책·스킬 문서는 읽기 명령으로만 열람한다.
+CENTRAL_READ_COMMANDS = frozenset({"cat", "head", "tail", "sed", "rg", "grep", "wc", "ls"})
+# glob 또는 정규식 끝의 `$`. 변수·명령 치환(`$NAME`, `${`, `$(`, backtick)은 여기에 해당하지 않는다.
+_PATTERN_CHARACTER = re.compile(r"\*|\$(?![A-Za-z0-9_{(@*#?!$-])")
+_EXPANSION = re.compile(r"\$[A-Za-z0-9_{(@*#?!$-]|`")
+PATTERN_MATCH_LIMIT = 1000
+
+
+def central_read(executable: str, target: Path) -> bool:
+    return (executable in CENTRAL_READ_COMMANDS and config.CENTRAL_ROOT.is_absolute()
+            and target.is_relative_to(config.CENTRAL_ROOT.resolve()))
+
+
+def same_repository(root: Path, target: Path) -> bool:
+    probe = target
+    while not probe.exists() and probe != probe.parent:
+        probe = probe.parent
+    return branch.same_git_repository(root, probe if probe.is_dir() else probe.parent)
+
+
+def pattern_denial(root: Path, location: Path, raw: str, executable: str) -> str | None:
+    """glob·정규식 인자는 첫 특수 문자 앞의 리터럴 디렉터리와 실제 펼침 결과로 판정한다."""
+    cut = _PATTERN_CHARACTER.search(raw).start()
+    prefix, rest = raw[:cut], raw[cut:]
+    if ".." in rest.split("/"):
+        return denial("명령 대상 경로 미확인")
+    literal = prefix.rsplit("/", 1)[0] if "/" in prefix else ""
+    base = resolve(location, literal or ("/" if prefix.startswith("/") else "."))
+    if base is None:
+        return denial("명령 대상 경로 미확인")
+    def allowed(target: Path) -> bool:
+        return same_repository(root, target) or central_read(executable, target)
+    if not allowed(base):
+        return denial("명령 대상 경로 미확인")
+    pattern = str(Path(raw).expanduser() if raw.startswith("~") else location / raw)
+    checked: set[Path] = set()
+    try:
+        for count, match in enumerate(glob.iglob(pattern)):
+            if count >= PATTERN_MATCH_LIMIT:
+                break
+            target = Path(match).resolve()
+            if not target.is_relative_to(base):
+                # 링크로 기준 디렉터리 밖에 펼쳐진 항목은 저장소를 다시 확인한다.
+                if not allowed(target):
+                    return f"현재 프로젝트와 다른 Git 저장소의 명령 대상입니다: {target}. 해당 프로젝트의 별도 세션을 사용하세요."
+                continue
+            # 기준 디렉터리 아래에 있는 별도 저장소(.git)로 펼쳐지는 경우도 같은 프로젝트로 보지 않는다.
+            directory = target if target.is_dir() else target.parent
+            while directory != base and directory not in checked and directory.is_relative_to(base):
+                checked.add(directory)
+                if (directory / ".git").exists() and not same_repository(root, directory):
+                    return f"현재 프로젝트와 다른 Git 저장소의 명령 대상입니다: {target}. 해당 프로젝트의 별도 세션을 사용하세요."
+                directory = directory.parent
+    except (OSError, ValueError, RuntimeError):
+        return denial("명령 대상 경로 미확인")
     return None
 
 

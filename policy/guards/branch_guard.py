@@ -996,6 +996,20 @@ def git_invocations(
     return tuple(invocations)
 
 
+_ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+_VARIABLE_REFERENCE = re.compile(r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))")
+# 실행 환경·위치 해석을 바꾸는 이름과 확장·glob이 섞인 값은 리터럴 변수로 보지 않는다.
+_UNSAFE_VARIABLES = frozenset({"CDPATH", "PATH", "HOME", "IFS", "PWD", "OLDPWD", "ENV", "BASH_ENV", "SHELL"})
+_UNSAFE_VALUE_CHARACTERS = "$`*?[\\()"
+
+
+def _substitute_literal_variables(word: str, variables: dict[str, str]) -> str:
+    if not variables or "$" not in word:
+        return word
+    return _VARIABLE_REFERENCE.sub(
+        lambda match: variables.get(match.group(1) or match.group(2), match.group(0)), word)
+
+
 def shell_command_contexts(command: str, cwd: Path) -> tuple[tuple[Path, tuple[str, ...]], ...] | None:
     """리터럴 cd·env -C를 반영한다. 동적으로 바뀌는 실행 위치는 추측하지 않는다."""
     try:
@@ -1005,16 +1019,36 @@ def shell_command_contexts(command: str, cwd: Path) -> tuple[tuple[Path, tuple[s
         tokens = list(lexer)
     except ValueError:
         return None
-    segments: list[list[str]] = [[]]
+    # 각 구간 앞의 구분자를 함께 기록한다. 파이프 구성원·조건부 실행은 다음 구간에 위치를 넘기지 않는다.
+    segments: list[tuple[list[str], str]] = [([], "")]
     for token in tokens:
         if token and all(char in ";&|()\n" for char in token):
             if "(" in token or ")" in token:
                 return None
-            segments.append([])
+            segments.append(([], token))
         else:
-            segments[-1].append(token)
+            segments[-1][0].append(token)
+
+    def carries_state(index: int) -> bool:
+        before = segments[index][1]
+        after = segments[index + 1][1] if index + 1 < len(segments) else ""
+        return "|" not in before and "|" not in after and "&" not in after.replace("&&", "")
+
     contexts: list[tuple[Path, tuple[str, ...]]] = []
-    for words in filter(None, segments):
+    variables: dict[str, str] = {}
+    for index, (raw_words, _) in enumerate(segments):
+        if not raw_words:
+            continue
+        words = [_substitute_literal_variables(word, variables) for word in raw_words]
+        if all(_ASSIGNMENT.match(word) for word in words):
+            # 같은 명령 안의 리터럴 대입만 뒤 구간에 반영한다. 그 밖의 대입은 위치를 추정하지 않는다.
+            for word in words:
+                name, value = word.split("=", 1)
+                if (not carries_state(index) or name.startswith("GIT_") or name in _UNSAFE_VARIABLES
+                        or name in os.environ or any(char in value for char in _UNSAFE_VALUE_CHARACTERS)):
+                    return None
+                variables[name] = value
+            continue
         location = cwd
         while words and (words[0] in {"command", "exec", "env"} or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[0])):
             prefix = words.pop(0)
@@ -1037,7 +1071,7 @@ def shell_command_contexts(command: str, cwd: Path) -> tuple[tuple[Path, tuple[s
         if words[0] == "cd":
             values = words[1:] if len(words) < 2 or words[1] != "--" else words[2:]
             if (len(values) != 1 or values[0] == "-" or any(char in values[0] for char in "$`*")
-                    or any(token in {"||", "|", "&"} for token in tokens)):
+                    or not carries_state(index)):
                 return None
             selected = _resolved_option_path(location, values[0])
             if selected is None or not selected.is_dir():

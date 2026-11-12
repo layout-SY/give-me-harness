@@ -111,6 +111,71 @@ class SharedGitAccessTests(unittest.TestCase):
                     self.assert_asks(self.pre(host, "git commit -m '승인 대상'", workdir=location, role="review"), host)
         self.assertEqual(json.loads(claim.read_text())["owner"], "retired-assignment")
 
+    def test_read_only_patterns_pipes_and_literal_variables_stay_inside_the_boundary(self):
+        """2026-11 소비자 세션의 읽기 전용 오차단(docs/guard-false-block-fix-2026-11-12.md F1~F7)."""
+        central_doc = Path(__file__).resolve().parents[1] / "policy/common/AGENT_POLICY.template.md"
+        src = self.root / "src"
+        allowed = (
+            'grep -n "value\\|cp-grid" src/app.ts',  # F1 정규식 alternation
+            'grep -rn "client\\.\\(get\\|patch\\)" src',  # F1
+            'grep -rnE "path|cp-[a-z]+" src',  # F1 따옴표 안 |
+            "sed -n 1,5p src/app.ts; git grep -n -i value",  # F2 뒤 명령의 -i
+            'grep -rn "value =" src',  # F3 = 로 끝나는 패턴
+            "grep -n value src/*.ts",  # F5 저장소 안 glob
+            'find src -not -path "*/node_modules/*" -name "*.ts"',  # F5 find 패턴
+            'grep -rnE "figma\\.com/(design|file)/[A-Za-z0-9]+[^ )]*" src',  # F5 / 가 든 정규식
+            f"cd {src} && grep -n value app.ts | head -5",  # F4 cd 뒤 파이프
+            f"cd {src} && ls 2>&1 | head -5",  # F4 2>&1
+            f'D={src}; cat "$D/app.ts"',  # F6
+            f'D={src} && grep -n value "${{D}}/app.ts" | head',  # F6
+            f"grep -n 정책 {central_doc}",  # F7
+            f"wc -l {central_doc}",  # F7
+        )
+        for host in ("codex", "claude", "opencode"):
+            for command in allowed:
+                with self.subTest(host=host, command=command):
+                    self.assert_allowed(self.pre(host, command))
+        other = self.base / "admin-ui"
+        other.mkdir()
+        self.git("init", "-q", root=other)
+        (other / "x.ts").write_text("x\n")
+        (src / "link").symlink_to(other, target_is_directory=True)
+        nested = src / "vendor"
+        nested.mkdir()
+        self.git("init", "-q", root=nested)
+        (nested / "y.ts").write_text("y\n")
+        denied = (
+            "grep -n y src/*/y.ts",  # 프로젝트 폴더 안의 별도 저장소로 펼쳐짐
+            f"cat {other}/x.ts",
+            f"grep -n x {other}/*.ts",
+            "grep -n x ../admin-ui/*.ts",
+            "grep -n x src/*/../../admin-ui/x.ts",  # glob 뒤 ..
+            "grep -n x src/*/x.ts",  # 저장소 안 링크로 다른 저장소에 펼쳐짐
+            f"cd {other} && cat x.ts | head",
+            f"cd {src} | cat app.ts",  # 파이프 구성원 cd
+            f"true || cd {src}; cat app.ts",  # 실행되지 않을 수 있는 cd
+            f"D={other} | cat; cat $D/x.ts",  # 파이프 구성원 대입
+            "PATH=/tmp; ls src",  # 이미 export된 이름
+            f"GIT_DIR={other}/.git; git status",
+            'D=$(pwd); cat "$D/src/app.ts"',
+            f'D={other}; cat "$D/x.ts"',  # 치환 뒤 다른 저장소
+            "cp src/app.ts src/b.ts",
+            "rm src/app.ts",
+            "sed -i '' s/1/2/ src/app.ts",
+            "sed -i.bak s/1/2/ src/app.ts",
+            "perl -pi -e s/1/2/ src/app.ts",
+            "sh -c 'true; rm src/app.ts'",
+            "echo a\nrm src/app.ts",
+            "echo a | tee src/b.ts",
+        )
+        for host in ("codex", "claude", "opencode"):
+            for command in denied:
+                with self.subTest(host=host, command=command):
+                    result = self.pre(host, command)
+                    output = result.stdout + result.stderr
+                    self.assertTrue(result.returncode != 0 or '"deny"' in output, output)
+                    self.assertNotIn('"ask"', output, output)
+
     def test_reads_and_local_validation_do_not_ask(self):
         for host in ("codex", "claude", "opencode"):
             for command in ("git status --short", "git branch --list", "git worktree list",
