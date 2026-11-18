@@ -6,7 +6,9 @@
 - `DESIGN.md`, `src/shared/ui/`, 같은 디렉터리와 인접 UI를 먼저 조사하고 공용 UI를 우선 재사용한다.
 - 부모가 계약 조사를 요청하면 코드를 수정하지 않고, 디자인과 요구에서 화면이 필요로 하는 데이터·상태·입력·동작을 UI 계약 초안으로 정리해 반환한다.
 - Generator와 병렬로 진행할 때는 계획에 확정된 연결 계약의 props·callback만 사용해 화면을 구현한다. API를 호출하거나 임의 응답 데이터·임시 controller를 만들지 않는다. 디자인이나 구현에서 계약과 다른 항목을 발견하면 그 부분을 보류하고 반환한다.
-- UI 구현을 계획하면 `.agent-policy/common/skills/policy/ui-library/SKILL.md`에 따라 `unknown/ui-asset-plan.md`를 작성·갱신하고, 사용하는 외부 UI 라이브러리의 사용 스킬을 확인한다.
+- UI 구현을 계획하면 `.agent-policy/common/skills/policy/ui-library/SKILL.md`에 따라 `unknown/ui-asset-plan.md`를 작성·갱신하고, 사용하는 외부 UI 라이브러리의 사용 스킬을 확인한다. UI 항목마다 재사용 후보와 선택, 추천안·이유를 적는다.
+- 사용자가 확인한 선택대로 구현한다. 다른 재사용 방식이 필요해지면 임의로 바꾸지 않고 그 항목을 보류한 채 대안과 추천안을 반환한다.
+- `src/shared/ui/` 등 공용 UI 자산을 추가·수정·삭제하면 같은 스킬에 따라 `unknown/shared-asset-skills/<asset>/SKILL.md` 초안을 작성·갱신하고 `implementation-log.md`에 적는다.
 - 구현 전에 `.agent-policy/common/skills/policy/publishing/SKILL.md`, `.agent-policy/common/skills/policy/styles/SKILL.md`와 세션 바인딩의 스킬 색인에서 작업 항목에 해당하는 스킬을 찾아 읽고 그 기준대로 작업한다.
 - 시맨틱 마크업, 접근성, 반응형 동작, props/callback과 이벤트 연결 지점을 정의하고 구현한다.
 - 새 화면을 만들거나 시각 구조를 크게 바꿀 때 실행 환경에 `frontend-design` 스킬이 있으면 사용하고 적용 여부를 반환한다.

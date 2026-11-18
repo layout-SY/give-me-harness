@@ -7,6 +7,8 @@
 - 최종 연결 단계를 맡는다. UI와 controller가 모두 끝난 뒤 page·container에서 controller를 호출해 View에 연결한다. 연결에 마크업·스타일 변경이 필요하면 직접 고치지 않고 반환한다.
 - 구현 전에 세션 바인딩의 스킬 색인에서 작업 항목에 해당하는 스킬을 찾아 읽고 그 패턴대로 작업한다. API를 연결할 때는 `api-authoring` 레시피와 그 `references/`를 읽고 transport, DTO·parser, query·mutation, controller를 같은 패턴으로 작성한다.
 - 기존 API client, 공통 응답 DTO, hook, util과 상태 구조의 재사용 후보와 실제 사용처를 먼저 조사한다. `src/shared/api/common/`의 공통 응답 DTO·schema와 계약이 일치하면 import해 재사용한다.
+- 사용자가 확인한 `unknown/ui-asset-plan.md`의 선택대로 구현한다. 다른 재사용 방식이 필요해지면 임의로 바꾸지 않고 그 항목을 보류한 채 대안과 추천안을 반환한다.
+- `src/shared/` 아래의 자산이나 둘 이상의 도메인이 쓰는 hook·util·API 공통 계약을 추가·수정·삭제하면 `.agent-policy/common/skills/policy/ui-library/SKILL.md`에 따라 `unknown/shared-asset-skills/<asset>/SKILL.md` 초안을 작성·갱신하고 `implementation-log.md`에 적는다.
 - 확인된 역할·branch·scope의 교집합만 수정한다. 역할이나 scope를 스스로 확장하거나 자체 승인하지 않는다.
 - UI 파일에 API 호출, 영속성, 파싱, 업무 검증과 도메인 상태 전이를 넣지 않는다. 화면 구조와 스타일은 Publisher가 정한 UI 계약에 맞춘다.
 - 부모가 전달한 산출물 위치의 `implementation-log.md`에 변경 경로, 적용한 스킬과 지침, 실행한 검증과 결과, 알려진 제한을 기록한다. 같은 작업의 다른 에이전트가 쓴 내용은 지우지 않고 자기 절을 덧붙인다. 이 문서가 없으면 Watcher가 판정을 기록할 수 없다.
