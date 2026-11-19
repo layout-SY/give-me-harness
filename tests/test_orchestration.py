@@ -236,6 +236,7 @@ class ChildContractTests(unittest.TestCase):
                 prompt = launch.system_prompt.read_text(encoding="utf-8")
                 for expected in ("git_operations.py board-set", "git_operations.py board-wait",
                                  "git_operations.py fingerprint", "변경 파일만 다시 조사",
+                                 "--until merged --into", "show <ID> --detail",
                                  "하위 에이전트가 요청만 반환하고 부모가 사용자 승인 후 실행"):
                     self.assertIn(expected, prompt)
 
@@ -482,6 +483,37 @@ class WorkBoardTests(unittest.TestCase):
         self.assertEqual(self.event("user-prompt", prompt="계속").stdout, "")
         self.assertIsNone(self.runner("board-set", "--task", "B", "--clear-wait")["task"]["waiting_on"])
         self.assertEqual(self.event("session-start").stdout.count("[WORK_BOARD]"), 0)
+
+    def test_wait_until_merged_into_a_named_branch_is_not_released_by_commit(self) -> None:
+        # 11-19 admin-ui 세션: sy-main 병합 후 이어서 작업하라는 요청이었지만 대기가 커밋에서 풀렸다.
+        # 보호 실행기는 반복문으로 감쌀 수 없어 병합까지 기다릴 방법이 없었다.
+        tree = self.branch("A1")
+        self.runner("board-set", "--task", "A", "--title", "A", "--stage", "working", "--branch", "A1",
+                    "--scope", "src/shared/ui")
+        self.runner("board-set", "--task", "B", "--title", "B", "--stage", "planning", "--scope", "src/shared/ui")
+        self.assertIn("--into", self.runner("board-set", "--task", "B", "--wait-for", "A", "--until", "merged", ok=False))
+        self.assertIn("병합 대상 branch", self.runner("board-set", "--task", "B", "--wait-for", "A",
+                                                    "--until", "merged", "--into", "none", ok=False))
+        self.assertIn("--wait-for", self.runner("board-set", "--task", "B", "--until", "merged", "--into", "sy-main", ok=False))
+        waiting = self.runner("board-set", "--task", "B", "--wait-for", "A", "--until", "merged", "--into", "sy-main")
+        self.assertEqual(waiting["task"]["waiting_on"]["until"], {"stage": "merged", "into": "sy-main"})
+        # 커밋 전 branch HEAD는 이미 sy-main에 포함돼 있다. 포함 여부만으로 풀리면 안 된다.
+        self.assertFalse(self.runner("board-wait", "--task", "B", "--timeout", "0")["released"])
+
+        (tree / "src/shared/ui/Button.tsx").write_text("export const Button = 2;\n")
+        head = self.commit(tree)
+        self.runner("board-set", "--task", "A", "--stage", "committed")
+        blocked = self.runner("board-wait", "--task", "B", "--timeout", "0")
+        self.assertEqual((blocked["released"], blocked["timed_out"]), (False, True))
+        self.assertIn("sy-main 병합을 기다리는 중", self.event("session-start").stdout)
+
+        # 현황판 단계를 따로 바꾸지 않아도 실제 병합 사실로 풀린다.
+        self.git("merge", "-q", "--ff-only", "A1")
+        released = self.runner("board-wait", "--task", "B", "--timeout", "0")
+        self.assertEqual((released["released"], released["timed_out"], released["to_head"]), (True, False, head))
+        self.assertEqual(released["changed_files"], ["src/shared/ui/Button.tsx"])
+        self.assertEqual(released["until"], {"stage": "merged", "into": "sy-main"})
+        self.assertIn("src/shared/ui/Button.tsx", self.event("session-start").stdout)
 
     def test_mutual_waiting_is_rejected_and_reported(self) -> None:
         for name in ("A", "B"):

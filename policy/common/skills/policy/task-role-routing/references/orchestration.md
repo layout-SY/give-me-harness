@@ -153,7 +153,7 @@ Planner는 계획의 작업 항목마다 변경 종류와 담당 하위 에이�
 | `board` | 브랜치·워크트리 관계, 병합 순서, 작업 단계와 실제 Git 상태, 현재 세션의 작업별 계획 승인(`approval`)을 조회한다 |
 | `board --check <경로>` | 공용 항목을 바꿀 때 범위가 겹치는 작업과 다른 worktree의 참조 후보를 확인한다 |
 | `board-set --task <ID> ...` | 단계·branch·범위·공용 항목·`plan.md` 위치·대기를 기록한다 |
-| `board-wait --task <ID>` | 선행 작업이 커밋될 때까지 기다린 뒤 변경된 파일을 출력한다 |
+| `board-wait --task <ID>` | 선행 작업이 대기 조건(기본 커밋, `--until merged`는 지정 branch 병합)을 채울 때까지 기다린 뒤 변경된 파일을 출력한다 |
 | `fingerprint` | 현재 worktree의 검토 지문을 출력한다 |
 | `verdict --result PASS\|FAIL --start <지문>` | Watcher의 판정을 현재 지문과 함께 기록한다. 커밋 준비 때 확인한다 |
 
@@ -174,8 +174,8 @@ Planner는 shared·lib·utils·공용 UI·hook의 생성·수정·삭제가 필�
 
 ### 대기와 재계획
 
-1. 범위가 겹치는 선행 작업이 있으면 `board-set --wait-for <선행 ID>`로 대기를 기록한다. 접점 경로와 그 시점의 선행 HEAD가 함께 기록된다.
-2. 선행 작업이 `committed`가 되면 대기가 풀린다. `board-wait`의 출력, SessionStart 안내 또는 다음 사용자 입력의 안내에 접점 경로에서 변경된 파일이 나온다.
+1. 범위가 겹치는 선행 작업이 있으면 `board-set --wait-for <선행 ID>`로 대기를 기록한다. 접점 경로와 그 시점의 선행 HEAD가 함께 기록된다. 선행 작업이 특정 branch에 병합된 뒤 이어가야 하면 `--until merged --into <branch>`를 함께 준다. 예: `board-set --task B --wait-for A --until merged --into sy-main`.
+2. 기본 조건은 선행 작업이 `committed`가 되는 것이다. `--until merged`는 선행 작업이 커밋 이후 단계이고 그 HEAD가 `--into` branch에 실제로 포함됐을 때 풀린다. 현황판 단계를 `merged`로 바꾸지 않아도 Git 포함 여부로 판정하며, 직접 부모가 아닌 branch도 지정할 수 있다. 선행 작업이 취소되면 조건과 관계없이 풀린다. 이미 풀린 대기의 조건을 바꾸려면 같은 `--wait-for`로 다시 등록한다. `board-wait`의 출력, SessionStart 안내 또는 다음 사용자 입력의 안내에 접점 경로에서 변경된 파일이 나온다.
 3. 그 파일만 다시 조사해 계획을 갱신한다. 이미 조사한 내용은 다시 조사하지 않는다. 필요한 사용자 결정이 달라진 경우에만 다시 질문한다.
 4. 재계획을 마치면 `board-set --clear-wait`로 대기를 해제하고, 구현은 갱신한 계획의 승인 후 진행한다.
 

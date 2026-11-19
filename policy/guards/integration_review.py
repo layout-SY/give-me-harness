@@ -127,6 +127,87 @@ def references(root: Path, patches: list[str], worktrees: list[Path]) -> dict:
     return result
 
 
+def pending_siblings(root: Path, graph: dict, source_id: str, target_id: str, current_ids: set[str]) -> list[str]:
+    """같은 직접 부모 아래에서 아직 처리되지 않은 형제와 그 하위 작업. 병합 순서 판단용이며 차단하지 않는다."""
+    result = []
+    for identifier in current_ids - {source_id, target_id}:
+        node = graph["nodes"][identifier]
+        try:
+            pending = not relations.resolved(root, graph, node)
+        except RuntimeError:
+            pending = True  # 식별을 재확인해야 하는 branch는 처리된 것으로 보지 않는다.
+        if pending:
+            result.append(node["name"])
+    return sorted(result)
+
+
+SUMMARY_FILES = 100
+SUMMARY_MESSAGES = 4000
+CONFLICT_ENTRY = re.compile(r"^[0-7]{6} [0-9a-f]{7,64} [123]\t(.+)$")
+PATCH_FILE = re.compile(r"^diff --git (?:\"?a/.+?\"?) \"?b/(.+?)\"?$", re.MULTILINE)
+
+
+def patch_files(patch: str) -> list[str]:
+    return sorted(set(PATCH_FILE.findall(patch)))
+
+
+def listed(values: list[str]) -> dict:
+    return {"files": values[:SUMMARY_FILES], **({"files_total": len(values)} if len(values) > SUMMARY_FILES else {})}
+
+
+def preview_summary(preview: dict) -> dict:
+    result = {key: value for key, value in preview.items() if key != "details"}
+    details = preview.get("details") or ""
+    if preview.get("text_conflicts"):
+        lines = details.splitlines()
+        result["conflict_files"] = sorted({match.group(1) for line in lines if (match := CONFLICT_ENTRY.match(line))})
+    if details and (preview.get("text_conflicts") or preview.get("method") == "unavailable"):
+        result["messages"] = details[:SUMMARY_MESSAGES]
+        result["messages_truncated"] = len(details) > SUMMARY_MESSAGES
+    return result
+
+
+def summary(evidence: dict, *, compact: bool = False) -> dict:
+    """출력용 요약. 저장한 근거·digest는 바꾸지 않으며 전체 근거는 show --detail로 본다."""
+    keys = ("id", "evidence_digest", "source", "target", "source_head", "target_head", "strategy", "cleanup", "verification")
+    result = {key: evidence.get(key) for key in keys}
+    result["text_preview"] = preview_summary(evidence.get("text_preview") or {})
+    result["pending_siblings"] = evidence.get("pending_siblings")
+    if compact:
+        return result
+    snapshots = evidence.get("snapshot") or {}
+    participants = {}
+    for key, item in evidence.get("participants", {}).items():
+        relation = (snapshots.get(item["id"]) or {}).get("relation")
+        role = ("source" if item["id"] == evidence["source_id"] else "target" if item["id"] == evidence["target_id"]
+                else "sibling" if relation and relation.get("parent") == evidence["target_id"]
+                else "descendant" if relation else "past")
+        entry = {"role": role, "deleted": item.get("deleted", False), "resolution": (item.get("resolution") or {}).get("kind")}
+        committed = item.get("committed")
+        if committed:
+            entry.update(diff=f"{committed['base']}..{committed['tip']}", commits=len(committed["commits"].splitlines()),
+                         **listed(patch_files(committed["patch"])))
+        dirty = {tree: listed(sorted(changes.get("files") or {})) for tree, changes in (item.get("worktrees") or {}).items()
+                 if changes.get("files")}
+        if dirty:
+            entry["dirty"] = dirty
+        if item.get("past_integrations"):
+            entry["past_integrations"] = [{"diff": f"{past['committed']['base']}..{past['committed']['tip']}",
+                                           **listed(patch_files(past["committed"]["patch"]))}
+                                          for past in item["past_integrations"]]
+        participants[key] = entry
+    result["participants"] = participants
+    found = evidence.get("references") or {}
+    result["references"] = {"symbols": len(found.get("symbols") or []), "symbol_limit_reached": found.get("symbol_limit_reached"),
+        "worktrees": {tree: ({"matched_lines": len(value["matches"].splitlines()), "truncated": value["truncated"]}
+                             if "matches" in value else value) for tree, value in (found.get("worktrees") or {}).items()},
+        "limits": found.get("limits")}
+    result["semantic_status"] = evidence.get("semantic_status")
+    result["guide"] = ("participants의 diff 범위와 files로 필요한 파일만 git diff <범위> -- <파일>로 읽고, dirty는 해당 worktree에서 "
+                       "직접 확인합니다. 전체 diff·파일 미리보기·참조 검색 결과가 필요할 때만 detail을 실행합니다.")
+    return result
+
+
 def collect(root: Path, source: str, target: str, strategy: str, verification: list[str], cleanup: bool) -> dict:
     graph = relations.read(root)
     child, parent = relations.completion_check(root, graph, source, target)
@@ -172,7 +253,8 @@ def collect(root: Path, source: str, target: str, strategy: str, verification: l
         "strategy": strategy, "verification": verification, "cleanup": cleanup, "snapshot": before,
         "generated_cleanup_roots": git.RUNTIME_CONTRACT["git"].get("integration", {}).get("generated_cleanup_roots", []),
         "participants": evidence, "text_preview": text_preview(root, relations.require_live(root, child), relations.require_live(root, parent)),
-        "references": references(root, patches, locations), "semantic_status": "requires-agent-review"}
+        "references": references(root, patches, locations), "semantic_status": "requires-agent-review",
+        "pending_siblings": pending_siblings(root, graph, child["id"], parent["id"], current_ids)}
     if snapshot(root, source, target) != before:
         raise RuntimeError("비교 중 관련 변경이 바뀌었습니다. 현재 변경으로 검토를 다시 수집하세요.")
     result["evidence_digest"] = relations.digest(result)

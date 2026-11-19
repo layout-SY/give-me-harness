@@ -408,6 +408,76 @@ class RelationOperationTests(unittest.TestCase):
         result = self.operation_cli("complete", "--review", output["id"], "--report-json", json.dumps(report))
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_review_complete_and_execute_print_a_summary_and_keep_full_evidence(self):
+        # 11-19 admin-ui 세션: review·complete·execute 출력에 전체 diff·관계 이력·참조 심볼이 실려
+        # 한 번에 47MB가 나왔다. 매번 파일로 빠져 충돌 여부·미처리 형제·실행 명령을 따로 찾아 읽었다.
+        def keys(value):
+            if isinstance(value, dict):
+                return set(value) | set().union(*map(keys, value.values()))
+            if isinstance(value, list):
+                return set().union(*map(keys, value)) if value else set()
+            return set()
+
+        self.seed_tree()
+        self.git("switch", "-q", "K")
+        large = "".join(f"export const value{index} = {index};\n" for index in range(20000))
+        source_head = self.commit_file(self.root, "src/large.ts", large)
+        self.git("switch", "-q", "A")
+        reviewed = self.operation_cli("review", "--source", "K", "--target", "A",
+            "--strategy", "ff-only", "--verify-command", "git diff --check")
+        self.assertEqual(reviewed.returncode, 0, reviewed.stderr)
+        self.assertLess(len(reviewed.stdout), 30000)
+        output = json.loads(reviewed.stdout)
+        self.assertEqual(next(iter(output)), "report_template")
+        self.assertFalse(keys(output) & {"patch", "file_previews", "matches", "index", "unstaged"})
+        self.assertEqual(output["text_preview"]["text_conflicts"], False)
+        self.assertEqual(output["pending_siblings"], ["F", "I"])
+        source = output["participants"]["K"]
+        self.assertEqual((source["role"], source["files"], source["commits"]), ("source", ["src/large.ts"], 1))
+        self.assertTrue(source["diff"].endswith(".." + source_head))
+        self.assertIn("show " + output["id"] + " --detail", output["detail"])
+        operations = self.module("git_operations")
+        with patch.dict(os.environ, self.env, clear=True):
+            stored = operations.state.read(operations.relations.directory(self.root) / "reviews" / (output["id"] + ".json"))
+        self.assertIn("+export const value19999 = 19999;", stored["participants"]["K"]["committed"]["patch"])
+        detail = self.operation_cli("show", output["id"], "--detail")
+        self.assertEqual(detail.returncode, 0, detail.stderr)
+        self.assertEqual(json.loads(detail.stdout)["evidence_digest"], output["evidence_digest"])
+
+        report = {**output["report_template"]["report"], **{key: "fixture 비교 결과" for key in operations.review.REPORT_FIELDS}}
+        completed = self.operation_cli("complete", "--review", output["id"], "--report-json", json.dumps(report))
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertLess(len(completed.stdout), 30000)
+        operation, end = json.JSONDecoder().raw_decode(completed.stdout)
+        rest = completed.stdout[end:]
+        self.assertFalse(keys(operation) & {"patch", "file_previews", "matches", "index", "unstaged"})
+        self.assertEqual(operation["evidence"]["id"], output["id"])
+        self.assertEqual(operation["report"], report)
+        self.assertIn("execute " + operation["id"], rest)
+        with patch.dict(os.environ, self.env, clear=True):
+            stored = operations.load(self.root, operation["id"])
+        self.assertIn("+export const value19999 = 19999;", stored["evidence"]["participants"]["K"]["committed"]["patch"])
+        self.assertNotIn("patch", keys(json.JSONDecoder().raw_decode(self.operation_cli("show", operation["id"]).stdout)[0]))
+        self.assertIn("patch", keys(json.JSONDecoder().raw_decode(self.operation_cli("show", operation["id"], "--detail").stdout)[0]))
+
+        with patch.dict(os.environ, self.env, clear=True):
+            operations.grant(self.root, operation, "codex", {"session_id": "summary-session"})
+        executed = self.operation_cli("execute", operation["id"])
+        self.assertEqual(executed.returncode, 0, executed.stderr)
+        self.assertLess(len(executed.stdout), 30000)
+        self.assertEqual(json.loads(executed.stdout)["stage"], "retained")
+        self.assertEqual(self.git("rev-parse", "A"), source_head)
+
+    def test_relation_output_summarizes_the_graph(self):
+        self.seed_tree()
+        prepared = self.operation_cli("relation", "--action", "cancel", "--name", "C")
+        self.assertEqual(prepared.returncode, 0, prepared.stderr)
+        operation, _ = json.JSONDecoder().raw_decode(prepared.stdout)
+        self.assertEqual(operation["graph"], {"revision": 1, "nodes": 6})
+        operations = self.module("git_operations")
+        with patch.dict(os.environ, self.env, clear=True):
+            self.assertEqual(len(operations.load(self.root, operation["id"])["graph"]["nodes"]), 6)
+
     def test_file_merge_report_keeps_project_boundary_and_excludes_inline_input(self):
         self.seed_tree()
         outside = self.base / "report.json"
@@ -705,6 +775,10 @@ class RelationOperationTests(unittest.TestCase):
         with patch.dict(os.environ, self.env, clear=True):
             operation = self.completion(operations, strategy="merge")
             self.assertTrue(operation["evidence"]["text_preview"]["text_conflicts"])
+            # 요약 출력은 merge-tree 결과에서 충돌 파일과 메시지를 바로 보여 준다.
+            preview = operations.brief(self.root, operation)["evidence"]["text_preview"]
+            self.assertEqual(preview["conflict_files"], ["src/app.ts"])
+            self.assertIn("CONFLICT", preview["messages"])
             operations.grant(self.root, operation, "codex", {"session_id": "one"})
             with self.assertRaises(RuntimeError):
                 operations.execute(self.root, operation["id"], self.root)

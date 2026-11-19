@@ -42,6 +42,44 @@ def load(root: Path, identifier: str) -> dict:
     return value
 
 
+def stored_record(root: Path, identifier: str) -> dict:
+    """show 대상: 실행 기록 또는 review 근거."""
+    value = state.read(operation_path(root, identifier)) or state.read(relations.directory(root) / "reviews" / (identifier + ".json"))
+    if not value or value.get("repository") != str(git.git_common_directory(root)):
+        raise RuntimeError("현재 프로젝트의 실행 기록이 아닙니다.")
+    return value
+
+
+def detail_hint(root: Path, identifier: str) -> str:
+    return (f"전체 기록: show {identifier} --detail. 저장 위치는 "
+            f"{relations.directory(root)}의 operations/ 또는 reviews/ 아래 {identifier}.json입니다.")
+
+
+def shrink(value):
+    """작업 변경 snapshot의 staged·unstaged 전체 diff를 파일 이름으로 줄인다."""
+    if isinstance(value, dict):
+        if {"files", "index", "unstaged"} <= set(value) and isinstance(value["files"], dict):
+            return {"files": sorted(value["files"])}
+        return {key: shrink(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [shrink(item) for item in value]
+    return value
+
+
+def brief(root: Path, record: dict) -> dict:
+    """출력용 요약. 저장한 기록·fingerprint는 바꾸지 않는다. 근거 전체는 show --detail로 본다."""
+    if "evidence_digest" in record and "participants" in record:
+        return {**review.summary(record), "detail": detail_hint(root, record["id"])}
+    result = dict(record)
+    if isinstance(result.get("evidence"), dict):
+        result["evidence"] = review.summary(result["evidence"], compact=True)
+    if isinstance(result.get("graph"), dict):
+        result["graph"] = {"revision": result["graph"].get("revision"), "nodes": len(result["graph"].get("nodes") or {})}
+    result = shrink(result)
+    result["detail"] = detail_hint(root, record["id"])
+    return result
+
+
 def save(root: Path, operation: dict) -> dict:
     state.write(operation_path(root, operation["id"]), operation)
     return operation
@@ -692,6 +730,10 @@ def _recover(root: Path, identifier: str, execution_cwd: Path) -> dict:
     return operation
 
 
+# 실행 기록을 출력하는 동작. review는 보고 틀과 함께 따로 요약한다.
+OPERATION_OUTPUT = frozenset({"prepare", "complete", "cleanup", "relation", "write-recovery", "execute", "recover", "show"})
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
@@ -719,6 +761,8 @@ def main() -> None:
         relation.add_argument("--" + name)
     for name in ("execute", "recover", "show"):
         commands.add_parser(name).add_argument("id")
+    commands.choices["show"].add_argument("--detail", action="store_true",
+                                          help="요약 대신 저장한 실행 기록·review 근거 전체를 출력합니다.")
     commands.add_parser("graph")
     board = commands.add_parser("board", help="브랜치 관계·병합 순서·작업 단계를 조회합니다. 권한을 만들지 않습니다.")
     board.add_argument("--check", nargs="+", metavar="PATH", help="공용 항목을 바꿀 때 영향받는 작업과 다른 worktree의 참조 후보")
@@ -726,10 +770,12 @@ def main() -> None:
     board_set.add_argument("--task", required=True)
     for name in ("title", "stage", "branch", "worktree", "plan", "wait-for"):
         board_set.add_argument("--" + name)
+    board_set.add_argument("--until", help="대기를 푸는 조건: committed(기본) 또는 merged")
+    board_set.add_argument("--into", help="--until merged에서 선행 작업이 병합돼야 하는 branch")
     for name in ("scope", "shared", "overlap"):
         board_set.add_argument("--" + name, nargs="*", metavar="PATH")
     board_set.add_argument("--clear-wait", action="store_true")
-    board_wait = commands.add_parser("board-wait", help="선행 작업이 커밋될 때까지 기다린 뒤 변경된 파일을 출력합니다.")
+    board_wait = commands.add_parser("board-wait", help="선행 작업이 대기 조건(기본 커밋, --until merged는 병합)을 채울 때까지 기다린 뒤 변경된 파일을 출력합니다.")
     board_wait.add_argument("--task", required=True)
     board_wait.add_argument("--timeout", type=float, default=3600.0)
     commands.add_parser("fingerprint", help="현재 worktree의 검토 지문(HEAD와 미커밋 내용)을 출력합니다.")
@@ -751,7 +797,8 @@ def main() -> None:
         result = review.collect(root, args.source, args.target, args.strategy, args.verify_command, args.cleanup)
         state.write(relations.directory(root) / "reviews" / (result["id"] + ".json"), result)
         # 출력이 길어 형식을 찾느라 문서를 다시 읽었다. 보고 틀을 맨 앞에 둔다.
-        result = {"report_template": review.report_template(result), **result}
+        # 전체 근거는 저장 파일에 두고 출력은 요약한다. 47MB 출력이 매번 파일로 빠졌다.
+        result = {"report_template": review.report_template(result), **brief(root, result)}
     elif args.action == "complete":
         if not re.fullmatch(r"[a-f0-9]{32}", args.review) or (
                 args.report is not None and not git.same_git_repository(root, args.report.resolve().parent)):
@@ -778,7 +825,7 @@ def main() -> None:
         plan = str((cwd / args.plan).resolve()) if args.plan else args.plan
         result = _loader.load("work_board").update(root, args.task, stage=args.stage, title=args.title,
             branch=args.branch, worktree=args.worktree, scope=args.scope, shared=args.shared, plan=plan,
-            wait_for=args.wait_for, overlap=args.overlap, clear_wait=args.clear_wait)
+            wait_for=args.wait_for, overlap=args.overlap, clear_wait=args.clear_wait, until=args.until, into=args.into)
     elif args.action == "board-wait":
         result = _loader.load("work_board").wait(root, args.task, args.timeout)
     elif args.action == "fingerprint":
@@ -793,11 +840,13 @@ def main() -> None:
     elif args.action == "write-recovery":
         result = prepare_write_recovery(root, cwd, args.id, args.reason)
     elif args.action == "show":
-        result = load(root, args.id)
+        result = stored_record(root, args.id)
     elif args.action == "execute":
         result = execute(root, args.id, cwd)
     else:
         result = recover(root, args.id, cwd)
+    if args.action in OPERATION_OUTPUT and not getattr(args, "detail", False):
+        result = brief(root, result)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     if result.get("stage") == "prepared":
         print("승인·실행: " + command(result))
