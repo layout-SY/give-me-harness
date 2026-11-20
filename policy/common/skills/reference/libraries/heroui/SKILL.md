@@ -27,6 +27,9 @@ description: admin-ui·user-ui의 HeroUI v3 기반 shared/ui 어댑터를 재사
 | `category/category-badge.tsx` | `category`(대문자로 정규화해 `title`·`data-category`), `color?`(`purple/gray/green/blue` → Chip `accent/default/success/accent`), `label?`, `imageUrl?`. 빈 `category`는 `null`. 아래 `### Chip` 참조 |
 | `status/status-badge.tsx` | `status?`, `label`, `variant?`(`default/compact` → Chip `size` `md/sm`), `color?`. `status`가 없으면 Chip 없이 `-`를 표시. `status-badge.css`가 Chip 배경·여백·모서리를 덮어 점+텍스트로 그리고 점은 `data-color`가 있을 때만 그린다. 그래서 두 variant의 모양은 같다 |
 | `text-input/text-input.tsx` | `InputGroup` + `InputGroup.Input`. `disabled` → `isDisabled`; `error` → wrapper `data-invalid`(시각 상태만); `enableClear`(기본 true)·`enableShow`(기본 false)·`unit`·`action`은 Suffix. 아래 `### TextInput과 스크롤 영역 잘림` 참조 |
+| `date-picker/date-picker.tsx`·`date-time-picker.tsx` | 문자열 `value` → `DatePicker.Root value`(`parseDate`·`parseDateTime`, `useMemo`); 라이브러리 `onChange` → 문자열; `disabled`·`readOnly`·`error` → `isDisabled`·`isReadOnly`·`isInvalid`; `aria-required` → `isRequired`; `calendarTime` → `shouldCloseOnSelect={false}` + 팝오버 `TimeField`. 아래 `### 날짜·시각 입력` 참조 |
+| `date-picker/date-time-range-picker.tsx` | `{ startsAt, endsAt }` → 두 값이 모두 실재할 때만 `DateRangePicker.Root value`(`RangeValue`), 아니면 `null`; `shouldCloseOnSelect={false}` + 시작·종료 `TimeField`. 아래 `### 날짜·시각 입력` 참조 |
+| `date-range-picker/date-range-picker.tsx` | `Partial<DateRange>` → 두 날짜가 모두 실재할 때만 `RangeValue`, 아니면 `null`; `onChange`는 두 날짜 확정 때만. 아래 `### 날짜·시각 입력` 참조 |
 
 페이지·기능은 라이브러리를 직접 import하지 않고 공용 어댑터를 사용한다. EC의 key 기반 계약은 `widgets/ec/ui/ec-select.tsx`가 index 기반 Dropdown을 감싼다. API key·DTO를 라이브러리 선택 상태로 직접 노출하지 않는다.
 
@@ -36,7 +39,7 @@ import Button from "~/shared/ui/button/button";
 <Button className="primary" fullWidth={false} onClick={onSubmit}>저장</Button>
 ```
 
-모달 내용의 제목·접근성 이름, 선택 입력의 `ariaLabel`·label은 소비처에서 확인한다. 모달 닫힘은 위 callback에 연결되며 버전 변경 시 ESC·백드롭 동작도 검증한다. Pagination·DateRangePicker 등 표에 없는 어댑터는 실제 파일을 읽고 판단한다. Table·KpiCard·FilterTabs·Dialog(`useDialog`)는 이 문서만으로 HeroUI 컴포넌트라고 판단하지 않는다.
+모달 내용의 제목·접근성 이름, 선택 입력의 `ariaLabel`·label은 소비처에서 확인한다. 모달 닫힘은 위 callback에 연결되며 버전 변경 시 ESC·백드롭 동작도 검증한다. Pagination 등 표에 없는 어댑터는 실제 파일을 읽고 판단한다. Table·KpiCard·FilterTabs·Dialog(`useDialog`)는 이 문서만으로 HeroUI 컴포넌트라고 판단하지 않는다.
 
 ### Chip
 
@@ -73,15 +76,55 @@ import Button from "~/shared/ui/button/button";
 - 보정은 입력 어댑터나 토큰이 아니라 스크롤 영역에서 한다. 공용 팝업 본문은 `.cp-popup__body { margin: -0.25rem; padding: 0.25rem; overflow-y: auto; }`로 4px 안쪽 여백과 같은 크기의 음수 바깥 여백을 준다. 바깥 여백이 없는 스크롤 영역에 같은 방식을 쓰면 늘어난 4px가 부모 밖으로 나간다.
 - 링 잘림은 빌드나 정적 검사로 확인되지 않는다. 화면에서 마지막·좌우 끝 입력에 포커스하고 Tab으로 Select·Button 포커스를 확인한다.
 
+### 날짜·시각 입력
+
+2026-11-19 `sy-main` `4ee1c23`의 `src/shared/ui/date-picker/*`·`src/shared/ui/date-range-picker/*`와 설치본 `@heroui/react`·`@heroui/styles` 3.2.4, `react-aria-components` 1.21.0, `react-stately` 3.50.0, `@internationalized/date` 3.12.4를 확인했다. 문자열 값 계약·되돌림 문구·사용 기준은 컴포넌트 스킬 `component-date-picker`(`DatePicker`·`DateTimePicker`·`DateTimeRangePicker`)와 `component-date-range-picker`(`DateRangePicker`)가 정본이다. 서버 값의 표시 형식은 `util-date-format`을 따른다. 팝오버를 연 뒤의 동작은 브라우저에서 확인하지 않았다.
+
+공통 경계:
+
+- `@heroui/react`, `react-aria-components`, `@internationalized/date` import는 날짜 어댑터 폴더(`date-picker`, `date-range-picker`) 안에만 둔다. import 방향은 `date-range-picker → date-picker` 한 방향이다.
+- HeroUI 3.2.4는 루트에서 `DateInputGroup`을 내보내지 않는다. 입력 상자는 `DateField` compound(`DateField.Group`·`Input`·`Suffix`)로 쓴다. `DateField.Group`은 react-aria `Group`이라 팝오버 앵커(`GroupContext`)가 된다. 일반 `div`로 바꾸면 팝오버가 좌상단에 뜬다.
+- `Calendar.Cell`·`RangeCalendar.Cell`에 children을 주지 않는다. HeroUI가 `children || formattedDate`로 그려 날짜 숫자가 사라진다.
+- 로케일은 어댑터 루트를 HeroUI `I18nProvider locale="ko-KR"`(`DateFieldLocale`)로 감싸 고정한다. 앱 전체 Provider는 두지 않는다. `shouldForceLeadingZeros`로 `2026. 11. 01.`·`09:05` 형식을 만든다. 일시는 `granularity="minute"`, `hourCycle={24}`다.
+- 일시 어댑터(`DatePicker`·`DateTimePicker`·`DateTimeRangePicker`)는 `validationBehavior="aria"`와 `isInvalid={error}`(늘 boolean)를 넘긴다. react-stately는 `isInvalid`가 `undefined`가 아니면 그 값을 먼저 써서 min·max·역순 기본 invalid 표시가 숨는다. `DateRangePicker`는 두 prop을 넘기지 않는다.
+- 같은 문자열이면 같은 라이브러리 값 객체를 넘긴다(`useMemo`). 라이브러리 값은 계약 판정이 참일 때만 만든다. `parseDate`·`parseDateTime`은 잘못된 값에서 예외를 던진다.
+- 공용 Popup(dialog) 안에서는 팝오버 portal 대상을 가장 가까운 `dialog`로 준다. prop 이름 `UNSTABLE_portalContainer`는 `date-field-portal.ts`에만 둔다.
+
+picker 루트와 닫힘:
+
+- `DatePicker.Root`·`DateRangePicker.Root`는 열린 동안 수정 키 없는 keydown이 있었으면 닫힐 때 `requestAnimationFrame`으로 달력 버튼에 포커스를 돌린다. 그래서 닫힘 경로에서 어댑터를 재마운트하지 않는다. 되돌림 재마운트(`key`)는 직접 입력의 포커스 이탈(`onBlur`) 경로에서만 한다.
+- 루트 class는 `date-picker`·`date-range-picker`(세로 flex)다. 어댑터 class를 같은 이름으로 두면 상자 안 요소가 세로로 쌓인다. 어댑터는 `date-range-picker-field`·`date-time-range-field`처럼 다른 이름을 쓴다.
+- `shouldCloseOnSelect` 기본은 `true`(react-stately `props.shouldCloseOnSelect ?? true`)다. `DateTimePicker calendarTime`과 `DateTimeRangePicker`만 `false`를 넘긴다.
+- react-stately의 닫힘 확정(값이 비었고 임시 날짜가 있으면 기본 시각으로 확정)은 `state.setOpen(false)`에만 있다. 어댑터 주석 기준으로 바깥 클릭·Esc 닫힘은 이 경로를 거치지 않는다. 그래서 `shouldCloseOnSelect={false}`인 어댑터는 팝오버 안 시각 칸 부품(`date-field-time.tsx`)이 같은 조건을 감지해 `setTimeValue`·`setTimeRange`로 바로 확정한다. 기본 시각은 single 00:00, range 시작 00:00·종료 23:59다.
+- 입력 칸 채움 상태는 `DateFieldStateContext`에서 읽는다(`DateFieldSegment`). 기간 달력의 첫 클릭(anchor)은 `RangeCalendarStateContext.anchorDate`로 읽는다(`RangeCalendarAnchorProbe`).
+
+`TimeField`(팝오버 시각 칸):
+
+- `TimeField`는 compound다. `Root`와 `DateField`와 같은 `DateInputGroup` 부품(`Group`·`Input`·`InputContainer`·`Segment`·`Prefix`·`Suffix`)을 가진다. 그래서 상자 class가 닫힌 날짜 상자와 같고 `date-field-box` 규칙을 그대로 받는다.
+- 어댑터는 `TimeField.Root`(`hourCycle={24}`, `granularity="minute"`, `shouldForceLeadingZeros`, `validationBehavior="aria"`) > `TimeField.Group` > `TimeField.Input` > `TimeField.Segment`로 쓴다. `TimeField.Group`이 있어야 group 역할과 접근 이름이 붙는다. `minValue`·`maxValue`·`isDisabled`·`isReadOnly`는 넘기지 않는다.
+- TimeField 안에서는 `DateFieldSegment`를 쓰지 않는다. 그 부품이 읽는 `DateFieldStateContext`가 TimeField 안에 없어 닫힌 상자의 채움 상태 보고를 덮어쓴다.
+- 값은 picker 상태 context에 연결한다. single은 `DatePickerStateContext`의 `timeValue`·`setTimeValue`(null은 어댑터가 거른다), range는 `DateRangePickerStateContext`의 `timeRange`·`setTime("start" | "end", …)`다.
+
+```tsx
+// 어댑터 내부(date-field-time.tsx). 화면은 공개 컴포넌트만 import한다.
+<TimeField.Root aria-label={`${label} 시각`} value={state.timeValue} onChange={onChange} hourCycle={24} granularity="minute" shouldForceLeadingZeros validationBehavior="aria">
+  <TimeField.Group fullWidth className="date-field-box date-field-time__box">
+    <TimeField.Input>{(segment) => <TimeField.Segment segment={segment} />}</TimeField.Input>
+  </TimeField.Group>
+</TimeField.Root>
+```
+
+- 닫힌 상태 markup과 props 반영은 `tests/date-picker-value.test.mjs`의 SSR 렌더로 확인한다. 팝오버는 닫힌 상태에서 렌더되지 않고 `shouldCloseOnSelect`는 DOM 속성이 아니다. 날짜 클릭 후 열림 유지, 시각 반영, 바깥 클릭·Esc 뒤 값, Tab 순서는 화면에서 확인한다.
+
 ### 변경·검증
 
-어댑터에서 의존을 관리하고 기존 호출 계약을 유지한다. 버전 갱신 시 lockfile, export, 스타일 순서, 선택·disabled·pending·모달 닫힘·키보드 접근성을 확인한다. 포맷 후 lint·build를 실행하며 빌드 통과만으로 화면·접근성 검증을 완료 처리하지 않는다.
+어댑터에서 의존을 관리하고 기존 호출 계약을 유지한다. 버전 갱신 시 lockfile, export, 스타일 순서, 선택·disabled·pending·모달 닫힘·키보드 접근성을 확인한다. 날짜 어댑터는 `TimeField`·`DatePicker`·`DateRangePicker` export, `UNSTABLE_portalContainer`, `shouldCloseOnSelect`, picker 상태 context 멤버 이름(`timeValue`·`setTimeValue`·`timeRange`·`setTime`·`setTimeRange`)을 다시 확인한다. 포맷 후 lint·build를 실행하며 빌드 통과만으로 화면·접근성 검증을 완료 처리하지 않는다.
 
 ## user-ui
 
 ### 확인 범위
 
-2026-10-23 사용자 프로젝트 `sy-main` `fe49b87`을 확인했다. 선언은 `@heroui/react ^3.2.3`, package-lock.json과 설치본은 `@heroui/react`·`@heroui/styles` 모두 **3.2.3**이다. `src/index.css`에서 `@heroui/react/styles`를 import한다. 화면(feature·page·app)은 HeroUI를 직접 import하지 않는다. `src/shared/ui/`의 어댑터가 HeroUI를 감싼다. 이 문서는 `button`·`icon-button`(`fe49b87`)과 `text-area`(2026-10-27 `5db3f5b`) 어댑터를 확인했다. 2026-11-10 `sy-main` `ce0f151`에서 `drawer`(`1935f32`), `text-input`, `dropdown` 어댑터와 `icon-button`의 입력 매핑을 확인했다(버전 동일). 그 밖의 어댑터(`date-picker`, `chip-group`, `toggle-switch` 등)는 실제 파일을 읽고 판단한다.
+2026-10-23 사용자 프로젝트 `sy-main` `fe49b87`을 확인했다. 선언은 `@heroui/react ^3.2.3`, package-lock.json과 설치본은 `@heroui/react`·`@heroui/styles` 모두 **3.2.3**이다. `src/index.css`에서 `@heroui/react/styles`를 import한다. 화면(feature·page·app)은 HeroUI를 직접 import하지 않는다. `src/shared/ui/`의 어댑터가 HeroUI를 감싼다. 이 문서는 `button`·`icon-button`(`fe49b87`)과 `text-area`(2026-10-27 `5db3f5b`) 어댑터를 확인했다. 2026-11-10 `sy-main` `ce0f151`에서 `drawer`(`1935f32`), `text-input`, `dropdown` 어댑터와 `icon-button`의 입력 매핑을 확인했다(버전 동일). 2026-11-19 `sy-main` `44531e1`에서 EC 어댑터 `accordion`·`quantity-stepper`·`chip-group`(`b52a5bc` 이후 변경 없음)을 확인했다(버전 동일). 같은 commit의 `choice-card-group`은 HeroUI가 아니라 `react-aria-components`(선언 `^1.20.0`, 설치본 1.20.0)의 `RadioGroup`·`Radio`를 직접 감싸므로 이 문서의 계약 대상이 아니다. 그 밖의 어댑터(`date-picker`, `date-range-picker`, `toggle-switch`, `tabs`, `pagination` 등)는 실제 파일을 읽고 판단한다.
 
 ### 어댑터 계약
 
@@ -94,6 +137,9 @@ import Button from "~/shared/ui/button/button";
 | `text-input/text-input.tsx` | HeroUI `InputGroup`. `size`·`color`·`prefix`를 뺀 input props를 `InputGroup.Input`에 spread한다. `enableClear`(기본 true), `enableShow`(기본 false), `error` → wrapper `data-invalid`. `aria-invalid`는 붙이지 않는다. 아래 `### TextInput` 참조 |
 | `dropdown/dropdown.tsx` | `index` → `Select.selectedKey`(음수는 `null`); `onSelect(type, index)`에서 null 또는 같은 인덱스 재선택은 -1; `disabled` → `isDisabled`; `isLoading`이면 항목을 비우고 로딩 문구를 표시하며 wrapper에 `aria-busy`; 빈 목록은 `allowsEmptyCollection`과 `emptyLabel`(기본 "선택 가능한 항목이 없습니다.", admin-ui의 "빈 items는 disabled"와 다르다); `DropdownItem.disabled` → `ListBox.Item isDisabled`와 `.dropdown-item--disabled`; `aria-label`은 `label ?? placeholder ?? "선택"` |
 | `drawer/drawer.tsx` | `open` → `Drawer.Backdrop.isOpen`; `onOpenChange(false)` → `close()`; `title` → `Drawer.Heading`(dialog 접근 이름); `children` → `Drawer.Body`. 배치는 `right` 고정이고 `Drawer.Root`는 없다. 아래 `### Drawer` 참조 |
+| `accordion/accordion.tsx` | `items`(`{ id, title, content }`) → `Accordion.Item id`·`Trigger`·`Body`; `allowsMultipleExpanded`(기본 false) 그대로 전달; `variant`(`divided`/`card`, 기본 divided) → 루트 class `shared-accordion--<variant>`, `card`면 `hideSeparator`; `marker?` → 제목 앞 `aria-hidden` 표식. 비제어형. 아래 `### Accordion` 참조 |
+| `quantity-stepper/quantity-stepper.tsx` | HeroUI `NumberField`. `value`·`label`(→ `aria-label`)·`onChange` 필수; `min`(기본 1) → `minValue`; `max?` → `maxValue`(없으면 상한 없음); `disabled` → `isDisabled`; `formatOptions={{ maximumFractionDigits: 0 }}`. 유한한 숫자만 `onChange`로 전달. 아래 `### QuantityStepper` 참조 |
+| `chip-group/chip-group.tsx` | HeroUI `TagGroup`·`Tag`, `selectionMode="single"`·`disallowEmptySelection`. `value`(`TValue \| null`) → `selectedKeys`; `onChange(value)`는 현재 값과 다른 항목을 골랐을 때만; `disabled` → 모든 항목 `disabledKeys`; `layout`(`scroll`/`wrap`, 기본 scroll) → class. 아래 `### ChipGroup` 참조 |
 
 ```tsx
 import Button from "~/shared/ui/button/button";
@@ -177,6 +223,41 @@ import TextInput from "~/shared/ui/text-input/text-input";
 - `drawer.css`는 layer 밖에 두어 HeroUI `@layer components`를 덮는다. backdrop `z-index: var(--z-popup-component)`, content `max-width: var(--app-mobile-max)`·가운데 정렬·`overflow: hidden`, dialog `width: min(320px, 85%)`, 닫기 버튼 44px이다. 뷰포트 너비 미디어 쿼리는 없다. 어댑터 CSS를 `@layer` 안으로 옮기면 이 값을 다시 검토한다.
 - `drawer.test.tsx`(jsdom)는 닫힘이면 dialog 없음, `aria-labelledby` 제목과 children, 닫기 버튼으로 close 1회, ESC로 close 1회를 확인한다. 셸 오른쪽 정렬, 배경 클릭 닫힘, 포커스 복귀, z-index는 화면에서 확인한다.
 
+### Accordion
+
+2026-11-19 `sy-main` `44531e1`의 `src/shared/ui/accordion/{accordion.tsx,accordion.css}`(`b52a5bc`)와 설치본 `@heroui/react` 3.2.3 `dist/components/accordion/accordion.js`, `@heroui/styles` 3.2.3 `accordion.css`를 확인했다. 사용처는 `features/ec/ui/product/EcProductDetailPage.tsx`(상품 안내, `allowsMultipleExpanded`)와 `features/ec/ui/support/EcSupportPage.tsx`(FAQ, `marker="Q."`)다.
+
+- 공개 import는 `~/shared/ui/accordion/accordion`(default, type `AccordionItem`)이다. 비제어형이며 처음에는 모두 접혀 있다. `expandedKeys`·`defaultExpandedKeys`·`onExpandedChange`·항목 disabled 옵션은 없다.
+- `title`·`content`는 `ReactNode`, `id`는 항목 key다. 펼침 버튼의 `aria-expanded`와 키보드 동작은 HeroUI `Accordion`(react-aria-components `DisclosureGroup`·`Disclosure`)이 맡는다.
+- `Accordion.Heading`에 `level`을 넘기지 않아 react-aria-components `Heading` 기본값인 `h3`로 렌더된다. 어댑터에 heading 레벨 옵션은 없다.
+- `Accordion.Indicator`에 요소 children(lucide `ChevronDown`)을 주면 HeroUI가 그 요소를 clone해 `accordion__indicator`·`shared-accordion__indicator` class와 `data-expanded`를 붙인다. 래퍼가 없으므로 회전(`[data-expanded="true"]`의 `-rotate-180`)과 HeroUI `size-4`가 svg 자신에 적용된다. CSS가 SVG 속성보다 우선하므로 lucide `size={20}`만으로는 표시 크기가 바뀌지 않는다(화면 확인 안 함).
+- `Accordion.Body`의 `className`은 안쪽 `div.accordion__body-inner`에 붙고 바깥 `div.accordion__body`에는 붙지 않는다. HeroUI `body-inner`의 `px-4 pb-4 text-muted`는 `.shared-accordion .shared-accordion__body`(padding `0 4px 16px`, `--text`, `white-space: pre-line`)가 덮는다. `content` 문자열의 줄바꿈은 그대로 보인다.
+- `accordion.css`는 layer 밖에서 HeroUI 기본값을 덮는다. trigger는 최소 높이 52px·15px/600, `[data-focus-visible]` outline `--focus`다. `card`는 항목마다 테두리·12px 모서리·간격 8px을 준다. `divided`의 구분선은 HeroUI `.accordion__item::after`(마지막 항목 제외)를 그대로 쓴다.
+- HeroUI `.accordion__panel`의 height·opacity 전환(200ms, `motion-reduce` 시 없음)은 어댑터 CSS가 덮지 않는다. user-ui `DESIGN.md`의 레이아웃 속성 애니메이션 금지와의 관계는 결정되지 않았다.
+
+### QuantityStepper
+
+2026-11-19 `sy-main` `44531e1`의 `src/shared/ui/quantity-stepper/{quantity-stepper.tsx,quantity-stepper.css}`(`b52a5bc`), 설치본 `@heroui/react` 3.2.3 `dist/components/number-field/number-field.js`, `react-stately` 3.49.0 `useNumberFieldState`, `react-aria` `useNumberField`를 확인했다. 사용처는 `features/ec/ui/product/EcProductDetailPage.tsx`(구매 수량, `disabled={!canPurchase}`)와 `features/ec/ui/cart/EcCartPage.tsx`(항목 수량, disabled 없음)다. 둘 다 `maxQuantity`가 null이 아닐 때만 `max`를 spread한다.
+
+- 공개 import는 `~/shared/ui/quantity-stepper/quantity-stepper`(default)다. 제어형이며 수량은 소비처가 가진다.
+- `onChange`는 `Number.isFinite`인 값만 부른다. 입력을 비우고 커밋하면 NumberField가 NaN을 보내지만 어댑터가 무시하고, controlled 값이 그대로라 입력은 이전 값으로 돌아간다. 직접 입력한 값은 커밋 때 `minValue`·`maxValue`와 step 1로 맞춘 뒤 전달된다.
+- `−`/`+` 버튼의 `aria-label`은 어댑터의 "수량 줄이기"/"수량 늘리기"이며 react-aria 기본(`Decrease/Increase <label>`)을 대신한다. 상품 이름은 입력의 `aria-label`(`label`)에만 있다.
+- react-aria가 두 버튼을 `excludeFromTabOrder`로 탭 순서에서 뺀다. 키보드 사용자는 입력에서 ↑/↓로 바꾼다. 최솟값·최댓값에서는 해당 버튼이 disabled(`data-disabled`)가 된다.
+- 버튼 children으로 lucide 요소를 주면 HeroUI 기본 아이콘(`IconMinus`/`IconPlus`) 대신 그 요소를 그린다.
+- `quantity-stepper.css`(layer 밖): group `inline-grid` `40px 44px 40px`·높이 40px·둥근 테두리, 버튼 40px, `[data-disabled]`는 `--border` 색, 입력은 15px/700 가운데 정렬 `tabular-nums`다. 크기·폭 옵션은 없다.
+
+### ChipGroup
+
+2026-11-19 `sy-main` `44531e1`의 `src/shared/ui/chip-group/{chip-group.tsx,chip-group.css}`(`b52a5bc`), 설치본 `@heroui/react` 3.2.3 `dist/components/tag-group/tag-group.js`·`tag/tag.js`, `react-aria` `useTagGroup`을 확인했다. 사용처는 `features/ec/ui/market/EcMarketPage.tsx`(상품 카테고리, `scroll`)와 `features/ec/ui/support/EcInquiryWritePage.tsx`(문의 유형, `wrap`, `disabled={isSubmitting}`)다.
+
+- 공개 import는 `~/shared/ui/chip-group/chip-group`(default, type `ChipItem`)이다. `TValue extends string` 제네릭이고 제어형이다.
+- 단일 선택만 지원한다. `disallowEmptySelection`이라 선택된 칩을 다시 눌러도 해제되지 않는다. "전체" 같은 해제 항목이 필요하면 items의 값으로 둔다.
+- `disabled`는 모든 항목을 `disabledKeys`로 넘겨 구현한다. 항목별 disabled 옵션은 없다.
+- 선택된 칩 앞에 lucide `Check`(14px, `aria-hidden`)를 그린다. children이 아이콘과 문자열이라 `textValue={item.label}`을 명시한다.
+- react-aria `useTagGroup`은 항목이 있으면 `role="grid"`(없으면 `group`)를 쓴다. 라디오 의미의 카드형 단일 선택은 `choice-card-group`(react-aria-components `RadioGroup`)을 쓴다.
+- 오류 표시 옵션(`error`, `aria-describedby`)은 없다. `EcInquiryWritePage`는 칩 묶음 아래에 `role="alert"` 문단을 따로 둔다.
+- `chip-group.css`(layer 밖): `scroll`은 한 줄 `overflow-x: auto`·스크롤바 숨김, `wrap`은 줄바꿈이다. 칩은 최소 높이 40px·둥근 테두리, `[data-selected]`는 `--accent` 배경·흰 글자, `[data-disabled]`는 opacity 0.45, `[data-focus-visible]`는 outline이다. HeroUI `size`·`variant`를 넘기지 않아 기본 `tag--md`·`tag--default` class 위를 덮는다.
+
 ### 적용되지 않는 선택자
 
 `ce0f151` 기준 `.heroui-button`을 대상으로 한 다음 규칙은 적용되지 않는다. 정리는 별도 작업이며 정리 후 이 목록을 갱신한다. `screen.css`의 앱바 규칙은 `7c22acb`에서 `.cp-app-bar .button`으로 고쳐져 목록에서 뺐다.
@@ -196,4 +277,4 @@ import TextInput from "~/shared/ui/text-input/text-input";
 
 ### 변경·검증
 
-버전 갱신 시 생성 클래스 이름, 크기 utility, layer 순서와 disabled·pending·접근 가능한 이름을 확인한다. 크기 덮어쓰기는 640px·768px 경계 양쪽 화면에서 확인하며 빌드 통과만으로 화면 검증을 완료 처리하지 않는다. Drawer는 ESC·배경 클릭·닫기 버튼 닫힘, 포커스 복귀, z-index와 셸 정렬을 함께 확인한다. TextInput은 `InputGroup` slot 이름과 `data-invalid` 표시를 확인한다.
+버전 갱신 시 생성 클래스 이름, 크기 utility, layer 순서와 disabled·pending·접근 가능한 이름을 확인한다. 크기 덮어쓰기는 640px·768px 경계 양쪽 화면에서 확인하며 빌드 통과만으로 화면 검증을 완료 처리하지 않는다. Drawer는 ESC·배경 클릭·닫기 버튼 닫힘, 포커스 복귀, z-index와 셸 정렬을 함께 확인한다. TextInput은 `InputGroup` slot 이름과 `data-invalid` 표시를 확인한다. Accordion·QuantityStepper·ChipGroup에는 전용 jsdom 테스트가 없다(`44531e1`). NaN 무시, 같은 값 재선택 무시, 펼침 계약을 바꿀 때는 테스트를 먼저 더한다. 펼침 전환, indicator 크기, 칩 가로 스크롤, 수량 버튼 disabled 표시는 화면에서 확인한다.

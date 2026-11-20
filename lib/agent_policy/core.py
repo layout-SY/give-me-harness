@@ -174,6 +174,10 @@ def add_tree(
         rendered[relative] = render_content(source.read_bytes(), project)
 
 
+# 프로젝트 전용 reference 카탈로그를 둘 수 있는 프로젝트. 2026-11-19 user-ui 승인.
+OVERLAY_PROJECTS = frozenset({"admin-ui", "user-ui"})
+
+
 def project_overlay_root(project: ProjectConfig) -> Path:
     """프로젝트 전용 자산 카탈로그의 중앙 원본 경로를 반환한다."""
 
@@ -256,7 +260,7 @@ def render_project(project: ProjectConfig) -> dict[str, bytes]:
             if not source.is_file():
                 continue
             relative = source.relative_to(overlay_skills)
-            if project.id != "admin-ui" or not relative.parts or relative.parts[0] != "reference" or source.suffix != ".md":
+            if project.id not in OVERLAY_PROJECTS or not relative.parts or relative.parts[0] != "reference" or source.suffix != ".md":
                 raise PolicyError(f"승인된 reference 카탈로그 밖의 overlay입니다: {source}")
             if (CENTRAL_ROOT / "policy/common/skills" / relative).exists():
                 raise PolicyError(f"overlay가 공통 정책을 덮어쓸 수 없습니다: {relative}")

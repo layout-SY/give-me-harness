@@ -30,6 +30,7 @@ admin-ui에서만 확인한 공용 훅입니다. user-ui에도 `src/shared/ui/di
 | 자산 | 경로 | 계약 |
 | --- | --- | --- |
 | `useDialog`(admin-ui) | `src/shared/ui/dialog/hook.ts`, 공개 import `~/shared/ui/dialog` | `alert({ header?, content, callback? })`, `confirm({ header?, content }) => Promise<boolean>`, `result({ status: "success" \| "failure", message, code?, callback? })`를 돌려줍니다. 상태는 zustand store(`dialog.store.ts`) 하나에 있고 `src/app/App.tsx`의 `<Dialog />` 한 곳이 렌더합니다. `result`는 ALERT 유형으로 열리며 제목은 "성공" 또는 "실패 (code)"입니다. HeroUI가 아닌 네이티브 `<dialog>`입니다. `result`는 2026-10-29 `c554c6e`에서 추가됐습니다. |
+| `useListSelection`(admin-ui) | `src/shared/lib/hooks/use-list-selection.ts` | `{ items, getId, canSelect? }`로 목록 다중 선택을 관리합니다. 고른 항목은 쪽 이동·재조회 뒤에도 고른 순서대로 누적되고, 토글·전체 토글은 지금 `items`만 바꿉니다. `canSelect`는 새 선택만 막습니다. 비우는 시점(`reset()`)과 차단 조건은 소비자가 정합니다. 공용 Table에는 `toTableSelection`(`src/shared/ui/table/utils/toTableSelection.ts`)으로 연결합니다. 사용처는 EC 상품·주문·관리자 문의 목록, 아이템 목록 일괄 상태 변경, 이벤트 아이템 검색 팝업입니다. 2026-11-19 `sy-main` `4ee1c23`에서 확인했습니다. |
 
 후보의 실제 경로와 사용처를 확인하고 다음을 추가로 기록합니다.
 

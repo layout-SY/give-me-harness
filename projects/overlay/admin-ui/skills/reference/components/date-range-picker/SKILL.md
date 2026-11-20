@@ -5,6 +5,10 @@ description: {{PROJECT_NAME}}의 공용 기간 입력 DateRangePicker(src/shared
 
 # DateRangePicker
 
+## 확인 범위
+
+2026-11-19 관리자 프로젝트 `sy-main` `4ee1c23`의 `src/shared/ui/date-range-picker/`와 `tests/date-picker-value.test.mjs`를 읽어 확인했다. 이 폴더는 2026-11-12 `5ce540d` 이후 바뀌지 않았다. 같은 기간에 기간 일시 컴포넌트 `DateTimeRangePicker`가 `src/shared/ui/date-picker/`에 따로 생겼다.
+
 ## 대상
 
 - `src/shared/ui/date-range-picker/date-range-picker.tsx`: 공개 컴포넌트와 `DateRange` 타입
@@ -49,7 +53,8 @@ type DateRangeValue = Partial<DateRange>;
 ## 사용 기준
 
 - 기간 검색·기간 설정 입력은 이 컴포넌트를 재사용한다. 달력 UI를 직접 만들지 않는다.
-- 단일 날짜는 `DatePicker`, 날짜와 시각은 `DateTimePicker`를 쓴다(`component-date-picker`).
+- 단일 날짜는 `DatePicker`, 날짜와 시각은 `DateTimePicker`, 기간 일시(시작·종료 시각 포함)는 `DateTimeRangePicker`를 쓴다(`component-date-picker`).
+- 이 컴포넌트는 날짜만 받는다. 시각이 필요한 기간에 이 컴포넌트를 고치거나 시각 칸을 붙이지 않는다. `DateTimeRangePicker`는 값 모양(`{ startsAt, endsAt }`), 역순 되돌림, `error`·`readOnly`·`clearable`, 칸 너비 전체 폭이 이 컴포넌트와 다르다.
 - 화면 상태는 `Partial<DateRange>`로 보관하고, `onChange`로 확정될 때 질의·폼 상태에 반영한다.
 - 날짜는 처음부터 끝까지 `"YYYY-MM-DD"` 문자열로 다룬다. 소비처는 `CalendarDate`, `DateValue` 같은 라이브러리 타입을 알지 않는다.
 - `DateRange` 타입이 필요한 model·hook도 이 파일에서 `import type`으로 가져온다.
@@ -59,6 +64,7 @@ type DateRangeValue = Partial<DateRange>;
 ## 수정 규칙
 
 - **`@heroui/react`, `react-aria-components`, `@internationalized/date` import는 날짜 어댑터 폴더(`date-range-picker`, `date-picker`) 안에만 둔다.** 문자열과 라이브러리 값 사이의 변환은 어댑터가 모두 흡수한다.
+- import 방향은 `date-range-picker → date-picker` 한 방향이다. 이 폴더는 `date-picker`의 내부 부품(`date-field-*`, `date-picker.value.ts`)을 가져다 쓰고, `date-picker` 폴더는 이 폴더를 import하지 않는다. 공용 부품을 고치면 `DatePicker`·`DateTimePicker`·`DateTimeRangePicker`도 함께 바뀐다.
 - `date-range-picker.value.ts`에는 공급자 import를 두지 않는다. 판정 규칙을 바꾸면 `tests/date-picker-value.test.mjs`의 기간 판정 테스트를 함께 고친다.
 - 두 날짜가 **모두 달력에 실재할 때만** range 값을 만든다. 부분값과 잘못된 값은 controlled-empty(`null`)로 넘긴다. `parseDate`는 잘못된 값에서 예외를 던진다.
 - 같은 문자열이면 같은 range 객체를 넘긴다(`useMemo`). 매 렌더 새 객체를 넘기면 react-aria가 값이 바뀐 것으로 보고 입력 중 표시를 초기화한다.

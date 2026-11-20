@@ -9,7 +9,6 @@ description: {{PROJECT_NAME}}의 공용 Popup(src/shared/ui/popup) 사용 및 �
 
 - `src/shared/ui/popup/popup.tsx`
 - `src/shared/ui/popup/popup.css`
-- `src/shared/ui/popup/popup.responsive.css`
 - `src/shared/ui/popup/index.ts`
 
 ## 계약

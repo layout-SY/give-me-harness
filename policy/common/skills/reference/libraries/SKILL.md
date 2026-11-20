@@ -9,6 +9,7 @@ description: UI에 사용하는 외부 라이브러리의 프로젝트별 버전
 - [HeroUI](heroui/SKILL.md): admin-ui·user-ui의 v3 공용 UI 어댑터.
 - [recharts](recharts/SKILL.md): admin-ui의 `shared/ui/chart` 막대·도넛 어댑터. user-ui에는 없다.
 - [dnd-kit](dnd-kit/SKILL.md): admin-ui의 세로 목록 정렬 어댑터 `SortableList`. user-ui에는 없다.
+- [embla-carousel](embla-carousel/SKILL.md): user-ui의 이미지 캐러셀 어댑터 `ImageCarousel`과 전체 보기 `ImageGalleryModal`. admin-ui에는 없다.
 
 현재 작업에서 사용할 라이브러리의 하위 `<library>/SKILL.md` 또는 기존 관련 스킬을 찾고, 문서의 적용 프로젝트·패키지 버전·어댑터 경로를 실제 코드와 대조한다. 공통 카탈로그에 있다는 사실만으로 모든 소비자 프로젝트에 해당 자산이 존재한다고 가정하지 않는다.
 

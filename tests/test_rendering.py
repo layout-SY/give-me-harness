@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tomllib
 import unittest
@@ -361,26 +362,58 @@ class RenderingTests(unittest.TestCase):
             self.assertIn(f"{root}{entry}", admin)
             self.assertNotIn(f"{root}{entry}", user)
 
+    def test_user_ui_overlay_renders_only_for_user_ui(self) -> None:
+        # 11-19: user-ui 공용 자산(acpRoutes 등)도 프로젝트 overlay에 등록한다.
+        # 실제 문서는 소비자 병합 뒤 등록하므로 임시 overlay로 렌더 경로만 검증한다.
+        import agent_policy.core as core
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = Path(directory) / "user-ui/skills/reference/utils/sample-routes/SKILL.md"
+            fixture.parent.mkdir(parents=True)
+            fixture.write_text("---\nname: sample\ndescription: {{PROJECT_NAME}}의 샘플.\n---\n", encoding="utf-8")
+            original = core.project_overlay_root
+            with patch.object(core, "project_overlay_root",
+                              lambda project: Path(directory) / project.id if project.id == "user-ui" else original(project)):
+                user = render_project(load_project("user-ui"))
+                admin = render_project(load_project("admin-ui"))
+            entry = "skills/reference/utils/sample-routes/SKILL.md"
+            for root in (".agents/", ".agent-policy/common/"):
+                self.assertIn(f"{root}{entry}", user)
+                self.assertNotIn(f"{root}{entry}", admin)
+            self.assertIn(b"asan-metaverse-user-ui", user[f".agents/{entry}"])
+            # reference 카탈로그 밖의 overlay는 여전히 거부한다.
+            outside = Path(directory) / "user-ui/skills/policy/x/SKILL.md"
+            outside.parent.mkdir(parents=True)
+            outside.write_text("x", encoding="utf-8")
+            with patch.object(core, "project_overlay_root", lambda project: Path(directory) / project.id), \
+                    self.assertRaisesRegex(core.PolicyError, "승인된 reference 카탈로그 밖"):
+                render_project(load_project("user-ui"))
+
     def test_project_overlay_is_rendered_with_project_metadata(self) -> None:
-        admin = render_project(load_project("admin-ui"))
         # 공통 reference의 라이브러리·컴포넌트도 하위 폴더를 사용한다.
         # 디렉터리 깊이가 아닌 실제 프로젝트 overlay 원본을 검증한다.
-        overlay_root = CENTRAL_ROOT / "projects/overlay/admin-ui/skills"
-        overlay_paths = tuple(".agents/skills/" + path.relative_to(overlay_root).as_posix()
-                              for path in overlay_root.rglob("SKILL.md"))
-        self.assertTrue(overlay_paths)
-        for path in overlay_paths:
-            content = admin[path]
-            self.assertNotIn(b"{{", content, path)
-            self.assertNotIn(b"synthoria", content.lower(), path)
-            self.assertIn(b"asan-metaverse-admin-ui", content, path)
+        for project_id in ("admin-ui", "user-ui"):
+            project = load_project(project_id)
+            overlay_root = CENTRAL_ROOT / "projects/overlay" / project_id / "skills"
+            if not overlay_root.is_dir():
+                continue
+            rendered = render_project(project)
+            overlay_paths = tuple(".agents/skills/" + path.relative_to(overlay_root).as_posix()
+                                  for path in overlay_root.rglob("SKILL.md"))
+            self.assertTrue(overlay_paths, project_id)
+            for path in overlay_paths:
+                content = rendered[path]
+                # JSX 예시의 `={{ ... }}`는 자리표시자가 아니다. 렌더 audit와 같은 이름 패턴으로 본다.
+                self.assertIsNone(re.search(rb"\{\{[A-Z_]+\}\}", content), path)
+                self.assertNotIn(b"synthoria", content.lower(), path)
+                self.assertIn(project.name.encode(), content, path)
 
     def test_project_overlay_never_shadows_the_common_catalog_index(self) -> None:
         common_root = CENTRAL_ROOT / "policy/common/skills"
-        overlay_root = CENTRAL_ROOT / "projects/overlay/admin-ui/skills"
         common = {path.relative_to(common_root) for path in common_root.rglob("*.md")}
-        overlay = {path.relative_to(overlay_root) for path in overlay_root.rglob("*.md")}
-        self.assertEqual(common & overlay, set())
+        for project_id in ("admin-ui", "user-ui"):
+            overlay_root = CENTRAL_ROOT / "projects/overlay" / project_id / "skills"
+            overlay = {path.relative_to(overlay_root) for path in overlay_root.rglob("*.md")}
+            self.assertEqual(common & overlay, set(), project_id)
 
     def test_source_digest_includes_project_metadata(self) -> None:
         self.assertNotEqual(

@@ -73,7 +73,9 @@ description: 구현 계획의 항목별 자산 재사용 선정 문서와 사용
 중앙 등록·갱신은 중앙 저장소 작업으로 인계한다. 기존 정본이 있으면 그 위치를 우선한다. 새 정본의 기본 위치는 다음과 같다.
 
 - 외부 라이브러리: 중앙의 `policy/common/skills/reference/libraries/<library>/SKILL.md`
-- 공용 자산: 중앙의 `reference/components`, `reference/custom-hooks`, `reference/utils` 카탈로그 중 자산 종류에 맞는 곳. 프로젝트 overlay에 둘지 공통 카탈로그의 프로젝트별 절에 둘지는 중앙 세션이 정한다.
+- 공용 자산: 중앙의 `reference/components`, `reference/custom-hooks`, `reference/utils` 카탈로그 중 자산 종류에 맞는 곳. 프로젝트 overlay에 둘지 공통 카탈로그의 프로젝트별 절에 둘지는 중앙 세션이 정한다. admin-ui·user-ui 모두 프로젝트 overlay(중앙 `projects/overlay/<project>/skills/reference/`)를 둘 수 있다.
+
+overlay 문서가 가리키는 소비자 `src/` 경로는 중앙 audit가 소비자 기본 checkout에서 존재를 확인한다. 그래서 공용 자산의 중앙 등록은 그 변경이 기준 branch에 병합된 뒤 병합 commit으로 다시 확인해 진행한다. 병합 전 초안은 세션 산출물에 둔다.
 
 handoff에는 초안·기존 정본·대상 중앙 경로, 이유·예상 diff, 대상 프로젝트·버전, 검증과 미완료 사항을 남긴다. 소비자 세션이 임의 프로젝트 overlay를 만들지 않는다.
 

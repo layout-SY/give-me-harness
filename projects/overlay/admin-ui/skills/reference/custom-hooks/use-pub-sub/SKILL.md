@@ -26,7 +26,6 @@ pubsub.publish(event, payload);
 현재 이 채널로 열리는 전역 UI가 있다.
 
 - `open-image` → `image-modal`
-- `open-image-upload-popup`, `close-image-upload-popup` → `image-upload`
 
 ## 사용 기준
 
