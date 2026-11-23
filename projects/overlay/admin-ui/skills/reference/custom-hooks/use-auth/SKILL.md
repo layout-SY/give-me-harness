@@ -1,52 +1,112 @@
 ---
 name: hook-use-auth
-description: {{PROJECT_NAME}}의 useAuth 훅(src/features/auth/use-auth.ts) 사용 및 수정 가이드. 로그인, 토큰 갱신, 로그아웃과 store·localStorage 반영을 다룰 때 사용.
+description: {{PROJECT_NAME}}의 인증 기능 슬라이스(src/features/auth) 사용 및 수정 가이드. 로그인·로그아웃, 세션 경계 함수(auth-session), 인증 store, 로그인 영역 이동 판정(auth-redirect), route guard 세션 상태를 다룰 때 사용.
 ---
 
-# useAuth
+# useAuth와 인증 세션
+
+2026-11-23 `sy-main` `572dbaa`(세션 만료 로그인 영역 수정 `df70434` 병합 뒤)에서 확인했다. 사용 전 현재 worktree의 파일·계약을 다시 확인한다.
 
 ## 대상
 
-- `src/features/auth/use-auth.ts`
-- `src/features/auth/model/auth.store.ts`
-- `src/entities/users/model/user.store.ts`
-- `src/entities/auth/api`
-- `src/shared/lib/utils/token.util.ts` (`getJwtTokenStatus`)
-- `src/shared/config/constants.ts` (토큰 키)
+- `src/features/auth/use-auth.ts` — 로그인·로그아웃 hook
+- `src/features/auth/model/auth-session.ts` — 세션 경계 함수(인증 상태 변경의 단일 진입점)
+- `src/features/auth/model/auth.store.ts` — 인증 store(`useAuthStore`)
+- `src/features/auth/model/auth-redirect.ts` — 로그인 영역·이동 경로 판정
+- `src/features/auth/use-auth-route-session.ts` — route guard용 세션 상태 hook
+- `src/entities/auth/api`(`authApi.signIn`, `AccountType`·`accountTypeSchema`), `src/entities/users/model/user.store.ts`
+- `src/shared/lib/utils/token.util.ts`(`getJwtTokenStatus`), `src/shared/config/constants.ts`(저장 키 3개)
 
-`src/shared/lib/hooks`가 아니라 **`src/features/auth` 아래에 있다.** 인증 기능 슬라이스에 속한다.
+`src/shared/lib/hooks`가 아니라 **`src/features/auth` 아래에 있다.** `app`(router·provider·bootstrap)과 `widgets/app-header`, `pages/sign-in`이 함께 쓴다.
 
 ## 계약
 
+### `useAuth()`
+
 ```ts
-const { getAuthentication, refreshAuthentication, rmAuthentication } = useAuth();
+const { getAuthentication, rmAuthentication } = useAuth();
 ```
 
 | 함수 | 동작 |
 | --- | --- |
-| `getAuthentication(loginId, password)` | 로그인. 성공 시 access·refresh 토큰을 `localStorage`에 저장하고 user store와 `isAuthenticated`를 갱신한다 |
-| `refreshAuthentication()` | 저장된 refresh 토큰으로 재발급. 토큰이 없거나 유효하지 않으면 두 토큰을 모두 제거하고 종료한다 |
-| `rmAuthentication()` | 로그아웃. 토큰 제거, user `null`, `isAuthenticated` 해제 |
+| `getAuthentication(loginId, password, area: AuthArea): Promise<SignInResult>` | 로그인. 응답 `accountType`(운영 밖에서 없으면 로그인 화면 영역으로 본다)이 `area`와 같으면 `commitSignInSession`으로 access token과 계정 구분을 저장하고 `{ status: "signed-in" }`. 다른 영역이면 `clearAuthSession` 후 `{ status: "wrong-area", accountType }`. 취소·더 최근 요청이 있으면 `{ status: "canceled" }` |
+| `rmAuthentication()` | 로그아웃. `clearAuthSession()`(로컬 정리만, 서버 로그아웃 호출 없음) |
 
-내부적으로 `useApi`의 `execute`를 사용하고 상태는 zustand store에 반영한다.
+- 실패는 `onError`에서 다시 throw한다. 로그인 화면(`use-sign-in-controller`)이 잡아 표시한다.
+- 로그인 요청은 `unauthorizedBehavior: "error"`라 로그인 화면의 401이 재인증 알림을 만들지 않는다.
+- refresh 토큰 재발급 hook은 없다. `captureAuthRefresh`·`commitAuthRefresh`(`auth-session.ts`)만 남아 있고 앱 호출처는 없다. `commitAuthRefresh`가 내부에서 부르는 `commitAuthSession`은 같은 사용자의 재발급 저장 경로로, 저장된 계정 구분을 유지하고 세션 경계 listener를 부르지 않는다.
 
-동작에서 알아야 할 점은 다음과 같다.
+### 세션 경계 함수(`auth-session.ts`)
 
-- 로그인 실패에서 `CustomException`은 **다시 throw한다.** 화면이 잡아 처리해야 한다. 그 외 `Error`는 `alert`로 표시된다.
-- `refreshAuthentication`은 `silent: true`다. 실패해도 UI를 띄우지 않는다.
-- 갱신 응답이 도착했을 때 저장된 refresh 토큰이 요청 시점과 다르면 **응답을 버린다.** 로그인 등 다른 인증 흐름이 이미 토큰을 교체한 경우를 보호한다.
-- 갱신 응답에 `accessToken`·`refreshToken`·`profile` 중 하나라도 없으면 아무것도 반영하지 않는다.
-- `rmAuthentication`의 서버 로그아웃 호출은 현재 주석 처리되어 있다. 로컬 정리만 수행한다.
+| 함수 | 쓰는 곳 | 동작 |
+| --- | --- | --- |
+| `bootstrapAuthSession(options?)` | `app/index.tsx` | URL `access-token`·`refresh-token`을 저장소로 옮기고(계정 구분은 지운다) 동기화한다 |
+| `synchronizeAuthSession(storage?)` | bootstrap, `useAuthRouteSession` effect | access token 만료면 `expireAuthSession`, 토큰 없으면 비로그인 동기화(revision 유지), 토큰은 있는데 계정 구분이 없으면 `clearAuthSession` |
+| `commitSignInSession({ accessToken, accountType }, storage?)` | `use-auth` | access token·계정 구분 저장, refresh 토큰 제거, user `null`, listener 호출, 로그인 상태(revision +1, 만료 계정 구분 `null`) |
+| `clearAuthSession(storage?)` | 로그아웃, 다른 영역 계정 로그인, 계정 구분 누락 | 토큰·계정 구분·user 제거, listener 호출, 비로그인(revision +1, 만료 계정 구분 `null`) |
+| `expireAuthSession(storage?)` | 동기화 만료 분기, `ApiErrorDialogBridge`의 401 재인증 확인 | `clearAuthSession`과 같은 정리 + 마지막 계정 구분을 store `expiredAccountType`에 기록. 값은 정리 전 저장값 → store `accountType` → 기존 `expiredAccountType` 순 |
+| `subscribeAuthSessionReset(listener)` | `App.tsx` | 사용자가 바뀌는 경계(로그인·로그아웃·URL token 교체·만료 정리)에서 호출. 이전 사용자의 `/me`·`/me/menus` cache 제거에 쓴다. 같은 사용자의 재발급·동기화에서는 부르지 않는다 |
+| `readStoredAccountType`, `readAuthTokens`, `isAccessTokenExpired`, `getAuthSessionState` | guard·테스트 | 읽기 전용 |
+
+### `useAuthStore`(`auth.store.ts`)
+
+| 필드·action | 의미 |
+| --- | --- |
+| `isAuthenticated`, `accountType` | 로그인 여부와 계정 구분(`SELLER`·`ADMIN`, 비로그인이면 `null`) |
+| `expiredAccountType` | 세션 만료로 정리된 직후의 마지막 계정 구분. 처음 방문·로그아웃·계정 구분 누락 정리 뒤에는 `null`. 같은 탭 메모리 값(새로고침·다른 탭에 남지 않음) |
+| `revision` | 세션 경계마다 +1. 늦은 응답·동기화 경합 판정에 쓴다 |
+| `synchronizeAuthPresence`, `advanceAuthPresence`, `expireAuthPresence` | `auth-session.ts`만 호출한다. `advanceAuthPresence`는 만료 계정 구분을 지우고, `expireAuthPresence(type)`는 비로그인·값 기록·revision +1을 한 번의 `set`으로 한다. `synchronizeAuthPresence`는 만료 계정 구분을 건드리지 않는다 |
+
+### 이동 판정(`auth-redirect.ts`)
+
+- `resolveAuthArea(pathname)`: `/ec`, `/ec/*`, `/seller-login`은 `seller`, 나머지(`/ec-admin/*` 포함)는 `admin`.
+- `getLoginPathForPath(pathname, expiredAccountType = null)`: 비로그인 이동 경로. `/`는 `expiredAccountType`이 있으면 그 계정 영역의 로그인, 없으면 `/seller-login`(L-4). 그 밖은 경로 영역의 로그인.
+- `getSignOutPath(accountType, pathname)`: 로그아웃 이동. 정리 **전** 계정 구분 기준, 없으면 `getLoginPathForPath(pathname)`.
+- `getPostSignInPath(state, area)`: `state.from`이 같은 영역이면 복원, 아니면 영역 첫 화면(관리자 `/`, 판매자 `/ec/dashboard`). 로그인 경로·외부 주소는 복원하지 않는다.
+
+### `useAuthRouteSession()`
+
+```ts
+type AuthRouteSession =
+  | { readonly isAuthenticated: false; readonly accountType: null; readonly expiredAccountType: AccountType | null }
+  | { readonly isAuthenticated: true; readonly accountType: AccountType };
+```
+
+- 렌더에서 access token 만료를 확인하면 effect의 정리보다 먼저 비로그인으로 판정하고, `expiredAccountType`에 정리 전 계정 구분(store `accountType` → 저장값 → store `expiredAccountType`)을 담는다. effect가 `synchronizeAuthSession`으로 실제 정리를 한다.
+- 사용처: `PrivateRoute`(`getLoginPathForPath(location.pathname, session.expiredAccountType)`), `LoginRoute`·`EcApplyShell`(로그인 변형만 사용).
+
+## 사용 예시
+
+```tsx
+// route guard
+const session = useAuthRouteSession();
+if (!session.isAuthenticated) {
+  return <Navigate to={getLoginPathForPath(location.pathname, session.expiredAccountType)} replace state={{ from: location }} />;
+}
+
+// 로그아웃(`widgets/app-header/ui/header.tsx`): 정리 전 계정 구분으로 경로를 먼저 정한다
+const signOutPath = getSignOutPath(accountType, location.pathname);
+rmAuthentication();
+navigate(signOutPath);
+```
 
 ## 사용 기준
 
-- 인증 상태 변경은 이 훅을 거친다. `localStorage` 토큰 키나 store를 화면에서 직접 조작하지 않는다.
-- 로그인 화면은 `CustomException`을 잡아 사용자에게 표시할 책임이 있다.
-- 인증 여부 조회는 이 훅이 아니라 `auth.store`를 구독한다.
+- 인증 상태 변경은 `auth-session.ts`의 세션 경계 함수만 한다. 화면·widget에서 localStorage 키나 store action을 직접 부르지 않는다.
+- 세션 만료(토큰 만료·401 재인증)는 `expireAuthSession`, 그 밖의 정리(로그아웃·영역 불일치·계정 구분 누락)는 `clearAuthSession`을 쓴다.
+- 인증 여부·계정 구분 조회는 `useAuthStore`를 구독하고, route guard는 `useAuthRouteSession`을 쓴다.
 
 ## 수정 규칙
 
-- 토큰 저장 위치와 키 상수를 화면에서 재정의하지 않는다. `constants.ts`가 단일 출처다.
-- refresh 응답의 stale 검사를 제거하지 않는다. 로그인 직후 갱신 응답이 새 세션을 덮어쓴다.
-- `CustomException` 재throw 계약을 바꾸면 로그인 화면의 오류 처리가 함께 깨진다.
-- 주석 처리된 서버 로그아웃을 되살리려면 실패 시에도 로컬 정리가 실행되는 `finally` 구조를 유지한다.
+- 저장 키는 `constants.ts`가 단일 출처다(`admin-access-token`, `admin-refresh-token`, `admin-account-type`).
+- 새 세션 경계를 더하면 `notifyAuthSessionReset` 호출과 revision 증가를 함께 유지한다(이전 사용자 cache 제거).
+- `expiredAccountType`은 `/` 판정에만 쓴다. 다른 경로는 경로 영역 규칙을 유지한다(L-4).
+- `refresh` 응답의 stale 검사(`commitAuthRefresh`의 revision·refresh token 비교)를 제거하지 않는다.
+- `getAuthentication`의 throw 계약을 바꾸면 로그인 화면 오류 처리가 함께 깨진다.
+
+## 함께 고칠 테스트
+
+- `tests/auth-session.test.mjs` — 세션 경계, 만료 계정 구분 기록·초기화, listener 호출
+- `tests/auth-route-guard.test.mjs` — 영역·이동 판정, `PrivateRoute`·`LoginRoute`, 만료(E1·E2·E3) + `/`
+- `tests/auth-login-flow.test.mjs` — 로그인 흐름
+- `tests/dialog-result.test.mjs` — 401 재인증 알림 확인 callback
