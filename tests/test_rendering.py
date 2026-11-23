@@ -388,6 +388,19 @@ class RenderingTests(unittest.TestCase):
                     self.assertRaisesRegex(core.PolicyError, "승인된 reference 카탈로그 밖"):
                 render_project(load_project("user-ui"))
 
+    def test_user_ui_acp_routes_overlay_is_listed_under_common_config_index(self) -> None:
+        # 11-20: 병합된 acpRoutes 문서는 user-ui overlay에만 두고, config 인덱스는 두 프로젝트 공통이다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        entry = "skills/reference/config/acp-routes/SKILL.md"
+        index = "skills/reference/config/SKILL.md"
+        for root in (".agents/", ".agent-policy/common/"):
+            self.assertIn(f"{root}{entry}", user)
+            self.assertNotIn(f"{root}{entry}", admin)
+            self.assertIn(f"{root}{index}", user)
+            self.assertIn(f"{root}{index}", admin)
+        self.assertIn(b"`config/SKILL.md`", user[".agents/skills/reference/SKILL.md"])
+
     def test_project_overlay_is_rendered_with_project_metadata(self) -> None:
         # 공통 reference의 라이브러리·컴포넌트도 하위 폴더를 사용한다.
         # 디렉터리 깊이가 아닌 실제 프로젝트 overlay 원본을 검증한다.
