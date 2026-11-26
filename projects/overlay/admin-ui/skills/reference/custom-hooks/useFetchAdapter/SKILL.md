@@ -48,7 +48,7 @@ const { isLoading, setIsLoading, rows, fetchedPagination, refetch, fetchedData, 
 - `searchState`도 참조가 안정적이어야 한다. 매 렌더 새 객체를 만들지 않는다.
 - 검색어 입력 연동에는 `debounceMs`를 사용한다.
 - 등록·삭제 후 갱신은 `refetch()`를 호출한다.
-- 탭 카운트는 `tabCount`를 `search-state-bar`의 `tabs[].count`로 전달한다.
+- 탭 카운트는 `tabCount`를 상태 탭 항목의 `count`로 전달한다. 예전 `search-state-bar`는 `721c496`에서 삭제됐고, 지금 admin-ui의 상태 탭은 `FilterTabs`(`~/shared/ui/filter-tabs/filter-tabs`)와 `TableCard`의 `tabs` prop이다.
 
 ## 수정 규칙
 
