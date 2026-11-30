@@ -124,7 +124,7 @@ picker 루트와 닫힘:
 
 ### 확인 범위
 
-2026-10-23 사용자 프로젝트 `sy-main` `fe49b87`을 확인했다. 선언은 `@heroui/react ^3.2.3`, package-lock.json과 설치본은 `@heroui/react`·`@heroui/styles` 모두 **3.2.3**이다. `src/index.css`에서 `@heroui/react/styles`를 import한다. 화면(feature·page·app)은 HeroUI를 직접 import하지 않는다. `src/shared/ui/`의 어댑터가 HeroUI를 감싼다. 이 문서는 `button`·`icon-button`(`fe49b87`)과 `text-area`(2026-10-27 `5db3f5b`) 어댑터를 확인했다. 2026-11-10 `sy-main` `ce0f151`에서 `drawer`(`1935f32`), `text-input`, `dropdown` 어댑터와 `icon-button`의 입력 매핑을 확인했다(버전 동일). 2026-11-19 `sy-main` `44531e1`에서 EC 어댑터 `accordion`·`quantity-stepper`·`chip-group`(`b52a5bc` 이후 변경 없음)을 확인했다(버전 동일). 같은 commit의 `choice-card-group`은 HeroUI가 아니라 `react-aria-components`(선언 `^1.20.0`, 설치본 1.20.0)의 `RadioGroup`·`Radio`를 직접 감싸므로 이 문서의 계약 대상이 아니다. 그 밖의 어댑터(`date-picker`, `date-range-picker`, `toggle-switch`, `tabs`, `pagination` 등)는 실제 파일을 읽고 판단한다.
+2026-10-23 사용자 프로젝트 `sy-main` `fe49b87`을 확인했다. 선언은 `@heroui/react ^3.2.3`, package-lock.json과 설치본은 `@heroui/react`·`@heroui/styles` 모두 **3.2.3**이다. `src/index.css`에서 `@heroui/react/styles`를 import한다. 화면(feature·page·app)은 HeroUI를 직접 import하지 않는다. `src/shared/ui/`의 어댑터가 HeroUI를 감싼다. 이 문서는 `button`·`icon-button`(`fe49b87`)과 `text-area`(2026-10-27 `5db3f5b`) 어댑터를 확인했다. 2026-11-10 `sy-main` `ce0f151`에서 `drawer`(`1935f32`), `text-input`, `dropdown` 어댑터와 `icon-button`의 입력 매핑을 확인했다(버전 동일). 2026-11-19 `sy-main` `44531e1`에서 EC 어댑터 `accordion`·`quantity-stepper`·`chip-group`(`b52a5bc` 이후 변경 없음)을 확인했다(버전 동일). 2026-11-30 `sy-main` `ab84302`에서 `chip-group`의 휠 변환·스크롤바 변경(`65da877`)을 확인했다(버전 동일). `44531e1`의 `choice-card-group`은 HeroUI가 아니라 `react-aria-components`(선언 `^1.20.0`, 설치본 1.20.0)의 `RadioGroup`·`Radio`를 직접 감싸므로 이 문서의 계약 대상이 아니다. 그 밖의 어댑터(`date-picker`, `date-range-picker`, `toggle-switch`, `tabs`, `pagination` 등)는 실제 파일을 읽고 판단한다.
 
 ### 어댑터 계약
 
@@ -248,7 +248,7 @@ import TextInput from "~/shared/ui/text-input/text-input";
 
 ### ChipGroup
 
-2026-11-19 `sy-main` `44531e1`의 `src/shared/ui/chip-group/{chip-group.tsx,chip-group.css}`(`b52a5bc`), 설치본 `@heroui/react` 3.2.3 `dist/components/tag-group/tag-group.js`·`tag/tag.js`, `react-aria` `useTagGroup`을 확인했다. 사용처는 `features/ec/ui/market/EcMarketPage.tsx`(상품 카테고리, `scroll`)와 `features/ec/ui/support/EcInquiryWritePage.tsx`(문의 유형, `wrap`, `disabled={isSubmitting}`)다.
+2026-11-19 `sy-main` `44531e1`의 `src/shared/ui/chip-group/{chip-group.tsx,chip-group.css}`(`b52a5bc`), 설치본 `@heroui/react` 3.2.3 `dist/components/tag-group/tag-group.js`·`tag/tag.js`, `react-aria` `useTagGroup`을 확인했다. 2026-11-30 `sy-main` `ab84302`에서 휠 변환·스크롤바 변경(`65da877`)을 다시 확인했으며 공개 props는 그대로다. 휠·스크롤바·테스트의 상세 계약은 user-ui의 컴포넌트 참고 문서 `component-chip-group`에 있다(admin-ui에는 없다). 사용처는 `features/ec/ui/market/EcMarketPage.tsx`(상품 카테고리, `scroll`)와 `features/ec/ui/support/EcInquiryWritePage.tsx`(문의 유형, `wrap`, `disabled={isSubmitting}`)다.
 
 - 공개 import는 `~/shared/ui/chip-group/chip-group`(default, type `ChipItem`)이다. `TValue extends string` 제네릭이고 제어형이다.
 - 단일 선택만 지원한다. `disallowEmptySelection`이라 선택된 칩을 다시 눌러도 해제되지 않는다. "전체" 같은 해제 항목이 필요하면 items의 값으로 둔다.
@@ -256,7 +256,8 @@ import TextInput from "~/shared/ui/text-input/text-input";
 - 선택된 칩 앞에 lucide `Check`(14px, `aria-hidden`)를 그린다. children이 아이콘과 문자열이라 `textValue={item.label}`을 명시한다.
 - react-aria `useTagGroup`은 항목이 있으면 `role="grid"`(없으면 `group`)를 쓴다. 라디오 의미의 카드형 단일 선택은 `choice-card-group`(react-aria-components `RadioGroup`)을 쓴다.
 - 오류 표시 옵션(`error`, `aria-describedby`)은 없다. `EcInquiryWritePage`는 칩 묶음 아래에 `role="alert"` 문단을 따로 둔다.
-- `chip-group.css`(layer 밖): `scroll`은 한 줄 `overflow-x: auto`·스크롤바 숨김, `wrap`은 줄바꿈이다. 칩은 최소 높이 40px·둥근 테두리, `[data-selected]`는 `--accent` 배경·흰 글자, `[data-disabled]`는 opacity 0.45, `[data-focus-visible]`는 outline이다. HeroUI `size`·`variant`를 넘기지 않아 기본 `tag--md`·`tag--default` class 위를 덮는다.
+- `chip-group.css`(layer 밖): `scroll`은 한 줄 `overflow-x: auto`이고 스크롤바는 터치·비마우스 환경에서 숨기고 마우스 환경(`(hover: hover) and (pointer: fine)`)에서 6px(Firefox는 `thin`)로 보인다. `wrap`은 줄바꿈이다. 칩은 최소 높이 40px·둥근 테두리, `[data-selected]`는 `--accent` 배경·흰 글자, `[data-disabled]`는 opacity 0.45, `[data-focus-visible]`는 outline이다. HeroUI `size`·`variant`를 넘기지 않아 기본 `tag--md`·`tag--default` class 위를 덮는다.
+- `scroll` 배치는 목록이 넘칠 때 `TagGroup.List`의 `ref`에 등록한 네이티브 `wheel` 리스너(`passive: false`)로 세로 휠을 가로 스크롤로 바꾼다. `ctrl`·`shift`·가로 우세 입력과 스크롤 끝은 브라우저 기본 동작에 맡긴다.
 
 ### 적용되지 않는 선택자
 
@@ -277,4 +278,4 @@ import TextInput from "~/shared/ui/text-input/text-input";
 
 ### 변경·검증
 
-버전 갱신 시 생성 클래스 이름, 크기 utility, layer 순서와 disabled·pending·접근 가능한 이름을 확인한다. 크기 덮어쓰기는 640px·768px 경계 양쪽 화면에서 확인하며 빌드 통과만으로 화면 검증을 완료 처리하지 않는다. Drawer는 ESC·배경 클릭·닫기 버튼 닫힘, 포커스 복귀, z-index와 셸 정렬을 함께 확인한다. TextInput은 `InputGroup` slot 이름과 `data-invalid` 표시를 확인한다. Accordion·QuantityStepper·ChipGroup에는 전용 jsdom 테스트가 없다(`44531e1`). NaN 무시, 같은 값 재선택 무시, 펼침 계약을 바꿀 때는 테스트를 먼저 더한다. 펼침 전환, indicator 크기, 칩 가로 스크롤, 수량 버튼 disabled 표시는 화면에서 확인한다.
+버전 갱신 시 생성 클래스 이름, 크기 utility, layer 순서와 disabled·pending·접근 가능한 이름을 확인한다. 크기 덮어쓰기는 640px·768px 경계 양쪽 화면에서 확인하며 빌드 통과만으로 화면 검증을 완료 처리하지 않는다. Drawer는 ESC·배경 클릭·닫기 버튼 닫힘, 포커스 복귀, z-index와 셸 정렬을 함께 확인한다. TextInput은 `InputGroup` slot 이름과 `data-invalid` 표시를 확인한다. Accordion·QuantityStepper에는 전용 jsdom 테스트가 없다(`44531e1`, `ab84302`에서도 같다). ChipGroup의 휠 변환·같은 값 재선택 무시는 `chip-group.test.tsx`(`ab84302`)가 검사한다. NaN 무시, 같은 값 재선택 무시, 펼침 계약을 바꿀 때는 테스트를 먼저 더한다. 펼침 전환, indicator 크기, 칩 가로 스크롤, 수량 버튼 disabled 표시는 화면에서 확인한다.

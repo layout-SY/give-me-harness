@@ -401,6 +401,20 @@ class RenderingTests(unittest.TestCase):
             self.assertIn(f"{root}{index}", admin)
         self.assertIn(b"`config/SKILL.md`", user[".agents/skills/reference/SKILL.md"])
 
+    def test_user_ui_chip_group_overlay_matches_common_heroui_summary(self) -> None:
+        # 11-30: ChipGroup 상세 계약은 user-ui overlay에 두고, 공통 heroui 문서의 요약도 병합 구현과 맞춘다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        entry = "skills/reference/components/chip-group/SKILL.md"
+        for root in (".agents/", ".agent-policy/common/"):
+            self.assertIn(f"{root}{entry}", user)
+            self.assertNotIn(f"{root}{entry}", admin)
+        heroui = user[".agents/skills/reference/libraries/heroui/SKILL.md"].decode()
+        self.assertNotIn("Accordion·QuantityStepper·ChipGroup에는 전용 jsdom 테스트가 없다", heroui)
+        self.assertNotIn("`overflow-x: auto`·스크롤바 숨김", heroui)
+        # heroui 문서는 admin-ui에도 렌더되므로 user-ui 전용 문서로 링크하지 않는다.
+        self.assertNotIn("](../../components/chip-group", heroui)
+
     def test_project_overlay_is_rendered_with_project_metadata(self) -> None:
         # 공통 reference의 라이브러리·컴포넌트도 하위 폴더를 사용한다.
         # 디렉터리 깊이가 아닌 실제 프로젝트 overlay 원본을 검증한다.
