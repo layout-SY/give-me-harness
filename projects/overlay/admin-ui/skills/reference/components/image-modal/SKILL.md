@@ -45,33 +45,10 @@ description: {{PROJECT_NAME}}의 전역 이미지 미리보기(src/shared/ui/ima
 | 이벤트 설정 | `src/widgets/event-admin/hook/use-event-configs.ts` `onImagePreview` | `url`이 있을 때 |
 | item 이미지 | `src/pages/item/hook/use-item-form-image.ts` `onPreview` | `url`이 있을 때(공용화 전 `window.open`) |
 | EC 관리자 리뷰 첨부 | `src/pages/ec-admin-review/hook/use-ec-admin-review-controllers.ts` `onAttachmentOpen` | `isEcAdminReviewAttachmentUrl(url)`(http·https)일 때. 리뷰 첨부는 이미지다(공용화 전 `window.open`) |
-| EC 판매자 문의 첨부 | `src/pages/ec-inquiry/hook/use-ec-inquiry-controllers.ts` `onAttachmentOpen` | http(s)이고 `isEcInquiryImageAttachment`가 true일 때. 그 밖의 http(s) 첨부는 `window.open(url, "_blank", "noopener,noreferrer")`로 새 탭을 유지한다 |
+| EC 판매자 문의 사진 | `src/pages/ec-inquiry/hook/use-ec-inquiry-controllers.ts` `onImageOpen` | 응답의 `imageUrls`에 있고 http(s)일 때. 그 밖의 값은 무시하고 새 탭은 열지 않는다 |
 
 - 다시 셀 때: `git grep -n 'publish("open-image"' -- src`. 구독은 `image-modal.tsx` 1곳, 타입 선언은 `events.ts` 1곳이다.
 - 발행하는 화면은 반드시 위 셸 중 하나 아래에 있어야 한다. 셸에 `ImageModal`이 없으면 발행해도 아무것도 열리지 않는다.
-
-### 문의 첨부 이미지 판정(`src/pages/ec-inquiry/lib/ec-inquiry-attachment.ts`)
-
-문의 첨부에는 형식 필드가 없어 확장자로 판정한다.
-
-1. `name`을 trim해 값이 있으면 **name의 확장자만** 본다. URL은 보지 않는다.
-2. name이 `null`·공백이면 URL에서 `scheme://authority`(userinfo 포함, 첫 `/`·`?`·`#` 앞까지)를 지운 경로를 만들고, 그 경로의 첫 `?`·`#` 앞까지에서 확장자를 본다. 호스트 이름 끝의 `.png`를 확장자로 읽지 않기 위해서다.
-3. 확장자는 마지막 `/` 뒤 파일명의 마지막 `.` 뒤를 소문자로 비교한다. `jpg`·`jpeg`·`png`·`gif`·`webp`일 때만 이미지다.
-
-경계 사례(현재 동작)
-
-| 입력 | 결과 | 이유 |
-| --- | --- | --- |
-| name `photo.JPG` | 이미지 | 대소문자 무시 |
-| name에 확장자가 없거나 `.pdf`, URL은 `.png` | 이미지 아님 | name이 있으면 URL을 보지 않는다 |
-| name `.png`(점으로 시작) | 이미지 | 확장자 `png`로 읽는다 |
-| name `photo.` | 이미지 아님 | 빈 확장자 |
-| name null, URL `…/a.webp?v=2` | 이미지 | 쿼리 제외 |
-| name null, URL 쿼리 안에만 `.png` | 이미지 아님 | 쿼리 제외 |
-| name null, URL `https://cdn.example.png`(경로 없음) | 이미지 아님 | 경로가 비어 있다 |
-| name null, 퍼센트 인코딩 경로 `a.png%3F…` | 이미지 아님 | 디코딩하지 않는다 |
-
-판정이 틀리면 새 탭으로 열리는 쪽이라 안전하다. 규칙을 바꾸면 `tests/ec-inquiry-attachment.test.mjs`(3건)와 `tests/ec-seller-api.test.mjs`의 문의 첨부 분기 테스트를 함께 고친다.
 
 ## 사용 기준
 
