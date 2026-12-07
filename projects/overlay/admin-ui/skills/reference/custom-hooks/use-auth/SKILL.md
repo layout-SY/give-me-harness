@@ -9,15 +9,15 @@ description: {{PROJECT_NAME}}의 인증 기능 슬라이스(src/features/auth) �
 
 ## 대상
 
-- `src/features/auth/use-auth.ts` — 로그인·로그아웃 hook
-- `src/features/auth/model/auth-session.ts` — 세션 경계 함수(인증 상태 변경의 단일 진입점)
-- `src/features/auth/model/auth.store.ts` — 인증 store(`useAuthStore`)
-- `src/features/auth/model/auth-redirect.ts` — 로그인 영역·이동 경로 판정
-- `src/features/auth/use-auth-route-session.ts` — route guard용 세션 상태 hook
-- `src/entities/auth/api`(`authApi.signIn`, `AccountType`·`accountTypeSchema`), `src/entities/users/model/user.store.ts`
-- `src/shared/lib/utils/token.util.ts`(`getJwtTokenStatus`), `src/shared/config/constants.ts`(저장 키 3개)
+- `{{PATH:admin-ui:features.auth.use-auth}}` — 로그인·로그아웃 hook
+- `{{PATH:admin-ui:features.auth.model.auth-session}}` — 세션 경계 함수(인증 상태 변경의 단일 진입점)
+- `{{PATH:admin-ui:features.auth.model.auth-store}}` — 인증 store(`useAuthStore`)
+- `{{PATH:admin-ui:features.auth.model.auth-redirect}}` — 로그인 영역·이동 경로 판정
+- `{{PATH:admin-ui:features.auth.use-auth-route-session}}` — route guard용 세션 상태 hook
+- `{{PATH:admin-ui:entities.auth.api.dir}}`(`authApi.signIn`, `AccountType`·`accountTypeSchema`), `{{PATH:admin-ui:entities.users.model.user-store}}`
+- `{{PATH:common:shared.lib.utils.token-util}}`(`getJwtTokenStatus`), `{{PATH:common:shared.config.constants}}`(저장 키 3개)
 
-`src/shared/lib/hooks`가 아니라 **`src/features/auth` 아래에 있다.** `app`(router·provider·bootstrap)과 `widgets/app-header`, `pages/sign-in`이 함께 쓴다.
+`{{PATH:common:shared.lib.hooks.dir}}`가 아니라 **`{{PATH:common:features.auth.dir}}` 아래에 있다.** `app`(router·provider·bootstrap)과 `{{PATH:admin-ui:widgets.app-header.dir}}`, `{{PATH:admin-ui:pages.sign-in.dir}}`이 함께 쓴다.
 
 ## 계약
 
@@ -40,7 +40,7 @@ const { getAuthentication, rmAuthentication } = useAuth();
 
 | 함수 | 쓰는 곳 | 동작 |
 | --- | --- | --- |
-| `bootstrapAuthSession(options?)` | `app/index.tsx` | URL `access-token`·`refresh-token`을 저장소로 옮기고(계정 구분은 지운다) 동기화한다 |
+| `bootstrapAuthSession(options?)` | `{{PATH:admin-ui:app.index}}` | URL `access-token`·`refresh-token`을 저장소로 옮기고(계정 구분은 지운다) 동기화한다 |
 | `synchronizeAuthSession(storage?)` | bootstrap, `useAuthRouteSession` effect | access token 만료면 `expireAuthSession`, 토큰 없으면 비로그인 동기화(revision 유지), 토큰은 있는데 계정 구분이 없으면 `clearAuthSession` |
 | `commitSignInSession({ accessToken, accountType }, storage?)` | `use-auth` | access token·계정 구분 저장, refresh 토큰 제거, user `null`, listener 호출, 로그인 상태(revision +1, 만료 계정 구분 `null`) |
 | `clearAuthSession(storage?)` | 로그아웃, 다른 영역 계정 로그인, 계정 구분 누락 | 토큰·계정 구분·user 제거, listener 호출, 비로그인(revision +1, 만료 계정 구분 `null`) |
@@ -106,7 +106,7 @@ navigate(signOutPath);
 
 ## 함께 고칠 테스트
 
-- `tests/auth-session.test.mjs` — 세션 경계, 만료 계정 구분 기록·초기화, listener 호출
-- `tests/auth-route-guard.test.mjs` — 영역·이동 판정, `PrivateRoute`·`LoginRoute`, 만료(E1·E2·E3) + `/`
-- `tests/auth-login-flow.test.mjs` — 로그인 흐름
-- `tests/dialog-result.test.mjs` — 401 재인증 알림 확인 callback
+- `{{PATH:admin-ui:tests.auth-session-test}}` — 세션 경계, 만료 계정 구분 기록·초기화, listener 호출
+- `{{PATH:admin-ui:tests.auth-route-guard-test}}` — 영역·이동 판정, `PrivateRoute`·`LoginRoute`, 만료(E1·E2·E3) + `/`
+- `{{PATH:admin-ui:tests.auth-login-flow-test}}` — 로그인 흐름
+- `{{PATH:admin-ui:tests.dialog-result-test}}` — 401 재인증 알림 확인 callback

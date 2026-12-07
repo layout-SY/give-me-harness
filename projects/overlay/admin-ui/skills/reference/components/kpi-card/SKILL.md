@@ -7,8 +7,8 @@ description: {{PROJECT_NAME}}의 KPI 카드(src/shared/ui/kpi-card) 사용 및 �
 
 ## 대상
 
-- `src/shared/ui/kpi-card/kpi-card.tsx`
-- `src/shared/ui/kpi-card/kpi-card.css`
+- `{{PATH:admin-ui:shared.ui.kpi-card.kpi-card}}`
+- `{{PATH:admin-ui:shared.ui.kpi-card.kpi-card-css}}`
 
 ## 계약
 

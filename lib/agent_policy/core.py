@@ -13,6 +13,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Final
 
+from agent_policy import path_registry
+
 CENTRAL_ROOT: Final = Path(__file__).resolve().parents[2]
 CANONICAL_ROOT: Final = Path("/Users/okand/SynologyDrive/asan-agent-policy")
 PROJECTS_ROOT: Final = CENTRAL_ROOT / "projects"
@@ -107,6 +109,7 @@ def _agent_contracts() -> tuple[tuple[str, str], ...]:
         if source.name == "README.md":
             continue
         text = source.read_text(encoding="utf-8").strip() + "\n\n" + core
+        text = path_registry.resolve(text, path_registry.load(PROJECTS_ROOT / "paths")[0])
         if '"""' in text or "\\" in text:
             raise PolicyError(f"하위 에이전트 계약은 TOML 여러 줄 문자열에 그대로 넣을 수 있어야 합니다: {source.name}")
         contracts.append((source.stem, text))
@@ -146,6 +149,8 @@ def render_content(content: bytes, project: ProjectConfig) -> bytes:
         return content
     for marker, value in replacements(project).items():
         text = text.replace(marker, value)
+    if "{{PATH:" in text:
+        text = path_registry.resolve(text, path_registry.load(PROJECTS_ROOT / "paths")[0])
     return text.encode("utf-8")
 
 
@@ -320,6 +325,8 @@ def source_files(project: ProjectConfig) -> tuple[Path, ...]:
     if overlay.is_dir():
         files.extend(path for path in overlay.rglob("*") if is_policy_source_file(path, overlay))
     files.append(PROJECTS_ROOT / f"{project.id}.json")
+    # 공통 문서는 모든 범위의 경로를 참조할 수 있으므로 등록부 전체가 렌더 결과에 영향을 준다.
+    files.extend((PROJECTS_ROOT / "paths").glob("*.json"))
     return tuple(sorted(set(files)))
 
 
@@ -387,7 +394,7 @@ def audit_project(project: ProjectConfig) -> tuple[str, ...]:
             "{{TEST_COMMAND}}",
             "{{PREVIEW_COMMAND}}",
         )
-        if any(marker in text for marker in unresolved):
+        if any(marker in text for marker in unresolved) or path_registry.REFERENCE.search(text):
             issues.append(f"unresolved placeholder: {relative}")
     return tuple(issues)
 
@@ -623,6 +630,12 @@ def audit_source_contract() -> tuple[str, ...]:
                 if phrase.casefold() in text.casefold():
                     issues.append(f"fixed host-role phrase {phrase}: {path.relative_to(CENTRAL_ROOT)}")
 
+    documents: dict[Path, str | None] = {
+        path: None
+        for root in (CENTRAL_ROOT / "policy/common", CENTRAL_ROOT / "adapters")
+        for path in root.rglob("*.md")
+    }
+    trees: dict[str, tuple[set[str], set[str]] | None] = {}
     for project_id in project_ids():
         project = load_project(project_id)
         overlay_root = project_overlay_root(project)
@@ -632,15 +645,20 @@ def audit_source_contract() -> tuple[str, ...]:
                 text = path.read_text(encoding="utf-8")
                 if "synthoria" in text.casefold():
                     issues.append(f"{project_id}: overlay keeps a stale project name: {relative}")
-                # overlay가 주장하는 소비자 경로는 실제로 존재해야 한다.
-                # 이 검사가 V1 카탈로그를 낡게 만든 원인을 재발시키지 않는다.
-                if not project.path.is_dir():
-                    continue
-                for reference in sorted(set(re.findall(r"`(src/[A-Za-z0-9/_.\-]+)`", text))):
-                    if not (project.path / reference).exists():
-                        issues.append(
-                            f"{project_id}: overlay references a missing path: {relative} -> {reference}"
-                        )
+                documents[path] = project_id
+        if project.path.is_dir():
+            trees[project_id] = path_registry.git_tree(project.path, project.base_branch)
+    # 문서는 소비자 경로를 등록부 참조로만 쓰고, 등록된 경로는 각 프로젝트 기준 branch 커밋에 있어야 한다.
+    # 이 검사가 V1 카탈로그를 낡게 만든 원인을 재발시키지 않는다.
+    issues.extend(
+        path_registry.audit(
+            PROJECTS_ROOT / "paths",
+            (path_registry.COMMON, *project_ids()),
+            documents,
+            trees,
+            base=CENTRAL_ROOT,
+        )
+    )
 
     for project_id in project_ids():
         rendered = render_project(load_project(project_id))

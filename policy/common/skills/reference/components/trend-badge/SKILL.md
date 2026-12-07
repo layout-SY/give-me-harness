@@ -7,7 +7,7 @@ description: admin-ui의 지표 증감 표시에서 공용 TrendBadge의 부호�
 
 적용 프로젝트는 `asan-metaverse-admin-ui`다. `asan-metaverse-user-ui`에 같은 자산이 존재한다는 계약이 아니다.
 
-2026-11-10 admin-ui `sy-main` `c30f265`의 `src/shared/ui/trend-badge/trend-badge.tsx`와 CSS(`b6fc92d` 이후 변경 없음), `src/widgets/ec/ui/ec-trend-caption.tsx`(`6e5ea33`에서 `widgets/ec-seller`에서 이동)를 재확인했다. 사용처는 `EcTrendCaption`과 `src/pages/dashboard/ui/dashboard-view.tsx`다. 사용 전 현재 worktree의 파일·계약을 확인한다. 카탈로그 등록 자체가 다른 브랜치에 컴포넌트를 배포하지 않는다.
+2026-11-10 admin-ui `sy-main` `c30f265`의 `{{PATH:admin-ui:shared.ui.trend-badge.trend-badge}}`와 CSS(`b6fc92d` 이후 변경 없음), `{{PATH:admin-ui:widgets.ec.ui.ec-trend-caption}}`(`6e5ea33`에서 `{{PATH:admin-ui:widgets.ec-seller.dir}}`에서 이동)를 재확인했다. 사용처는 `EcTrendCaption`과 `{{PATH:admin-ui:pages.dashboard.ui.dashboard-view}}`다. 사용 전 현재 worktree의 파일·계약을 확인한다. 카탈로그 등록 자체가 다른 브랜치에 컴포넌트를 배포하지 않는다.
 
 ## 계약
 
@@ -24,7 +24,7 @@ description: admin-ui의 지표 증감 표시에서 공용 TrendBadge의 부호�
 - 계산·DTO 매핑은 Logic/controller가 맡는다. `null`이면 호출부에서 렌더링하지 않는다. 컴포넌트 자체는 `null`·비유한 수 방어를 제공하지 않는다. `fractionDigits`는 유효한 `toFixed` 범위로 전달한다.
 - `%p`는 비율 간 포인트 차이일 때 명시한다.
 - `role="img"`와 `aria-label`로 비교 기준·절댓값·방향을 읽는다. 0이면 비교 기준과 “변동 없음”을 읽는다. 내부 아이콘·숫자는 `aria-hidden`이다. 비교 문구를 화면에도 보여주려면 `EcTrendCaption`처럼 옆에 배치한다.
-- 아이콘은 `shared/assets/icons/line-icons.ts`, 색은 기존 CSS 토큰을 사용한다.
+- 아이콘은 `{{PATH:common:shared.assets.icons.line-icons}}`, 색은 기존 CSS 토큰을 사용한다.
 
 ```tsx
 import TrendBadge from "~/shared/ui/trend-badge/trend-badge";

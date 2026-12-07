@@ -7,7 +7,7 @@ description: {{PROJECT_NAME}}의 공용 Dropdown(src/shared/ui/dropdown) 사용 
 
 ## 대상
 
-- `src/shared/ui/dropdown/dropdown.tsx`
+- `{{PATH:common:shared.ui.dropdown.dropdown}}`
 
 ## 계약
 

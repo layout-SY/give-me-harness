@@ -13,9 +13,9 @@ description: user-ui의 embla-carousel-react 기반 공용 이미지 캐러셀 �
 
 여러 장의 상품 이미지를 가로 스와이프로 넘기는 캐러셀을 공용 어댑터로 제공한다. 2026-11-19 사용자 프로젝트 `sy-main` `44531e1`을 확인했다. 선언은 `embla-carousel-react ^8.6.0`(`b52a5bc`, 2026-09-28 추가)이고 package-lock.json과 설치본은 `embla-carousel-react`·`embla-carousel`·`embla-carousel-reactive-utils` 모두 **8.6.0**이다. `embla-carousel-react`의 peer는 `react ^16.8.0 || ^17.0.1 || ^18.0.0 || ^19.0.0`이고 프로젝트 선언은 `react ^19.2.8`이다. 공식 문서와의 원문 대조와 브라우저 확인은 하지 않았다. 계약은 어댑터 코드와 설치본 기준이다.
 
-- 어댑터: `src/shared/ui/image-carousel/{image-carousel.tsx,image-frame.tsx,image-carousel.css,index.ts}`. 공개 import는 `~/shared/ui/image-carousel`(default `ImageCarousel`, named `ImageFrame`, type `CarouselImage`)다. `embla-carousel-react` import는 `image-carousel.tsx`에만 있다. 이 폴더는 `b52a5bc` 이후 바뀌지 않았다.
-- 전체 보기: `src/shared/ui/image-gallery-modal/image-gallery-modal.tsx`(default `ImageGalleryModal`, `index.ts` 없음)가 `ImageCarousel`을 `fit="contain"`으로 감싼다.
-- 사용처: `features/ec/ui/product/EcProductDetailPage.tsx`(`ImageCarousel`·`ImageGalleryModal`), `features/ec/ui/parts/ProductCard.tsx`(`ImageFrame`만 사용, embla 없음).
+- 어댑터: `{{PATH:user-ui:shared.ui.image-carousel.image-carousel}}`·`{{PATH:user-ui:shared.ui.image-carousel.image-frame}}`·`{{PATH:user-ui:shared.ui.image-carousel.image-carousel-css}}`·`{{PATH:user-ui:shared.ui.image-carousel.index}}`. 공개 import는 `~/shared/ui/image-carousel`(default `ImageCarousel`, named `ImageFrame`, type `CarouselImage`)다. `embla-carousel-react` import는 `image-carousel.tsx`에만 있다. 이 폴더는 `b52a5bc` 이후 바뀌지 않았다.
+- 전체 보기: `{{PATH:user-ui:shared.ui.image-gallery-modal.image-gallery-modal}}`(default `ImageGalleryModal`, `index.ts` 없음)가 `ImageCarousel`을 `fit="contain"`으로 감싼다.
+- 사용처: `{{PATH:user-ui:features.ec.ui.product.EcProductDetailPage}}`(`ImageCarousel`·`ImageGalleryModal`), `{{PATH:user-ui:features.ec.ui.parts.ProductCard}}`(`ImageFrame`만 사용, embla 없음).
 - 제외: 루프, 자동 재생, 한 화면에 여러 장 표시, 플러그인. 어댑터는 플러그인 없이 `{ startIndex, align: "start", containScroll: "trimSnaps" }`만 넘기고 슬라이드 폭은 100%다. 필요하면 어댑터 확장을 먼저 확인받는다.
 - 한 줄 가로 스크롤 칩은 캐러셀이 아니라 CSS 가로 스크롤(`ChipGroup layout="scroll"`)을 쓴다. 한 장 확대는 전역 `ImageModal`(pubsub `open-image`)을 쓴다.
 
@@ -32,7 +32,7 @@ description: user-ui의 embla-carousel-react 기반 공용 이미지 캐러셀 �
 | `overlay` | 선택 | viewport 밖, 점 표시 앞에 한 번 그린다. 위치는 소비처 CSS가 정한다 |
 
 - 이동: 포인터 드래그·스냅은 embla가 맡는다. viewport(`tabIndex=0`)의 ←/→ 키는 `scrollPrev`/`scrollNext`, 점 버튼은 `scrollTo(index)`를 부른다. 점은 이미지가 2장 이상일 때만 그린다.
-- `ImageFrame`: `image: CarouselImage | undefined`, `fit?`, `overlay?`. 1:1 비율이다. `resolveAllowedImageUrl`(`shared/lib/security/imageOriginPolicy`)을 통과한 주소만 `<img draggable={false} referrerPolicy="no-referrer">`로 그린다. 허용되지 않거나 로드에 실패하면 `role="img"` 대체 아이콘을 그린다.
+- `ImageFrame`: `image: CarouselImage | undefined`, `fit?`, `overlay?`. 1:1 비율이다. `image.src`를 trim해 값이 있으면 `<img draggable={false} referrerPolicy="no-referrer">`로 그린다. 출처는 제한하지 않는다(user-ui `a3fdae2`에서 출처 허용 정책 제거). 값이 비었거나 로드에 실패하면 `role="img"` 대체 아이콘을 그린다.
 - `ImageGalleryModal`: `open`·`images`·`onClose` 필수, `startIndex?`(0), `label?`("이미지 전체 보기"). 네이티브 `<dialog>`를 `showModal()`로 연다. 닫기 버튼, Esc(`cancel`), 배경 클릭이 `onClose()`로 이어지고 열림 상태는 소비처가 가진다. 열려 있을 때만 내용을 그리고 `n / 전체` 카운터(`aria-live="polite"`)를 `onIndexChange`로 갱신한다.
 
 ### 접근성과 스타일
@@ -60,7 +60,7 @@ import ImageGalleryModal from "~/shared/ui/image-gallery-modal/image-gallery-mod
 
 ### 변경·검증
 
-- jsdom에는 embla 초기화에 쓰이는 `ResizeObserver`·`IntersectionObserver`·`matchMedia`가 없어 테스트에서 stub한다(`src/shared/ui/image-gallery-modal/image-gallery-modal.test.tsx`, `src/features/ec/ui/EcPages.test.tsx`). 이 테스트는 렌더·카운터·닫기·모달 열기만 확인하고 드래그·스냅은 확인하지 않는다.
+- jsdom에는 embla 초기화에 쓰이는 `ResizeObserver`·`IntersectionObserver`·`matchMedia`가 없어 테스트에서 stub한다(`{{PATH:user-ui:shared.ui.image-gallery-modal.image-gallery-modal-test}}`, `{{PATH:user-ui:features.ec.ui.EcPages-test}}`). 이 테스트는 렌더·카운터·닫기·모달 열기만 확인하고 드래그·스냅은 확인하지 않는다.
 - 어댑터 변경 후 `npm run lint`·`npm run build`·`npm run test`를 실행하고 화면에서 드래그 스냅, 드래그 후 click 차단, 방향키, 점 이동, 전체 보기 시작 위치를 확인한다. 빌드 통과만으로 화면 검증을 완료 처리하지 않는다.
 - major 갱신 시 `select` 이벤트, `selectedScrollSnap`, `dragThreshold`의 click 차단, `useEmblaCarousel` 반환 형태를 다시 확인한다.
 

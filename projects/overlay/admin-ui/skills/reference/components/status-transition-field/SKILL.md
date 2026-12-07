@@ -7,8 +7,8 @@ description: {{PROJECT_NAME}}의 상태 변경 필드(src/shared/ui/status-trans
 
 ## 대상
 
-- `src/shared/ui/status-transition-field/status-transition-field.tsx`
-- `src/shared/ui/status-transition-field/status-transition-field.css`
+- `{{PATH:admin-ui:shared.ui.status-transition-field.status-transition-field}}`
+- `{{PATH:admin-ui:shared.ui.status-transition-field.status-transition-field-css}}`
 
 ## 계약
 

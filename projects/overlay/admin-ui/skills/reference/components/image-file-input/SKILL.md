@@ -12,10 +12,10 @@ description: {{PROJECT_NAME}}의 공용 이미지 파일 선택(src/shared/ui/im
 
 ## 대상
 
-- `src/shared/ui/image-file-input/image-file-input.tsx`(default export `ImageFileInput`, 타입 `ImageFileInputProps`·`ImageFileInputRenderProps`)
-- `src/shared/ui/image-file-input/image-upload-guide.tsx`(default export `ImageUploadGuide`, 타입 `ImageUploadGuideProps`)
-- `src/shared/ui/image-file-input/image-upload-guide.css`
-- 상수: `src/shared/lib/image-file/`(`index.ts`에서 `IMAGE_ACCEPT_DEFAULT`·`toAcceptAttribute`만 다시 내보낸다)
+- `{{PATH:admin-ui:shared.ui.image-file-input.image-file-input}}`(default export `ImageFileInput`, 타입 `ImageFileInputProps`·`ImageFileInputRenderProps`)
+- `{{PATH:admin-ui:shared.ui.image-file-input.image-upload-guide}}`(default export `ImageUploadGuide`, 타입 `ImageUploadGuideProps`)
+- `{{PATH:admin-ui:shared.ui.image-file-input.image-upload-guide-css}}`
+- 상수: `{{PATH:admin-ui:shared.lib.image-file.dir}}`(`index.ts`에서 `IMAGE_ACCEPT_DEFAULT`·`toAcceptAttribute`만 다시 내보낸다)
   - `IMAGE_ACCEPT_DEFAULT`: `readonly string[]`, `Object.freeze(["image/jpeg", "image/png"])`. `includes(file.type)` 비교용이라 `as const` 튜플로 바꾸지 않는다.
   - `toAcceptAttribute(accept)`: 문자열은 그대로, 배열은 `","`로 잇는다.
 
@@ -94,12 +94,12 @@ import ImageUploadGuide from "~/shared/ui/image-file-input/image-upload-guide";
 
 | 화면 | ImageFileInput | 안내 |
 | --- | --- | --- |
-| billboard 상세(`src/pages/billboard/ui/billboard-detail-view.tsx`) | `id={BILLBOARD_FILE_INPUT_ID}`(label `htmlFor`), `accept={replace.accept}`, `disabled`, `ariaDescribedBy` | 기존 안내 문단 자리, `id` 유지, `guides={[BILLBOARD_IMAGE_GUIDE]}` |
-| 이벤트 설정(`src/widgets/event-admin/ui/event-config-list.tsx`, 출석·룰렛 상세 `event-attendance-detail-view`·`event-roulette-detail-view`가 `EventConfigList`로 사용) | accept 생략, 카드마다 `disabled`, `ariaLabel={`${configKey} 이미지 파일 선택`}` | 없음(`ImageUploadGuide` 호출을 지웠다). 설명은 `SectionCard` `description`이 맡는다 |
-| EC 카테고리 폼(`src/pages/ec-admin-category/ui/ec-admin-category-form-dialog.tsx`) | `id={`${fieldId}-icon`}`, `accept={ICON_ACCEPT}`(SVG 포함 예외), `disabled` | `.ec-upload-box__text` 안, `guides={ICON_GUIDES}`(3줄) |
-| ec-settings 로고(`src/pages/ec-settings/ui/ec-settings-profile-view.tsx`) | `id`, `accept={EC_SETTINGS_LOGO_ACCEPT}` | 버튼 아래 hint, `guides={[EC_SETTINGS_LOGO_GUIDE]}` |
-| ec-product 상품 이미지(`src/pages/ec-product/ui/ec-product-form-view.tsx`) | `multiple`, `accept={imageAccept}`, `ariaLabel="상품 이미지 파일 선택"` | 칸 목록 아래 hint, `guides={[EC_PRODUCT_IMAGE_GUIDE]}` |
-| ec-seller-apply 로고(`src/pages/ec-seller-apply/ui/ec-seller-apply-view.tsx`) | `id={`${fieldId}-brand-logo`}`, `accept={EC_SELLER_APPLY_LOGO_ACCEPT}`, `disabled` 없음 | `.ec-upload-box__text` 안, `guides={[EC_SELLER_APPLY_LOGO_GUIDE]}`만 |
+| billboard 상세(`{{PATH:admin-ui:pages.billboard.ui.billboard-detail-view}}`) | `id={BILLBOARD_FILE_INPUT_ID}`(label `htmlFor`), `accept={replace.accept}`, `disabled`, `ariaDescribedBy` | 기존 안내 문단 자리, `id` 유지, `guides={[BILLBOARD_IMAGE_GUIDE]}` |
+| 이벤트 설정(`{{PATH:admin-ui:widgets.event-admin.ui.event-config-list}}`, 출석·룰렛 상세 `event-attendance-detail-view`·`event-roulette-detail-view`가 `EventConfigList`로 사용) | accept 생략, 카드마다 `disabled`, `ariaLabel={`${configKey} 이미지 파일 선택`}` | 없음(`ImageUploadGuide` 호출을 지웠다). 설명은 `SectionCard` `description`이 맡는다 |
+| EC 카테고리 폼(`{{PATH:admin-ui:pages.ec-admin-category.ui.ec-admin-category-form-dialog}}`) | `id={`${fieldId}-icon`}`, `accept={ICON_ACCEPT}`(SVG 포함 예외), `disabled` | `.ec-upload-box__text` 안, `guides={ICON_GUIDES}`(3줄) |
+| ec-settings 로고(`{{PATH:admin-ui:pages.ec-settings.ui.ec-settings-profile-view}}`) | `id`, `accept={EC_SETTINGS_LOGO_ACCEPT}` | 버튼 아래 hint, `guides={[EC_SETTINGS_LOGO_GUIDE]}` |
+| ec-product 상품 이미지(`{{PATH:admin-ui:pages.ec-product.ui.ec-product-form-view}}`) | `multiple`, `accept={imageAccept}`, `ariaLabel="상품 이미지 파일 선택"` | 칸 목록 아래 hint, `guides={[EC_PRODUCT_IMAGE_GUIDE]}` |
+| ec-seller-apply 로고(`{{PATH:admin-ui:pages.ec-seller-apply.ui.ec-seller-apply-view}}`) | `id={`${fieldId}-brand-logo`}`, `accept={EC_SELLER_APPLY_LOGO_ACCEPT}`, `disabled` 없음 | `.ec-upload-box__text` 안, `guides={[EC_SELLER_APPLY_LOGO_GUIDE]}`만 |
 | image-manager `ImageSlotAdd`(tile, item)·`ImageSlotRow`(list, tutorial·npc) | `accept`(배열), `disabled`, `ariaLabel="이미지 파일 선택"`·`"이미지 N 파일 선택"` | 없음(`ImageManager`·`ImageSlotList`의 호출을 지웠다). 화면 안내는 각 화면이 둔다. image-manager 문서([`image-manager`](../image-manager/SKILL.md)) 참고 |
 
 - 이미지 accept: ec-product·ec-settings·ec-seller-apply config는 `toAcceptAttribute(IMAGE_ACCEPT_DEFAULT)`로 문자열을 만든다. image-manager는 배열 `IMAGE_ACCEPT_DEFAULT`를 그대로 넘기고(`ImageManager`·`ImageSlotList`·`useImageUpload` 기본값), 문자열 변환은 `ImageFileInput`이 한다. 이벤트 설정은 accept를 생략해 기본값을 쓴다. billboard entities의 accept 계약과 카테고리의 SVG 허용은 화면 예외로 유지한다.
@@ -121,4 +121,4 @@ import ImageUploadGuide from "~/shared/ui/image-file-input/image-upload-guide";
 - `ImageUploadGuide`의 "비면 `null`" 동작을 유지한다. 빈 `<ul>`을 그리게 바꾸면 안내 없는 화면에 빈 목록이 남는다.
 - `IMAGE_ACCEPT_DEFAULT`를 넓히는 변경은 서버 검증·요구와 함께 결정한다.
 - 공용 권장 문구는 2026-11-26 `f6c5d1a`에서 지웠다. 모든 이미지 화면에 같은 문구를 다시 들이는 변경은 요구 확인 뒤 `~/shared/lib/image-file` 상수, `ImageUploadGuide` 렌더 계약, 안내 없는 화면(이벤트 설정·image-manager)의 배치, 이 문서를 함께 정한다.
-- 검증: `tests/image-file-input-view.test.mjs`(10건. `ImageUploadGuide`는 "guides가 없거나 비면 아무것도 그리지 않는다", "넘긴 guides만 순서대로 그리고 공용 권장 문구를 붙이지 않는다", "id와 화면 배치 class" 3건), `tests/image-file.test.mjs`(2건: 기본 허용 형식, `toAcceptAttribute`)를 함께 고친다.
+- 검증: `{{PATH:admin-ui:tests.image-file-input-view-test}}`(10건. `ImageUploadGuide`는 "guides가 없거나 비면 아무것도 그리지 않는다", "넘긴 guides만 순서대로 그리고 공용 권장 문구를 붙이지 않는다", "id와 화면 배치 class" 3건), `{{PATH:admin-ui:tests.image-file-test}}`(2건: 기본 허용 형식, `toAcceptAttribute`)를 함께 고친다.

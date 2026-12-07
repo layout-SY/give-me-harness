@@ -7,8 +7,8 @@ description: {{PROJECT_NAME}}의 선택 칩 그룹(src/shared/ui/choice-chip-gro
 
 ## 대상
 
-- `src/shared/ui/choice-chip-group/choice-chip-group.tsx`
-- `src/shared/ui/choice-chip-group/choice-chip-group.css`
+- `{{PATH:admin-ui:shared.ui.choice-chip-group.choice-chip-group}}`
+- `{{PATH:admin-ui:shared.ui.choice-chip-group.choice-chip-group-css}}`
 
 ## 계약
 

@@ -7,9 +7,9 @@ description: {{PROJECT_NAME}}의 카테고리 배지(src/shared/ui/category) 사
 
 ## 대상
 
-- `src/shared/ui/category/category-badge.tsx`
-- `src/shared/ui/category/category-badge.css`
-- `src/shared/ui/category/types`
+- `{{PATH:common:shared.ui.category.category-badge}}`
+- `{{PATH:common:shared.ui.category.category-badge-css}}`
+- `{{PATH:common:shared.ui.category.types.dir}}`
 
 **명명 내보내기 `CategoryBadge`다.**
 

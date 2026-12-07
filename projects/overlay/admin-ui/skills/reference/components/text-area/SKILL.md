@@ -7,8 +7,8 @@ description: {{PROJECT_NAME}}의 공용 TextArea(src/shared/ui/text-area) 사용
 
 ## 대상
 
-- `src/shared/ui/text-area/text-area.tsx`
-- `src/shared/ui/text-area/text-area.css`
+- `{{PATH:common:shared.ui.text-area.text-area}}`
+- `{{PATH:common:shared.ui.text-area.text-area-css}}`
 
 ## 계약
 

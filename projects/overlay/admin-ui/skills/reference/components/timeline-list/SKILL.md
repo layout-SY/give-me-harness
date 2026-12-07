@@ -7,8 +7,8 @@ description: {{PROJECT_NAME}}의 이력 목록(src/shared/ui/timeline-list) 사�
 
 ## 대상
 
-- `src/shared/ui/timeline-list/timeline-list.tsx`
-- `src/shared/ui/timeline-list/timeline-list.css`
+- `{{PATH:admin-ui:shared.ui.timeline-list.timeline-list}}`
+- `{{PATH:admin-ui:shared.ui.timeline-list.timeline-list-css}}`
 
 ## 계약
 

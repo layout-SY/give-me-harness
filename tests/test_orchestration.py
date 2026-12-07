@@ -89,10 +89,15 @@ class ChildContractTests(unittest.TestCase):
 
     def test_role_bodies_come_from_one_source_for_every_host(self) -> None:
         # 역할 본문은 호스트마다 따로 적지 않는다. 같은 원본이 세 호스트에 그대로 들어간다.
-        source = Path(__file__).resolve().parents[1] / "policy/common/agents"
+        from agent_policy import path_registry
+        central = Path(__file__).resolve().parents[1]
+        source = central / "policy/common/agents"
+        registry = path_registry.load(central / "projects/paths")[0]
         definitions = {host: self.child_definitions(host)[2] for host in ("codex", "claude", "opencode")}
         for name in CHILDREN:
-            lines = [line for line in (source / f"{name}.md").read_text(encoding="utf-8").splitlines()
+            # 경로 등록부 참조({{PATH:...}})는 실제 경로로 바뀌어 들어간다.
+            text = path_registry.resolve((source / f"{name}.md").read_text(encoding="utf-8"), registry)
+            lines = [line for line in text.splitlines()
                      if line.startswith("- ") and ".agent-policy/" not in line]
             self.assertGreaterEqual(len(lines), 3, name)
             for host, texts in definitions.items():
@@ -783,7 +788,7 @@ class WorkBoardTests(unittest.TestCase):
         tree = self.branch("A1", "src/a.ts")
         forms = {"허용": [], "차단": []}
         for kind, example in re.findall(r"^\s+- (허용|차단): `([^`]+)`", text, re.M):
-            forms[kind].append(example.replace("<worktree>", str(tree)).replace("<SKILL.md>", "src/a.ts"))
+            forms[kind].append(example.replace("<worktree>", str(tree)).replace("<SKILL.md>", "src/a.ts").replace("<파일>", "src/a.ts"))
         self.assertGreaterEqual(len(forms["허용"]), 3)
         self.assertGreaterEqual(len(forms["차단"]), 3)
         for kind, examples in forms.items():

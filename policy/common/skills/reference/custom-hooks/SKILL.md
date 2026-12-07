@@ -12,25 +12,25 @@ description: 재사용 가능한 대상 훅을 탐색하고 분리 전에 공용
 
 | 자산 | 경로 | 계약 |
 | --- | --- | --- |
-| `useApi` | `src/shared/lib/hooks/use-api.tsx` | `ApiResult` 또는 Promise API를 실행하고 로딩 상태를 노출하며 오래된 결과를 무시합니다. 요청한 경우 사용자에게 표시할 오류 처리를 Dialog에 위임합니다. |
-| `useFetchAdapter` | `src/shared/ui/table/hooks/useFetchAdapter.ts` | `debounce`/`throttle`을 지원하며 페이지네이션 API 결과를 공용 Table 계약에 연결합니다. |
-| 타입이 지정된 게시/구독 | `src/shared/lib/pub-sub/` | 분리된 오버레이 실행을 위한 타입 기반 게시/구독 구조이며 정리 과정에서 항상 구독을 해제합니다. |
+| `useApi` | `{{PATH:common:shared.lib.hooks.use-api}}` | `ApiResult` 또는 Promise API를 실행하고 로딩 상태를 노출하며 오래된 결과를 무시합니다. 요청한 경우 사용자에게 표시할 오류 처리를 Dialog에 위임합니다. |
+| `useFetchAdapter` | `{{PATH:user-ui:shared.ui.table.hooks.useFetchAdapter}}` | `debounce`/`throttle`을 지원하며 페이지네이션 API 결과를 공용 Table 계약에 연결합니다. |
+| 타입이 지정된 게시/구독 | `{{PATH:common:shared.lib.pub-sub.dir}}` | 분리된 오버레이 실행을 위한 타입 기반 게시/구독 구조이며 정리 과정에서 항상 구독을 해제합니다. |
 
-`src/features/meeting/hook/` 아래의 미팅 RTC 훅이 존재하면 기능 내부 생명주기를 소유하는지 확인하며, 확인된 경우 공용 훅으로 승격하지 않습니다.
+`{{PATH:user-ui:features.meeting.hook.dir}}` 아래의 미팅 RTC 훅이 존재하면 기능 내부 생명주기를 소유하는지 확인하며, 확인된 경우 공용 훅으로 승격하지 않습니다.
 
 ## 프로젝트별 확인 (2026-11-10)
 
 위 표의 자산이 프로젝트마다 있는지는 다음과 같습니다. 이 목록 밖의 프로젝트나 이후 변경은 실제 검색으로 다시 확인합니다.
 
-- user-ui `sy-main` `ce0f151`: `useApi`, `useFetchAdapter`, 게시/구독이 모두 있습니다. 미팅 RTC 훅(`src/features/meeting/hook/`, `agora/` 포함)도 있습니다.
-- admin-ui `sy-main` `c30f265`: `useApi`와 게시/구독은 있습니다. `useFetchAdapter`는 `cd08d5e`에서 삭제되어 없으므로 admin-ui 재사용 후보로 쓰지 않습니다. `src/features/meeting`은 `d641bef`에서 제거되어 미팅 RTC 훅 확인은 해당하지 않습니다.
+- user-ui `sy-main` `ce0f151`: `useApi`, `useFetchAdapter`, 게시/구독이 모두 있습니다. 미팅 RTC 훅(`{{PATH:user-ui:features.meeting.hook.dir}}`, `agora/` 포함)도 있습니다.
+- admin-ui `sy-main` `c30f265`: `useApi`와 게시/구독은 있습니다. `useFetchAdapter`는 `cd08d5e`에서 삭제되어 없으므로 admin-ui 재사용 후보로 쓰지 않습니다. `{{PATH:user-ui:features.meeting.dir}}`은 `d641bef`에서 제거되어 미팅 RTC 훅 확인은 해당하지 않습니다.
 
-admin-ui에서만 확인한 공용 훅입니다. user-ui에도 `src/shared/ui/dialog/hook.ts`가 있지만 계약은 대조하지 않았으므로 아래 계약을 user-ui에 적용하지 않습니다.
+admin-ui에서만 확인한 공용 훅입니다. user-ui에도 `{{PATH:common:shared.ui.dialog.hook}}`가 있지만 계약은 대조하지 않았으므로 아래 계약을 user-ui에 적용하지 않습니다.
 
 | 자산 | 경로 | 계약 |
 | --- | --- | --- |
-| `useDialog`(admin-ui) | `src/shared/ui/dialog/hook.ts`, 공개 import `~/shared/ui/dialog` | `alert({ header?, content, callback? })`, `confirm({ header?, content }) => Promise<boolean>`, `result({ status: "success" \| "failure", message, code?, callback? })`를 돌려줍니다. 상태는 zustand store(`dialog.store.ts`) 하나에 있고 `src/app/App.tsx`의 `<Dialog />` 한 곳이 렌더합니다. `result`는 ALERT 유형으로 열리며 제목은 "성공" 또는 "실패 (code)"입니다. HeroUI가 아닌 네이티브 `<dialog>`입니다. `result`는 2026-10-29 `c554c6e`에서 추가됐습니다. |
-| `useListSelection`(admin-ui) | `src/shared/lib/hooks/use-list-selection.ts` | `{ items, getId, canSelect? }`로 목록 다중 선택을 관리합니다. 고른 항목은 쪽 이동·재조회 뒤에도 고른 순서대로 누적되고, 토글·전체 토글은 지금 `items`만 바꿉니다. `canSelect`는 새 선택만 막습니다. 비우는 시점(`reset()`)과 차단 조건은 소비자가 정합니다. 공용 Table에는 `toTableSelection`(`src/shared/ui/table/utils/toTableSelection.ts`)으로 연결합니다. 사용처는 EC 상품·주문·관리자 문의 목록, 아이템 목록 일괄 상태 변경, 이벤트 아이템 검색 팝업입니다. 2026-11-19 `sy-main` `4ee1c23`에서 확인했습니다. |
+| `useDialog`(admin-ui) | `{{PATH:common:shared.ui.dialog.hook}}`, 공개 import `~/shared/ui/dialog` | `alert({ header?, content, callback? })`, `confirm({ header?, content }) => Promise<boolean>`, `result({ status: "success" \| "failure", message, code?, callback? })`를 돌려줍니다. 상태는 zustand store(`dialog.store.ts`) 하나에 있고 `{{PATH:admin-ui:app.App}}`의 `<Dialog />` 한 곳이 렌더합니다. `result`는 ALERT 유형으로 열리며 제목은 "성공" 또는 "실패 (code)"입니다. HeroUI가 아닌 네이티브 `<dialog>`입니다. `result`는 2026-10-29 `c554c6e`에서 추가됐습니다. |
+| `useListSelection`(admin-ui) | `{{PATH:admin-ui:shared.lib.hooks.use-list-selection}}` | `{ items, getId, canSelect? }`로 목록 다중 선택을 관리합니다. 고른 항목은 쪽 이동·재조회 뒤에도 고른 순서대로 누적되고, 토글·전체 토글은 지금 `items`만 바꿉니다. `canSelect`는 새 선택만 막습니다. 비우는 시점(`reset()`)과 차단 조건은 소비자가 정합니다. 공용 Table에는 `toTableSelection`(`{{PATH:admin-ui:shared.ui.table.utils.toTableSelection}}`)으로 연결합니다. 사용처는 EC 상품·주문·관리자 문의 목록, 아이템 목록 일괄 상태 변경, 이벤트 아이템 검색 팝업입니다. 2026-11-19 `sy-main` `4ee1c23`에서 확인했습니다. |
 
 후보의 실제 경로와 사용처를 확인하고 다음을 추가로 기록합니다.
 

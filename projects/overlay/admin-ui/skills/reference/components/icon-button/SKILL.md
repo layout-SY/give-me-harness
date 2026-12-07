@@ -7,7 +7,7 @@ description: {{PROJECT_NAME}}의 아이콘 전용 버튼(src/shared/ui/icon-butt
 
 ## 대상
 
-- `src/shared/ui/icon-button/icon-button.tsx`
+- `{{PATH:common:shared.ui.icon-button.icon-button}}`
 
 ## 계약
 

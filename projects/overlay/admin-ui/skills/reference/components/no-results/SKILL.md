@@ -7,8 +7,8 @@ description: {{PROJECT_NAME}}의 빈 목록 표시(src/shared/ui/no-results) 사
 
 ## 대상
 
-- `src/shared/ui/no-results/no-results.tsx`
-- `src/shared/ui/no-results/no-result.css`
+- `{{PATH:common:shared.ui.no-results.no-results}}`
+- `{{PATH:common:shared.ui.no-results.no-result-css}}`
 
 파일명이 `no-result.css`로 단수다. 디렉터리·컴포넌트 이름과 다르다.
 

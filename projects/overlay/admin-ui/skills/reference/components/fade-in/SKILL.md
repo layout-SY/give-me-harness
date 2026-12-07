@@ -7,8 +7,8 @@ description: {{PROJECT_NAME}}의 FadeIn 래퍼(src/shared/ui/fade-in) 사용 및
 
 ## 대상
 
-- `src/shared/ui/fade-in/fade-in.tsx`
-- `src/shared/ui/fade-in/fade-in.css`
+- `{{PATH:common:shared.ui.fade-in.fade-in}}`
+- `{{PATH:common:shared.ui.fade-in.fade-in-css}}`
 
 ## 계약
 

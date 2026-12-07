@@ -1,0 +1,363 @@
+{
+  "app": {
+    "App": "src/app/App.tsx",
+    "index": "src/app/index.tsx",
+    "router": {
+      "cp-admin-shell-css": "src/app/router/cp-admin-shell.css",
+      "dir": "src/app/router/",
+      "ec-apply-shell": "src/app/router/ec-apply-shell.tsx",
+      "ec-seller-shell": "src/app/router/ec-seller-shell.tsx",
+      "event-admin-shell": "src/app/router/event-admin-shell.tsx",
+      "manage-admin-shell": "src/app/router/manage-admin-shell.tsx",
+      "routes": "src/app/router/routes.tsx"
+    },
+    "styles": {
+      "heroui-css": "src/app/styles/heroui.css"
+    }
+  },
+  "entities": {
+    "auth": {
+      "api": {
+        "dir": "src/entities/auth/api/"
+      }
+    },
+    "users": {
+      "model": {
+        "user-store": "src/entities/users/model/user.store.ts"
+      }
+    },
+    "vo": {
+      "lib": {
+        "format": "src/entities/vo/lib/format.ts"
+      }
+    }
+  },
+  "features": {
+    "auth": {
+      "model": {
+        "auth-redirect": "src/features/auth/model/auth-redirect.ts",
+        "auth-session": "src/features/auth/model/auth-session.ts",
+        "auth-store": "src/features/auth/model/auth.store.ts"
+      },
+      "use-auth": "src/features/auth/use-auth.ts",
+      "use-auth-route-session": "src/features/auth/use-auth-route-session.ts"
+    },
+    "image-manager": {
+      "dir": "src/features/image-manager/",
+      "ui": {
+        "components": {
+          "ImageSlotList": "src/features/image-manager/ui/components/ImageSlotList.tsx"
+        },
+        "index": "src/features/image-manager/ui/index.ts"
+      }
+    }
+  },
+  "pages": {
+    "billboard": {
+      "hook": {
+        "use-billboard-detail-controller": "src/pages/billboard/hook/use-billboard-detail-controller.ts"
+      },
+      "ui": {
+        "billboard-detail-view": "src/pages/billboard/ui/billboard-detail-view.tsx"
+      }
+    },
+    "cp-dashboard": {
+      "dir": "src/pages/cp-dashboard/"
+    },
+    "cp-news": {
+      "hook": {
+        "use-cp-news-form-controller": "src/pages/cp-news/hook/use-cp-news-form-controller.ts"
+      }
+    },
+    "cp-survey": {
+      "ui": {
+        "cp-survey-create-view": "src/pages/cp-survey/ui/cp-survey-create-view.tsx"
+      }
+    },
+    "dashboard": {
+      "ui": {
+        "dashboard-view": "src/pages/dashboard/ui/dashboard-view.tsx"
+      }
+    },
+    "ec-admin-all-glob": "src/pages/ec-admin-*",
+    "ec-admin-category": {
+      "ui": {
+        "ec-admin-category-form-dialog": "src/pages/ec-admin-category/ui/ec-admin-category-form-dialog.tsx"
+      }
+    },
+    "ec-admin-inquiry": {
+      "hook": {
+        "use-ec-admin-inquiry-controllers": "src/pages/ec-admin-inquiry/hook/use-ec-admin-inquiry-controllers.ts"
+      }
+    },
+    "ec-admin-review": {
+      "hook": {
+        "use-ec-admin-review-controllers": "src/pages/ec-admin-review/hook/use-ec-admin-review-controllers.ts"
+      }
+    },
+    "ec-all-glob": "src/pages/ec-*",
+    "ec-dashboard": {
+      "ui": {
+        "ec-dashboard-view": "src/pages/ec-dashboard/ui/ec-dashboard-view.tsx"
+      }
+    },
+    "ec-inquiry": {
+      "dir": "src/pages/ec-inquiry/",
+      "hook": {
+        "use-ec-inquiry-controllers": "src/pages/ec-inquiry/hook/use-ec-inquiry-controllers.ts"
+      }
+    },
+    "ec-order": {
+      "hook": {
+        "use-ec-order-controllers": "src/pages/ec-order/hook/use-ec-order-controllers.ts"
+      }
+    },
+    "ec-product": {
+      "dir": "src/pages/ec-product/",
+      "hook": {
+        "use-ec-product-controllers": "src/pages/ec-product/hook/use-ec-product-controllers.ts"
+      },
+      "ui": {
+        "ec-product-form-view": "src/pages/ec-product/ui/ec-product-form-view.tsx"
+      }
+    },
+    "ec-seller-apply": {
+      "ui": {
+        "ec-seller-apply-view": "src/pages/ec-seller-apply/ui/ec-seller-apply-view.tsx"
+      }
+    },
+    "ec-settings": {
+      "ui": {
+        "ec-settings-profile-view": "src/pages/ec-settings/ui/ec-settings-profile-view.tsx"
+      }
+    },
+    "event-attendance": {
+      "hook": {
+        "use-event-attendance-detail-controller": "src/pages/event-attendance/hook/use-event-attendance-detail-controller.ts"
+      }
+    },
+    "hackathon-all-glob": "src/pages/hackathon-*",
+    "hackathon-event": {
+      "lib": {
+        "hackathon-event-form-model": "src/pages/hackathon-event/lib/hackathon-event-form.model.ts"
+      },
+      "ui": {
+        "hackathon-event-editor-view": "src/pages/hackathon-event/ui/hackathon-event-editor-view.tsx"
+      }
+    },
+    "item": {
+      "hook": {
+        "use-item-form-image": "src/pages/item/hook/use-item-form-image.ts",
+        "use-item-list-batch-status": "src/pages/item/hook/use-item-list-batch-status.tsx"
+      },
+      "model": {
+        "item-form-types": "src/pages/item/model/item-form.types.ts"
+      },
+      "ui": {
+        "item-css": "src/pages/item/ui/item.css",
+        "item-form-sections": "src/pages/item/ui/item-form-sections.tsx"
+      }
+    },
+    "menu-management": {
+      "ui": {
+        "menu-management-view": "src/pages/menu-management/ui/menu-management-view.tsx"
+      }
+    },
+    "npc": {
+      "dir": "src/pages/npc/",
+      "ui": {
+        "npc-editor-view": "src/pages/npc/ui/npc-editor-view.tsx"
+      }
+    },
+    "sign-in": {
+      "dir": "src/pages/sign-in/"
+    },
+    "tutorial": {
+      "dir": "src/pages/tutorial/",
+      "ui": {
+        "tutorial-editor-view": "src/pages/tutorial/ui/tutorial-editor-view.tsx"
+      }
+    },
+    "unused-files": {
+      "hook": {
+        "use-unused-files-controller": "src/pages/unused-files/hook/use-unused-files-controller.ts"
+      }
+    },
+    "video": {
+      "ui": {
+        "playlist-editor-view": "src/pages/video/ui/playlist-editor-view.tsx",
+        "video-table": "src/pages/video/ui/video-table.tsx"
+      }
+    }
+  },
+  "shared": {
+    "api": {
+      "common": {
+        "response-dto": "src/shared/api/common/response.dto.ts"
+      }
+    },
+    "assets": {
+      "css": {
+        "_cp-admin-css": "src/shared/assets/css/_cp-admin.css"
+      }
+    },
+    "lib": {
+      "hooks": {
+        "use-list-selection": "src/shared/lib/hooks/use-list-selection.ts"
+      },
+      "image-file": {
+        "dir": "src/shared/lib/image-file/"
+      },
+      "utils": {
+        "array-move-util": "src/shared/lib/utils/array-move.util.ts",
+        "kst-date-util": "src/shared/lib/utils/kst-date.util.ts"
+      }
+    },
+    "ui": {
+      "chart": {
+        "bar-chart": "src/shared/ui/chart/bar-chart.tsx",
+        "bar-chart-css": "src/shared/ui/chart/bar-chart.css",
+        "dir": "src/shared/ui/chart/",
+        "donut-chart": "src/shared/ui/chart/donut-chart.tsx",
+        "donut-chart-css": "src/shared/ui/chart/donut-chart.css"
+      },
+      "choice-chip-group": {
+        "choice-chip-group": "src/shared/ui/choice-chip-group/choice-chip-group.tsx",
+        "choice-chip-group-css": "src/shared/ui/choice-chip-group/choice-chip-group.css"
+      },
+      "date-picker": {
+        "date-field-escape-guard": "src/shared/ui/date-picker/date-field-escape-guard.ts",
+        "date-field-parts": "src/shared/ui/date-picker/date-field-parts.tsx",
+        "date-field-portal": "src/shared/ui/date-picker/date-field-portal.ts",
+        "date-field-time": "src/shared/ui/date-picker/date-field-time.tsx",
+        "date-picker-field": "src/shared/ui/date-picker/date-picker-field.tsx",
+        "date-picker-value": "src/shared/ui/date-picker/date-picker.value.ts",
+        "date-time-picker": "src/shared/ui/date-picker/date-time-picker.tsx",
+        "date-time-range-field": "src/shared/ui/date-picker/date-time-range-field.tsx",
+        "date-time-range-picker": "src/shared/ui/date-picker/date-time-range-picker.tsx",
+        "date-time-range-value": "src/shared/ui/date-picker/date-time-range.value.ts"
+      },
+      "date-range-picker": {
+        "date-range-picker-css": "src/shared/ui/date-range-picker/date-range-picker.css",
+        "date-range-picker-value": "src/shared/ui/date-range-picker/date-range-picker.value.ts"
+      },
+      "definition-list": {
+        "definition-list": "src/shared/ui/definition-list/definition-list.tsx",
+        "definition-list-css": "src/shared/ui/definition-list/definition-list.css"
+      },
+      "image-file-input": {
+        "image-file-input": "src/shared/ui/image-file-input/image-file-input.tsx",
+        "image-upload-guide": "src/shared/ui/image-file-input/image-upload-guide.tsx",
+        "image-upload-guide-css": "src/shared/ui/image-file-input/image-upload-guide.css"
+      },
+      "image-preview": {
+        "image-preview-modal": "src/shared/ui/image-preview/image-preview-modal.tsx",
+        "image-preview-modal-css": "src/shared/ui/image-preview/image-preview-modal.css"
+      },
+      "kpi-card": {
+        "kpi-card": "src/shared/ui/kpi-card/kpi-card.tsx",
+        "kpi-card-css": "src/shared/ui/kpi-card/kpi-card.css"
+      },
+      "modal": {
+        "index": "src/shared/ui/modal/index.ts",
+        "modal": "src/shared/ui/modal/modal.tsx"
+      },
+      "ratio-bar": {
+        "ratio-bar": "src/shared/ui/ratio-bar/ratio-bar.tsx",
+        "ratio-bar-css": "src/shared/ui/ratio-bar/ratio-bar.css"
+      },
+      "section-card": {
+        "section-card": "src/shared/ui/section-card/section-card.tsx",
+        "section-card-css": "src/shared/ui/section-card/section-card.css"
+      },
+      "side-modal": {
+        "side-modal": "src/shared/ui/side-modal/side-modal.tsx"
+      },
+      "sortable-list": {
+        "sortable-list": "src/shared/ui/sortable-list/sortable-list.tsx"
+      },
+      "status-transition-field": {
+        "status-transition-field": "src/shared/ui/status-transition-field/status-transition-field.tsx",
+        "status-transition-field-css": "src/shared/ui/status-transition-field/status-transition-field.css"
+      },
+      "table": {
+        "utils": {
+          "toTableSelection": "src/shared/ui/table/utils/toTableSelection.ts"
+        }
+      },
+      "timeline-list": {
+        "timeline-list": "src/shared/ui/timeline-list/timeline-list.tsx",
+        "timeline-list-css": "src/shared/ui/timeline-list/timeline-list.css"
+      },
+      "trend-badge": {
+        "trend-badge": "src/shared/ui/trend-badge/trend-badge.tsx"
+      }
+    }
+  },
+  "tests": {
+    "array-move-util-test": "tests/array-move-util.test.mjs",
+    "auth-login-flow-test": "tests/auth-login-flow.test.mjs",
+    "auth-route-guard-test": "tests/auth-route-guard.test.mjs",
+    "auth-session-test": "tests/auth-session.test.mjs",
+    "date-picker-value-test": "tests/date-picker-value.test.mjs",
+    "dialog-result-test": "tests/dialog-result.test.mjs",
+    "ec-admin-controllers-test": "tests/ec-admin-controllers.test.mjs",
+    "ec-seller-api-test": "tests/ec-seller-api.test.mjs",
+    "hackathon-event-editor-view-test": "tests/hackathon-event-editor-view.test.mjs",
+    "image-file-input-view-test": "tests/image-file-input-view.test.mjs",
+    "image-file-test": "tests/image-file.test.mjs",
+    "image-manager-slots-test": "tests/image-manager-slots.test.mjs",
+    "image-preview-modal-view-test": "tests/image-preview-modal-view.test.mjs",
+    "item-list-batch-selection-test": "tests/item-list-batch-selection.test.mjs",
+    "kst-date-util-test": "tests/kst-date-util.test.mjs",
+    "npc-controller-test": "tests/npc-controller.test.mjs",
+    "table-selection-adapter-test": "tests/table-selection-adapter.test.mjs",
+    "thumbnail-view-test": "tests/thumbnail-view.test.mjs",
+    "tutorial-controller-test": "tests/tutorial-controller.test.mjs",
+    "unused-files-route-menu-test": "tests/unused-files-route-menu.test.mjs",
+    "use-list-selection-test": "tests/use-list-selection.test.mjs"
+  },
+  "widgets": {
+    "app-header": {
+      "dir": "src/widgets/app-header/"
+    },
+    "ec-seller": {
+      "dir": "src/widgets/ec-seller/",
+      "ui": {
+        "dir": "src/widgets/ec-seller/ui/",
+        "ec-seller-profile": "src/widgets/ec-seller/ui/ec-seller-profile.tsx"
+      }
+    },
+    "ec": {
+      "dir": "src/widgets/ec/",
+      "model": {
+        "ec-common-types": "src/widgets/ec/model/ec-common.types.ts"
+      },
+      "ui": {
+        "dir": "src/widgets/ec/ui/",
+        "ec-chart-placeholder": "src/widgets/ec/ui/ec-chart-placeholder.tsx",
+        "ec-select": "src/widgets/ec/ui/ec-select.tsx",
+        "ec-table-cells": "src/widgets/ec/ui/ec-table-cells.tsx",
+        "ec-trend-caption": "src/widgets/ec/ui/ec-trend-caption.tsx"
+      }
+    },
+    "event-admin": {
+      "hook": {
+        "use-event-configs": "src/widgets/event-admin/hook/use-event-configs.ts",
+        "use-event-item-search": "src/widgets/event-admin/hook/use-event-item-search.ts"
+      },
+      "lib": {
+        "event-form": "src/widgets/event-admin/lib/event-form.ts"
+      },
+      "ui": {
+        "event-config-list": "src/widgets/event-admin/ui/event-config-list.tsx",
+        "item-search-popup": "src/widgets/event-admin/ui/item-search-popup.tsx"
+      }
+    },
+    "side-navigation": {
+      "model": {
+        "_navigation8": "src/widgets/side-navigation/model/_navigation8.ts"
+      }
+    }
+  }
+}

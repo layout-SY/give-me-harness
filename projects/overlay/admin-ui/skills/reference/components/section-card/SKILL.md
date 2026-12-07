@@ -7,8 +7,8 @@ description: {{PROJECT_NAME}}의 섹션 카드(src/shared/ui/section-card) 사�
 
 ## 대상
 
-- `src/shared/ui/section-card/section-card.tsx`
-- `src/shared/ui/section-card/section-card.css`
+- `{{PATH:admin-ui:shared.ui.section-card.section-card}}`
+- `{{PATH:admin-ui:shared.ui.section-card.section-card-css}}`
 
 ## 계약
 

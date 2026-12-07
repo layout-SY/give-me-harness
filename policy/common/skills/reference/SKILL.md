@@ -5,7 +5,7 @@ description: 프런트엔드 구현 전에 재사용 가능한 컴포넌트·커
 
 # 참고 자료 인덱스
 
-- `components/SKILL.md`: `src/shared/ui/` 아래의 자산을 조사하고 선택합니다.
+- `components/SKILL.md`: `{{PATH:common:shared.ui.dir}}` 아래의 자산을 조사하고 선택합니다.
 - `custom-hooks/SKILL.md`: 재사용 가능한 훅을 조사하고 선택합니다.
 - `libraries/SKILL.md`: 외부 UI 라이브러리의 프로젝트별 버전·어댑터 계약·사용법을 조사합니다.
 - `utils/SKILL.md`: 날짜 표시 포맷 같은 공용 유틸 함수의 프로젝트별 경로와 사용 계약을 조사합니다.

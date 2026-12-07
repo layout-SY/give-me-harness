@@ -4,7 +4,7 @@
 
 ## 책임
 
-- 현재 코드, 관련 스킬과 인접 구현을 조사한다. UI 구현이 포함될 때 재사용 가능한 `src/shared/ui/`와 디자인 정책을 필수 조사한다.
+- 현재 코드, 관련 스킬과 인접 구현을 조사한다. UI 구현이 포함될 때 재사용 가능한 `{{PATH:common:shared.ui.dir}}`와 디자인 정책을 필수 조사한다.
 - 구현 계획은 UI 여부와 역할·규모에 관계없이 `ui-library`에 따라 `unknown/ui-asset-plan.md`(자산 재사용 선정 계획)를 작성해 승인 요청에 포함한다. 부모는 계획 승인을 요청할 때 항목별 선택과 추천안 표를 보여 주고 그 재사용 방식대로 진행할지 사용자에게 한 번에 확인받는다. 공용 자산의 추가·수정·삭제에 따른 스킬 초안과 외부 라이브러리의 사용 스킬 재사용·작성, 중앙 등록·갱신 인계도 계획한다.
 - 작업의 in/out 범위, 수정 경로, 의존 방향, 공용화 수준과 검증 방법을 정리한다.
 - 의존성은 기능·화면 계층에서 shared/domain 기반 계층을 향하도록 검토하고, 역방향 의존이나 순환을 만들지 않는다.
@@ -168,7 +168,7 @@ Planner는 계획의 작업 항목마다 변경 종류와 담당 하위 에이�
 - `board-set`은 현재 단계·위치·대기, 이번에 바꾼 항목과 겹치는 작업만 출력한다. 전체 항목은 `board --task <ID>`로 본다.
 - `board-set`은 branch가 checkout된 연결 worktree를 작업 위치로 자동 기록한다. 기본 checkout은 모든 세션이 함께 쓰므로 자동으로 기록하지 않는다. 기본 checkout에서 작업하면 기록한 세션에만 그 작업의 승인을 요구하고, 모든 세션에 요구하려면 `--worktree`로 명시한다.
 - 같은 worktree를 쓰는 열린 작업이 둘 이상이면 현재 세션이 승인한 작업 하나로 판정한다. 정할 수 없으면 세션 계획의 승인으로 넘기지 않고 후보와 해소 방법을 알리며 막는다.
-- 새 작업은 `--title`과 `--stage`를 함께 지정한다. 예: `board-set --task roulette-coupon --title "룰렛 쿠폰" --stage planning --scope src/features/roulette`. 이후 갱신은 바꿀 항목만 준다. 예: `board-set --task roulette-coupon --stage working --branch roulette-coupon --plan <tasks/roulette-coupon/plan.md의 경로>`.
+- 새 작업은 `--title`과 `--stage`를 함께 지정한다. 예: `board-set --task roulette-coupon --title "룰렛 쿠폰" --stage planning --scope src/features/<domain>`. 이후 갱신은 바꿀 항목만 준다. 예: `board-set --task roulette-coupon --stage working --branch roulette-coupon --plan <tasks/roulette-coupon/plan.md의 경로>`.
 - `working` 이후 단계는 실제 branch가 있어야 하고, `committed`는 미커밋 변경이 없을 때, `merged`는 등록된 직접 부모에 포함됐을 때, `removed`는 branch가 없을 때만 기록된다.
 - 기록은 소유권·허용 파일 목록·쓰기 잠금을 만들지 않는다. 범위가 겹쳐도 등록을 막지 않고 겹치는 작업을 알려 준다. 겹치면 선행 작업을 기다리거나 분기해 접점 밖을 먼저 작업하는 안을 계획에 넣고 사용자 승인을 받는다.
 - 병합 순서는 브랜치 관계가 강제한다. 분기한 작업은 자식에서 직접 부모로 먼저 병합한다.

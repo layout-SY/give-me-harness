@@ -1,0 +1,165 @@
+{
+  "features": {
+    "auth": {
+      "dir": "src/features/auth/"
+    },
+    "ec": {
+      "dir": "src/features/ec/"
+    }
+  },
+  "shared": {
+    "api": {
+      "common": {
+        "api-result-barrel": "src/shared/api/common/api-result.ts",
+        "api-result": {
+          "types": "src/shared/api/common/api-result/types.ts"
+        },
+        "dir": "src/shared/api/common/",
+        "dto": "src/shared/api/common/dto.ts"
+      },
+      "dir": "src/shared/api/"
+    },
+    "assets": {
+      "dir": "src/shared/assets/",
+      "icons": {
+        "icon-files-glob": "src/shared/assets/icons/*.icon.tsx",
+        "line-icons": "src/shared/assets/icons/line-icons.ts"
+      }
+    },
+    "config": {
+      "constants": "src/shared/config/constants.ts",
+      "dir": "src/shared/config/"
+    },
+    "dir": "src/shared/",
+    "lib": {
+      "hooks": {
+        "dir": "src/shared/lib/hooks/",
+        "use-api": "src/shared/lib/hooks/use-api.tsx"
+      },
+      "pub-sub": {
+        "dir": "src/shared/lib/pub-sub/",
+        "events": "src/shared/lib/pub-sub/events.ts",
+        "index": "src/shared/lib/pub-sub/index.ts"
+      },
+      "utils": {
+        "date-util": "src/shared/lib/utils/date.util.ts",
+        "performance-util": "src/shared/lib/utils/performance.util.ts",
+        "selectColor": "src/shared/lib/utils/selectColor.ts",
+        "token-util": "src/shared/lib/utils/token.util.ts"
+      }
+    },
+    "ui": {
+      "author": {
+        "author-badge": "src/shared/ui/author/author-badge.tsx",
+        "author-badge-css": "src/shared/ui/author/author-badge.css",
+        "types": {
+          "dir": "src/shared/ui/author/types/"
+        }
+      },
+      "button": {
+        "button": "src/shared/ui/button/button.tsx"
+      },
+      "category": {
+        "category-badge": "src/shared/ui/category/category-badge.tsx",
+        "category-badge-css": "src/shared/ui/category/category-badge.css",
+        "types": {
+          "dir": "src/shared/ui/category/types/"
+        }
+      },
+      "date-picker": {
+        "date-picker": "src/shared/ui/date-picker/date-picker.tsx",
+        "date-picker-css": "src/shared/ui/date-picker/date-picker.css",
+        "dir": "src/shared/ui/date-picker/"
+      },
+      "date-range-picker": {
+        "date-range-picker": "src/shared/ui/date-range-picker/date-range-picker.tsx",
+        "dir": "src/shared/ui/date-range-picker/"
+      },
+      "dialog": {
+        "dialog": "src/shared/ui/dialog/dialog.tsx",
+        "dialog-css": "src/shared/ui/dialog/dialog.css",
+        "dialog-custom-css": "src/shared/ui/dialog/dialog.custom.css",
+        "dialog-store": "src/shared/ui/dialog/dialog.store.ts",
+        "hook": "src/shared/ui/dialog/hook.ts",
+        "index": "src/shared/ui/dialog/index.ts"
+      },
+      "dir": "src/shared/ui/",
+      "dropdown": {
+        "dropdown": "src/shared/ui/dropdown/dropdown.tsx"
+      },
+      "fade-in": {
+        "fade-in": "src/shared/ui/fade-in/fade-in.tsx",
+        "fade-in-css": "src/shared/ui/fade-in/fade-in.css"
+      },
+      "icon-button": {
+        "icon-button": "src/shared/ui/icon-button/icon-button.tsx"
+      },
+      "image-modal": {
+        "image-modal": "src/shared/ui/image-modal/image-modal.tsx"
+      },
+      "loading": {
+        "index": "src/shared/ui/loading/index.ts",
+        "loading": "src/shared/ui/loading/loading.tsx",
+        "loading-css": "src/shared/ui/loading/loading.css",
+        "loading-custom-css": "src/shared/ui/loading/loading.custom.css"
+      },
+      "no-results": {
+        "no-result-css": "src/shared/ui/no-results/no-result.css",
+        "no-results": "src/shared/ui/no-results/no-results.tsx"
+      },
+      "pagination": {
+        "pagination": "src/shared/ui/pagination/pagination.tsx",
+        "pagination-css": "src/shared/ui/pagination/pagination.css"
+      },
+      "popup": {
+        "index": "src/shared/ui/popup/index.ts",
+        "popup": "src/shared/ui/popup/popup.tsx",
+        "popup-css": "src/shared/ui/popup/popup.css"
+      },
+      "reason-prompt": {
+        "index": "src/shared/ui/reason-prompt/index.ts",
+        "reason-prompt": "src/shared/ui/reason-prompt/reason-prompt.tsx",
+        "reason-prompt-css": "src/shared/ui/reason-prompt/reason-prompt.css",
+        "reason-prompt-host": "src/shared/ui/reason-prompt/reason-prompt-host.tsx"
+      },
+      "status": {
+        "status-badge": "src/shared/ui/status/status-badge.tsx",
+        "status-badge-css": "src/shared/ui/status/status-badge.css",
+        "types": {
+          "dir": "src/shared/ui/status/types/"
+        }
+      },
+      "table": {
+        "index": "src/shared/ui/table/index.ts",
+        "interface": {
+          "columnDef": "src/shared/ui/table/interface/columnDef.ts"
+        },
+        "table": "src/shared/ui/table/table.tsx",
+        "table-css": "src/shared/ui/table/table.css",
+        "utils": {
+          "commonCell": "src/shared/ui/table/utils/commonCell.tsx",
+          "resolveRowNumber": "src/shared/ui/table/utils/resolveRowNumber.ts"
+        }
+      },
+      "text-area": {
+        "text-area": "src/shared/ui/text-area/text-area.tsx",
+        "text-area-css": "src/shared/ui/text-area/text-area.css"
+      },
+      "text-input": {
+        "text-input": "src/shared/ui/text-input/text-input.tsx",
+        "text-input-css": "src/shared/ui/text-input/text-input.css"
+      },
+      "thumbnail": {
+        "thumbnail": "src/shared/ui/thumbnail/thumbnail.tsx",
+        "thumbnail-css": "src/shared/ui/thumbnail/thumbnail.css"
+      },
+      "toggle-switch": {
+        "toggle-switch": "src/shared/ui/toggle-switch/toggle-switch.tsx",
+        "toggle-switch-css": "src/shared/ui/toggle-switch/toggle-switch.css"
+      }
+    }
+  },
+  "src": {
+    "dir": "src/"
+  }
+}

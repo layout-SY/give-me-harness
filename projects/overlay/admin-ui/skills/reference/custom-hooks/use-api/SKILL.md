@@ -5,7 +5,7 @@ description: {{PROJECT_NAME}}의 기존 명령형 useApi 호출에서 최신 요
 
 # useApi
 
-대상은 `src/shared/lib/hooks/use-api.tsx`와 `src/shared/api/common/api-result.ts`다. 반환값은 `{ execute, isLoading }`이며 도메인 API는 소비처에서 직접 import한다.
+대상은 `{{PATH:common:shared.lib.hooks.use-api}}`와 `{{PATH:common:shared.api.common.api-result-barrel}}`다. 반환값은 `{ execute, isLoading }`이며 도메인 API는 소비처에서 직접 import한다.
 
 ## admin-ui의 현재 계약
 

@@ -24,6 +24,7 @@
 - 기계적 차단과 inject 실행 검사: `policy/guards/`
 - 호스트 형식: `adapters/codex/`, `adapters/claude/`, `adapters/opencode/`
 - 프로젝트 경로와 명령: `projects/*.json`
+- 소비자 코드 경로 등록부: `projects/paths/{common,admin-ui,user-ui}.json`. 정책 문서는 소비자 경로를 직접 쓰지 않고 `{{PATH:<범위>:<키>}}`로 참조한다. `common`은 두 프로젝트에 같은 경로로 있는 것, 프로젝트 id는 그 프로젝트에만 있는 것이며 키는 FSD 계층·slice·역할 순서로 둔다.
 - 필수 세션 산출물 아카이브: `logs/projects/{project}/{host}/sessions/`
 - 소비자별 기능 정책은 V1 범위에 없으며 임의 overlay를 만들지 않는다. 기존 projects/overlay/admin-ui/skills/reference/는 승인된 재사용 자산 카탈로그 예외이며 공통 정책을 덮어쓸 수 없다.
 

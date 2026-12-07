@@ -9,8 +9,8 @@ description: {{PROJECT_NAME}}의 공용 썸네일(src/shared/ui/thumbnail) 사�
 
 ## 대상
 
-- `src/shared/ui/thumbnail/thumbnail.tsx`(default export `Thumbnail`, 타입 `ThumbnailSize`·`ThumbnailFallback`·`ThumbnailProps`)
-- `src/shared/ui/thumbnail/thumbnail.css`
+- `{{PATH:common:shared.ui.thumbnail.thumbnail}}`(default export `Thumbnail`, 타입 `ThumbnailSize`·`ThumbnailFallback`·`ThumbnailProps`)
+- `{{PATH:common:shared.ui.thumbnail.thumbnail-css}}`
 
 ## 계약
 
@@ -64,12 +64,12 @@ import Thumbnail from "~/shared/ui/thumbnail/thumbnail";
 
 ## 사용처(확인 시점)
 
-`src/` 19개 파일이 import한다. 사용 전 `git grep -l "shared/ui/thumbnail/thumbnail" -- src`로 다시 센다.
+`{{PATH:common:src.dir}}` 19개 파일이 import한다. 사용 전 `git grep -l "~/shared/ui/thumbnail/thumbnail" -- src`로 다시 센다.
 
-- `table` 기본값: video 목록·재생목록(`src/pages/video/ui/video-table.tsx`, `playlist-editor-view.tsx`).
-- `wide`: billboard 상세 미리보기(`src/pages/billboard/ui/billboard-detail-view.tsx`).
-- `sm`·`md`·`lg`: EC 표 셀 `EcProductCell`(`src/widgets/ec/ui/ec-table-cells.tsx`), EC 관리자 상세·목록(`src/pages/ec-admin-*`), 문의 첨부(`src/pages/ec-inquiry`), 카테고리 아이콘(원형), 판매자 사이드바 아바타(`src/widgets/ec-seller/ui/ec-seller-profile.tsx`, 원형·`UserLineIcon`), 리뷰 작성자 아바타(원형·이니셜), 브랜드 로고(ec-settings 원형, ec-seller-apply 사각).
-- `fill`: 상품 대표·등록 이미지(`src/pages/ec-product`), 이벤트 설정 카드(`contain`), image-manager 슬롯(`ImageSlotItem`·`ImageSlotRow`).
+- `table` 기본값: video 목록·재생목록(`{{PATH:admin-ui:pages.video.ui.video-table}}`, `playlist-editor-view.tsx`).
+- `wide`: billboard 상세 미리보기(`{{PATH:admin-ui:pages.billboard.ui.billboard-detail-view}}`).
+- `sm`·`md`·`lg`: EC 표 셀 `EcProductCell`(`{{PATH:admin-ui:widgets.ec.ui.ec-table-cells}}`), EC 관리자 상세·목록(`{{PATH:admin-ui:pages.ec-admin-all-glob}}`), 문의 첨부(`{{PATH:admin-ui:pages.ec-inquiry.dir}}`), 카테고리 아이콘(원형), 판매자 사이드바 아바타(`{{PATH:admin-ui:widgets.ec-seller.ui.ec-seller-profile}}`, 원형·`UserLineIcon`), 리뷰 작성자 아바타(원형·이니셜), 브랜드 로고(ec-settings 원형, ec-seller-apply 사각).
+- `fill`: 상품 대표·등록 이미지(`{{PATH:admin-ui:pages.ec-product.dir}}`), 이벤트 설정 카드(`contain`), image-manager 슬롯(`ImageSlotItem`·`ImageSlotRow`).
 
 ## 사용 기준
 
@@ -87,4 +87,4 @@ import Thumbnail from "~/shared/ui/thumbnail/thumbnail";
 - `alt === ""`의 장식 규칙과 `role="img"`·`aria-label` 분기를 유지한다.
 - 빈 값과 로드 실패에 다른 fallback을 주는 prop을 추가하려면 먼저 요구를 확인한다(현재는 같다).
 - 새 size를 추가할 때는 사용처가 둘 이상인지 확인하고, 1곳뿐이면 범위 CSS로 해결한다.
-- 검증: `tests/thumbnail-view.test.mjs`(9건, `renderToString`)를 함께 고친다.
+- 검증: `{{PATH:admin-ui:tests.thumbnail-view-test}}`(9건, `renderToString`)를 함께 고친다.

@@ -7,14 +7,14 @@ description: {{PROJECT_NAME}}의 공용 기간 입력 DateRangePicker(src/shared
 
 ## 확인 범위
 
-2026-11-19 관리자 프로젝트 `sy-main` `4ee1c23`의 `src/shared/ui/date-range-picker/`와 `tests/date-picker-value.test.mjs`를 읽어 확인했다. 이 폴더는 2026-11-12 `5ce540d` 이후 바뀌지 않았다. 같은 기간에 기간 일시 컴포넌트 `DateTimeRangePicker`가 `src/shared/ui/date-picker/`에 따로 생겼다.
+2026-11-19 관리자 프로젝트 `sy-main` `4ee1c23`의 `{{PATH:common:shared.ui.date-range-picker.dir}}`와 `{{PATH:admin-ui:tests.date-picker-value-test}}`를 읽어 확인했다. 이 폴더는 2026-11-12 `5ce540d` 이후 바뀌지 않았다. 같은 기간에 기간 일시 컴포넌트 `DateTimeRangePicker`가 `{{PATH:common:shared.ui.date-picker.dir}}`에 따로 생겼다.
 
 ## 대상
 
-- `src/shared/ui/date-range-picker/date-range-picker.tsx`: 공개 컴포넌트와 `DateRange` 타입
-- `src/shared/ui/date-range-picker/date-range-picker.value.ts`: 미완성 기간 판정 순수 함수
-- `src/shared/ui/date-range-picker/date-range-picker.css`
-- 단일 날짜 어댑터와 함께 쓰는 내부 부품은 `src/shared/ui/date-picker/`에 있다. 그 폴더는 `component-date-picker` 스킬이 다룬다.
+- `{{PATH:common:shared.ui.date-range-picker.date-range-picker}}`: 공개 컴포넌트와 `DateRange` 타입
+- `{{PATH:admin-ui:shared.ui.date-range-picker.date-range-picker-value}}`: 미완성 기간 판정 순수 함수
+- `{{PATH:admin-ui:shared.ui.date-range-picker.date-range-picker-css}}`
+- 단일 날짜 어댑터와 함께 쓰는 내부 부품은 `{{PATH:common:shared.ui.date-picker.dir}}`에 있다. 그 폴더는 `component-date-picker` 스킬이 다룬다.
 
 기간 입력을 감싸는 feature 슬라이스는 없다. 화면은 이 컴포넌트를 직접 import한다.
 
@@ -65,7 +65,7 @@ type DateRangeValue = Partial<DateRange>;
 
 - **`@heroui/react`, `react-aria-components`, `@internationalized/date` import는 날짜 어댑터 폴더(`date-range-picker`, `date-picker`) 안에만 둔다.** 문자열과 라이브러리 값 사이의 변환은 어댑터가 모두 흡수한다.
 - import 방향은 `date-range-picker → date-picker` 한 방향이다. 이 폴더는 `date-picker`의 내부 부품(`date-field-*`, `date-picker.value.ts`)을 가져다 쓰고, `date-picker` 폴더는 이 폴더를 import하지 않는다. 공용 부품을 고치면 `DatePicker`·`DateTimePicker`·`DateTimeRangePicker`도 함께 바뀐다.
-- `date-range-picker.value.ts`에는 공급자 import를 두지 않는다. 판정 규칙을 바꾸면 `tests/date-picker-value.test.mjs`의 기간 판정 테스트를 함께 고친다.
+- `date-range-picker.value.ts`에는 공급자 import를 두지 않는다. 판정 규칙을 바꾸면 `{{PATH:admin-ui:tests.date-picker-value-test}}`의 기간 판정 테스트를 함께 고친다.
 - 두 날짜가 **모두 달력에 실재할 때만** range 값을 만든다. 부분값과 잘못된 값은 controlled-empty(`null`)로 넘긴다. `parseDate`는 잘못된 값에서 예외를 던진다.
 - 같은 문자열이면 같은 range 객체를 넘긴다(`useMemo`). 매 렌더 새 객체를 넘기면 react-aria가 값이 바뀐 것으로 보고 입력 중 표시를 초기화한다.
 - 달력 닫힘 경로에서는 다시 마운트하지 않는다. 닫힐 때 HeroUI가 달력 버튼으로 포커스를 돌려주는데, 다시 마운트하면 그 버튼이 사라진다. 되돌림 재마운트는 직접 입력의 포커스 이탈 경로에서만 한다.

@@ -9,9 +9,9 @@ description: {{PROJECT_NAME}}의 전역 이미지 미리보기(src/shared/ui/ima
 
 ## 대상
 
-- `src/shared/ui/image-modal/image-modal.tsx`
-- 표현: `src/shared/ui/image-preview/image-preview-modal.tsx`(`ImagePreviewModal`, `image-preview` reference)
-- 이벤트 계약: `src/shared/lib/pub-sub/events.ts`의 `"open-image": string`
+- `{{PATH:common:shared.ui.image-modal.image-modal}}`
+- 표현: `{{PATH:admin-ui:shared.ui.image-preview.image-preview-modal}}`(`ImagePreviewModal`, `image-preview` reference)
+- 이벤트 계약: `{{PATH:common:shared.lib.pub-sub.events}}`의 `"open-image": string`
 
 `image-modal.css`와 `--z-image-modal-component`(`_variables.css`)는 삭제됐다. 표현·크기·딤은 `ImagePreviewModal`이 가진다.
 
@@ -29,23 +29,23 @@ description: {{PROJECT_NAME}}의 전역 이미지 미리보기(src/shared/ui/ima
 
 | 셸 | 위치 | 비고 |
 | --- | --- | --- |
-| 이벤트 관리 | `src/app/router/event-admin-shell.tsx` | |
-| 관리자(manage) | `src/app/router/manage-admin-shell.tsx` | item·EC 관리자 리뷰 화면 포함 |
-| `/ec` 판매자 센터 | `src/app/router/ec-seller-shell.tsx` `EcSellerCenter`의 `cp-shell` 첫 자식 | 승인 상태 분기에만 둔다. 거부·확인 중 분기에는 두지 않는다 |
+| 이벤트 관리 | `{{PATH:admin-ui:app.router.event-admin-shell}}` | |
+| 관리자(manage) | `{{PATH:admin-ui:app.router.manage-admin-shell}}` | item·EC 관리자 리뷰 화면 포함 |
+| `/ec` 판매자 센터 | `{{PATH:admin-ui:app.router.ec-seller-shell}}` `EcSellerCenter`의 `cp-shell` 첫 자식 | 승인 상태 분기에만 둔다. 거부·확인 중 분기에는 두지 않는다 |
 
-- `/ec/apply`(`src/app/router/ec-apply-shell.tsx` `EcApplyShell`)에는 마운트하지 않았다. 신청·신청 완료 화면에 미리보기 트리거가 없다. 그 셸에 미리보기가 생기면 그때 마운트를 정한다.
-- 다시 셀 때: `git grep -n "<ImageModal" -- src/app/router`.
+- `/ec/apply`(`{{PATH:admin-ui:app.router.ec-apply-shell}}` `EcApplyShell`)에는 마운트하지 않았다. 신청·신청 완료 화면에 미리보기 트리거가 없다. 그 셸에 미리보기가 생기면 그때 마운트를 정한다.
+- 다시 셀 때: `git grep -n "<ImageModal" -- {{PATH:admin-ui:app.router.dir}}`.
 
 ## 발행처(확인 시점 6곳)
 
 | 화면 | 위치 | 발행 조건 |
 | --- | --- | --- |
-| billboard 상세 | `src/pages/billboard/hook/use-billboard-detail-controller.ts` `preview.onOpen` | `url`이 있을 때 |
-| 사용하지 않는 파일 | `src/pages/unused-files/hook/use-unused-files-controller.ts` `onPreview` | `url`이 있을 때 |
-| 이벤트 설정 | `src/widgets/event-admin/hook/use-event-configs.ts` `onImagePreview` | `url`이 있을 때 |
-| item 이미지 | `src/pages/item/hook/use-item-form-image.ts` `onPreview` | `url`이 있을 때(공용화 전 `window.open`) |
-| EC 관리자 리뷰 첨부 | `src/pages/ec-admin-review/hook/use-ec-admin-review-controllers.ts` `onAttachmentOpen` | `isEcAdminReviewAttachmentUrl(url)`(http·https)일 때. 리뷰 첨부는 이미지다(공용화 전 `window.open`) |
-| EC 판매자 문의 사진 | `src/pages/ec-inquiry/hook/use-ec-inquiry-controllers.ts` `onImageOpen` | 응답의 `imageUrls`에 있고 http(s)일 때. 그 밖의 값은 무시하고 새 탭은 열지 않는다 |
+| billboard 상세 | `{{PATH:admin-ui:pages.billboard.hook.use-billboard-detail-controller}}` `preview.onOpen` | `url`이 있을 때 |
+| 사용하지 않는 파일 | `{{PATH:admin-ui:pages.unused-files.hook.use-unused-files-controller}}` `onPreview` | `url`이 있을 때 |
+| 이벤트 설정 | `{{PATH:admin-ui:widgets.event-admin.hook.use-event-configs}}` `onImagePreview` | `url`이 있을 때 |
+| item 이미지 | `{{PATH:admin-ui:pages.item.hook.use-item-form-image}}` `onPreview` | `url`이 있을 때(공용화 전 `window.open`) |
+| EC 관리자 리뷰 첨부 | `{{PATH:admin-ui:pages.ec-admin-review.hook.use-ec-admin-review-controllers}}` `onAttachmentOpen` | `isEcAdminReviewAttachmentUrl(url)`(http·https)일 때. 리뷰 첨부는 이미지다(공용화 전 `window.open`) |
+| EC 판매자 문의 사진 | `{{PATH:admin-ui:pages.ec-inquiry.hook.use-ec-inquiry-controllers}}` `onImageOpen` | 응답의 `imageUrls`에 있고 http(s)일 때. 그 밖의 값은 무시하고 새 탭은 열지 않는다 |
 
 - 다시 셀 때: `git grep -n 'publish("open-image"' -- src`. 구독은 `image-modal.tsx` 1곳, 타입 선언은 `events.ts` 1곳이다.
 - 발행하는 화면은 반드시 위 셸 중 하나 아래에 있어야 한다. 셸에 `ImageModal`이 없으면 발행해도 아무것도 열리지 않는다.
@@ -65,4 +65,4 @@ description: {{PROJECT_NAME}}의 전역 이미지 미리보기(src/shared/ui/ima
 - 구독 `useEffect`는 마운트 때 1회 구독하고 정리 함수로 해제한다(의존성은 `pubsub`). 이 형태를 유지한다.
 - props 기반 제어를 추가하면 싱글턴 전제가 깨진다. 화면 state로 열어야 하면 `ImagePreviewModal`을 직접 쓴다. 이 컴포넌트에 props를 더해야 하면 사용자에게 요청한다.
 - 표현(마크업·CSS·크기)은 이 파일에서 바꾸지 않고 `ImagePreviewModal`에서 바꾼다.
-- 셸을 추가하거나 셸 구조를 바꾸면 마운트 목록과 셸 렌더 테스트를 확인한다. `tests/unused-files-route-menu.test.mjs`는 `ImageModal`을 mock해 manage 셸에 1개인지 보고(event 셸 단언은 없다), `tests/ec-seller-api.test.mjs`는 실제 `ImageModal`이 든 승인 상태 `SellerShell`을 `renderToString`한다.
+- 셸을 추가하거나 셸 구조를 바꾸면 마운트 목록과 셸 렌더 테스트를 확인한다. `{{PATH:admin-ui:tests.unused-files-route-menu-test}}`는 `ImageModal`을 mock해 manage 셸에 1개인지 보고(event 셸 단언은 없다), `{{PATH:admin-ui:tests.ec-seller-api-test}}`는 실제 `ImageModal`이 든 승인 상태 `SellerShell`을 `renderToString`한다.

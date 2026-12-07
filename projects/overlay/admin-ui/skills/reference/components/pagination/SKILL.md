@@ -7,8 +7,8 @@ description: {{PROJECT_NAME}}의 공용 Pagination(src/shared/ui/pagination) 사
 
 ## 대상
 
-- `src/shared/ui/pagination/pagination.tsx`
-- `src/shared/ui/pagination/pagination.css`
+- `{{PATH:common:shared.ui.pagination.pagination}}`
+- `{{PATH:common:shared.ui.pagination.pagination-css}}`
 
 ## 계약
 

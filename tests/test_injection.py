@@ -762,6 +762,8 @@ class InjectionTests(unittest.TestCase):
     def test_ui_asset_and_controller_guidance_reaches_every_host_and_role(self) -> None:
         before = self.consumer_snapshot()
         skill_root = "policy/.agent-policy/common/skills"
+        from agent_policy import path_registry
+        registry = path_registry.load(CENTRAL_ROOT / "projects/paths")[0]
         for host in ("codex", "claude", "opencode"):
             for role in ("logic", "orchest", "ui", "generate", "review"):
                 with self.subTest(host=host, role=role):
@@ -776,7 +778,9 @@ class InjectionTests(unittest.TestCase):
                         bundled = launch.bundle_root / skill_root / relative
                         self.assertTrue(bundled.is_file(), f"{host}/{role}: {relative}")
                         source = CENTRAL_ROOT / "policy/common/skills" / relative
-                        self.assertEqual(bundled.read_bytes(), source.read_bytes())
+                        # 원본의 경로 등록부 참조({{PATH:...}})만 실제 경로로 바뀌어 들어간다.
+                        expected = path_registry.resolve(source.read_text(encoding="utf-8"), registry)
+                        self.assertEqual(bundled.read_bytes(), expected.encode("utf-8"))
         self.assertEqual(self.consumer_snapshot(), before)
 
     def test_inject_requires_role_and_session_dir_matches_host(self) -> None:

@@ -7,10 +7,10 @@ description: {{PROJECT_NAME}}의 작성자 배지(src/shared/ui/author) 사용 �
 
 ## 대상
 
-- `src/shared/ui/author/author-badge.tsx`
-- `src/shared/ui/author/author-badge.css`
-- `src/shared/ui/author/types`
-- `src/shared/lib/utils/selectColor.ts` (`getAuthorAvatarColorByAuthorId`)
+- `{{PATH:common:shared.ui.author.author-badge}}`
+- `{{PATH:common:shared.ui.author.author-badge-css}}`
+- `{{PATH:common:shared.ui.author.types.dir}}`
+- `{{PATH:common:shared.lib.utils.selectColor}}` (`getAuthorAvatarColorByAuthorId`)
 
 **명명 내보내기 `AuthorBadge`다.**
 

@@ -48,12 +48,12 @@ Logic 선행에서도 UI 요구와 제공된 controller 계약이 충돌하면 �
 
 | 프로젝트·도메인 | 조사 경로 | 재사용할 구조 |
 | --- | --- | --- |
-| admin-ui · 공지사항 | `src/pages/cp-news/hook/use-cp-news-form-controller.ts`, `model/cp-news-form.types.ts`, `lib/cp-news-form.model.ts`, `ui/cp-news-form-page.tsx` | query·mutation 조합, `fields/delete/load`별 값·상태·callback, 응답→폼 mapper와 생성·수정 payload mapper, controller를 View에 전달하는 얇은 page |
-| admin-ui · 출석 이벤트 | `src/pages/event-attendance/hook/use-event-attendance-detail-controller.ts`, `model/event-attendance-detail.types.ts`, `ui/event-attendance-detail-page.tsx` | 도메인별 hook 조합, 탭·입력·저장 계약, ID별 편집 수명 분리, 요청 중복·취소 경계 |
-| user-ui · 문의 | `src/features/inquiry/hook/useInquiryListController.ts`, `useInquiryDetailController.ts`, `useInquiryWriteController.ts`, `../model/forms/inquiryForm.ts` | query·mutation 재사용, 목록·오류·제출 상태, 검증된 폼 값의 명시적 요청 변환과 중복 제출 방지 |
-| user-ui · 토론 | `src/pages/citizen-participation/model/useDiscussionDetailController.ts`, `presentation.ts` | 응답 표시 mapper와 UI 선택 값→도메인 요청 값 매핑, `pageProps`의 데이터·callback 조립 |
+| admin-ui · 공지사항 | `{{PATH:admin-ui:pages.cp-news.hook.use-cp-news-form-controller}}`, `model/cp-news-form.types.ts`, `lib/cp-news-form.model.ts`, `ui/cp-news-form-page.tsx` | query·mutation 조합, `fields/delete/load`별 값·상태·callback, 응답→폼 mapper와 생성·수정 payload mapper, controller를 View에 전달하는 얇은 page |
+| admin-ui · 출석 이벤트 | `{{PATH:admin-ui:pages.event-attendance.hook.use-event-attendance-detail-controller}}`, `model/event-attendance-detail.types.ts`, `ui/event-attendance-detail-page.tsx` | 도메인별 hook 조합, 탭·입력·저장 계약, ID별 편집 수명 분리, 요청 중복·취소 경계 |
+| user-ui · 문의 | `{{PATH:user-ui:features.inquiry.hook.useInquiryListController}}`, `useInquiryDetailController.ts`, `useInquiryWriteController.ts`, `../model/forms/inquiryForm.ts` | query·mutation 재사용, 목록·오류·제출 상태, 검증된 폼 값의 명시적 요청 변환과 중복 제출 방지 |
+| user-ui · 토론 | `{{PATH:user-ui:pages.citizen-participation.model.useDiscussionDetailController}}`, `presentation.ts` | 응답 표시 mapper와 UI 선택 값→도메인 요청 값 매핑, `pageProps`의 데이터·callback 조립 |
 
-기존 admin-ui의 일부 `.tsx` controller는 알림 콘텐츠 JSX를 생성하고, user-ui의 `src/pages/manage/ui/InquiryRoutes.tsx`에는 표시 변환·폼 계약 조립이 남아 있다. 이 부분은 위의 UI 없는 controller 기준과 구분한다. 기존 코드라는 이유로 복제하거나 이번 연결 범위 밖까지 일괄 수정하지 않는다. 기존 `interface`·추론 반환 타입을 모두 바꾸는 작업도 자동으로 포함하지 않는다.
+기존 admin-ui의 일부 `.tsx` controller는 알림 콘텐츠 JSX를 생성하고, user-ui의 `{{PATH:user-ui:pages.manage.ui.InquiryRoutes}}`에는 표시 변환·폼 계약 조립이 남아 있다. 이 부분은 위의 UI 없는 controller 기준과 구분한다. 기존 코드라는 이유로 복제하거나 이번 연결 범위 밖까지 일괄 수정하지 않는다. 기존 `interface`·추론 반환 타입을 모두 바꾸는 작업도 자동으로 포함하지 않는다.
 
 ## 계획·인계와 검증
 
@@ -61,6 +61,6 @@ Logic 선행에서도 UI 요구와 제공된 controller 계약이 충돌하면 �
 
 화면 없이 계약을 검증한다. 기존 테스트 도구로 mapper의 필드·nullable·enum 변환, controller 반환 값·동작, action 호출 시 실제 요청 필드와 오류 결과를 확인한다. 해당 기능의 빈 응답·실패·ID 미선택·중복 제출·ID 변경·늦은 응답·취소 중 의미 있는 경계를 포함한다. Query 캐시·상태를 중복 생성하거나 미확정 계약을 fixture로 확정하지 않는다.
 
-user-ui의 `src/features/inquiry/hook/useInquiryControllers.test.tsx`는 UI 마크업 없이 hook을 실행하고 MSW로 요청·응답을 검증하는 기존 예다. 테스트 도구와 명령은 대상 프로젝트의 실제 설정을 따르며 이 예를 위해 다른 프로젝트에 새 테스트 라이브러리를 자동 설치하지 않는다.
+user-ui의 `{{PATH:user-ui:features.inquiry.hook.useInquiryControllers-test}}`는 UI 마크업 없이 hook을 실행하고 MSW로 요청·응답을 검증하는 기존 예다. 테스트 도구와 명령은 대상 프로젝트의 실제 설정을 따르며 이 예를 위해 다른 프로젝트에 새 테스트 라이브러리를 자동 설치하지 않는다.
 
 완료 시에는 양방향 계약과 실제 구현이 일치하고 UI 없는 controller가 연결되어 있어야 한다. UI 선행의 항목 불일치는 사용자 답변과 반영 결과가 있어야 하며, 미해결 불일치를 남긴 채 API 연결 완료로 보고하지 않는다.

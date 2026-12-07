@@ -7,8 +7,8 @@ description: {{PROJECT_NAME}}의 공용 ToggleSwitch(src/shared/ui/toggle-switch
 
 ## 대상
 
-- `src/shared/ui/toggle-switch/toggle-switch.tsx`
-- `src/shared/ui/toggle-switch/toggle-switch.css`
+- `{{PATH:common:shared.ui.toggle-switch.toggle-switch}}`
+- `{{PATH:common:shared.ui.toggle-switch.toggle-switch-css}}`
 
 ## 계약
 

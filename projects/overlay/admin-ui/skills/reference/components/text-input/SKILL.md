@@ -7,8 +7,8 @@ description: {{PROJECT_NAME}}의 공용 TextInput(src/shared/ui/text-input) 사�
 
 ## 대상
 
-- `src/shared/ui/text-input/text-input.tsx`
-- `src/shared/ui/text-input/text-input.css`
+- `{{PATH:common:shared.ui.text-input.text-input}}`
+- `{{PATH:common:shared.ui.text-input.text-input-css}}`
 
 ## 계약
 

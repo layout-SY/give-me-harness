@@ -36,8 +36,8 @@ UI와 Logic이 하나의 결과물을 순차로 연결하고 독립적인 수정
 
 | 역할 | 구체적인 작업 | 시작 조건·완료 기준 |
 | --- | --- | --- |
-| UI | `src/features/tasks/TaskPanel.tsx`에서 확인된 공용 목록·버튼을 재사용해 목록, 로딩, 오류, 빈 상태를 표시한다. 확정된 `items`, `isLoading`, `error`, `onRetry` props를 사용하고 API 요청은 수행하지 않는다. | props 계약 확인 후 수정한다. 각 상태 렌더링·재시도 callback·접근성을 기존 검증 명령으로 확인하고 결과와 남은 변경을 handoff에 적는다. |
-| Logic | `src/features/tasks/useTask.ts`에서 프로젝트에 존재하는 API client·응답 DTO·상태 처리를 재사용하고 `TaskPanel.tsx`에 hook 결과와 재시도 동작을 연결한다. | UI의 쓰기가 끝나고 최신 diff·검증 결과를 확인한 뒤 시작한다. 요청 성공·실패·재시도 흐름과 화면 연결을 해당 프로젝트의 실제 테스트·빌드·린트 명령으로 검증한다. |
+| UI | `src/features/<domain>/TaskPanel.tsx`에서 확인된 공용 목록·버튼을 재사용해 목록, 로딩, 오류, 빈 상태를 표시한다. 확정된 `items`, `isLoading`, `error`, `onRetry` props를 사용하고 API 요청은 수행하지 않는다. | props 계약 확인 후 수정한다. 각 상태 렌더링·재시도 callback·접근성을 기존 검증 명령으로 확인하고 결과와 남은 변경을 handoff에 적는다. |
+| Logic | `src/features/<domain>/useTask.ts`에서 프로젝트에 존재하는 API client·응답 DTO·상태 처리를 재사용하고 `TaskPanel.tsx`에 hook 결과와 재시도 동작을 연결한다. | UI의 쓰기가 끝나고 최신 diff·검증 결과를 확인한 뒤 시작한다. 요청 성공·실패·재시도 흐름과 화면 연결을 해당 프로젝트의 실제 테스트·빌드·린트 명령으로 검증한다. |
 
 두 역할 모두 `TaskPanel.tsx`를 변경하므로 **UI 수정 종료 → Logic이 최신 props와 diff 확인 → Logic 연결 → 전체 검증** 순서로 진행한다. 실제 handoff에는 실행할 검증 명령과 기대 결과도 적는다. 같은 branch 안의 순차 인계이므로 역할 사이에 별도 merge는 필요하지 않다. 필요한 stage·commit은 대상 diff를 확인하고 사용자 승인 범위에서 실행한다. 각 역할은 자기 세션의 산출물에 기록하며 상대 세션의 handoff는 읽기 전용으로 참조한다.
 

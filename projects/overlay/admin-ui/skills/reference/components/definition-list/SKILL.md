@@ -7,8 +7,8 @@ description: {{PROJECT_NAME}}의 정의 목록(src/shared/ui/definition-list) �
 
 ## 대상
 
-- `src/shared/ui/definition-list/definition-list.tsx`
-- `src/shared/ui/definition-list/definition-list.css`
+- `{{PATH:admin-ui:shared.ui.definition-list.definition-list}}`
+- `{{PATH:admin-ui:shared.ui.definition-list.definition-list-css}}`
 
 ## 계약
 

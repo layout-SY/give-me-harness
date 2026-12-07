@@ -7,7 +7,7 @@ description: UI에 사용하는 외부 라이브러리의 프로젝트별 버전
 
 - [lucide-react](lucide-react/SKILL.md): admin-ui·user-ui의 라인 아이콘 어댑터와 user-ui의 남은 직접 import 현황.
 - [HeroUI](heroui/SKILL.md): admin-ui·user-ui의 v3 공용 UI 어댑터.
-- [recharts](recharts/SKILL.md): admin-ui의 `shared/ui/chart` 막대·도넛 어댑터. user-ui에는 없다.
+- [recharts](recharts/SKILL.md): admin-ui의 `{{PATH:admin-ui:shared.ui.chart.dir}}` 막대·도넛 어댑터. user-ui에는 없다.
 - [dnd-kit](dnd-kit/SKILL.md): admin-ui의 세로 목록 정렬 어댑터 `SortableList`. user-ui에는 없다.
 - [embla-carousel](embla-carousel/SKILL.md): user-ui의 이미지 캐러셀 어댑터 `ImageCarousel`과 전체 보기 `ImageGalleryModal`. admin-ui에는 없다.
 

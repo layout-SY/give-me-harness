@@ -9,9 +9,9 @@ description: {{PROJECT_NAME}}의 공용 단일 선택 칩 묶음 ChipGroup(HeroU
 
 ## 대상
 
-- `src/shared/ui/chip-group/chip-group.tsx`
-- `src/shared/ui/chip-group/chip-group.css`
-- `src/shared/ui/chip-group/chip-group.test.tsx`
+- `{{PATH:user-ui:shared.ui.chip-group.chip-group}}`
+- `{{PATH:user-ui:shared.ui.chip-group.chip-group-css}}`
+- `{{PATH:user-ui:shared.ui.chip-group.chip-group-test}}`
 - 의존: `@heroui/react` `TagGroup`·`Tag`(선언 `^3.2.3`, 설치본 3.2.3), `lucide-react` `Check`
 
 HeroUI 쪽 계약은 공통 HeroUI 라이브러리 문서의 user-ui `ChipGroup` 절도 함께 본다.
@@ -62,7 +62,7 @@ import ChipGroup, { type ChipItem } from "~/shared/ui/chip-group/chip-group";
 ## 사용 기준과 예시
 
 - 한 줄에 다 들어가지 않을 수 있는 카테고리 필터는 `scroll`, 폼 안의 유형 선택처럼 모두 보여야 하는 선택지는 `wrap`을 쓴다. 라디오 의미의 카드형 단일 선택은 `choice-card-group`을 쓴다.
-- 사용처: `src/features/ec/ui/market/EcMarketPage.tsx`(상품 카테고리, scroll), `src/features/ec/ui/support/EcInquiryWritePage.tsx`(문의 유형, wrap, `disabled={isSubmitting}`).
+- 사용처: `{{PATH:user-ui:features.ec.ui.market.EcMarketPage}}`(상품 카테고리, scroll), `{{PATH:user-ui:features.ec.ui.support.EcInquiryWritePage}}`(문의 유형, wrap, `disabled={isSubmitting}`).
 
 ```tsx
 <ChipGroup items={categories} value={category} label="상품 카테고리" onChange={(next) => onCategoryChange?.(next)} />
@@ -81,7 +81,7 @@ import ChipGroup, { type ChipItem } from "~/shared/ui/chip-group/chip-group";
 
 ## 함께 고칠 테스트
 
-- `src/shared/ui/chip-group/chip-group.test.tsx`(jsdom, 휠 9건·선택 2건): 넘칠 때 변환·`preventDefault`·`role="grid"`, 넘치지 않음, 왼쪽 끝 위로·오른쪽 끝 아래로, 가로 우세·`ctrlKey`·`shiftKey`, 줄 40px·페이지 `clientWidth` 환산, wrap 개입 없음, scroll→wrap 전환 뒤 해제, 언마운트 해제, 다른 칩 클릭 시 `onChange` 1회, 선택된 칩 재클릭 시 미호출.
+- `{{PATH:user-ui:shared.ui.chip-group.chip-group-test}}`(jsdom, 휠 9건·선택 2건): 넘칠 때 변환·`preventDefault`·`role="grid"`, 넘치지 않음, 왼쪽 끝 위로·오른쪽 끝 아래로, 가로 우세·`ctrlKey`·`shiftKey`, 줄 40px·페이지 `clientWidth` 환산, wrap 개입 없음, scroll→wrap 전환 뒤 해제, 언마운트 해제, 다른 칩 클릭 시 `onChange` 1회, 선택된 칩 재클릭 시 미호출.
 - jsdom에는 레이아웃이 없으므로 `scrollWidth`·`clientWidth`를 `.chip-group__list` 인스턴스에 `Object.defineProperty`로 정의한다. `scrollLeft`도 클램프되지 않아 끝 판정은 값을 직접 지정해 검사한다. `new WheelEvent`에 `cancelable: true`를 빼면 `defaultPrevented`가 항상 false다.
-- `src/features/ec/ui/EcPages.test.tsx`, `src/pages/ec/model/useEcControllers.test.tsx`를 사용처 회귀로 함께 실행한다.
+- `{{PATH:user-ui:features.ec.ui.EcPages-test}}`, `{{PATH:user-ui:pages.ec.model.useEcControllers-test}}`를 사용처 회귀로 함께 실행한다.
 - 실제 넘침·스크롤바 표시는 PC 브라우저 화면에서 확인한다.

@@ -10,10 +10,10 @@ description: {{PROJECT_NAME}}의 useFetchAdapter 훅에 대한 과거 참고 자
 ## 대상
 
 <!-- 비활성 참조: src/shared/ui/table/hooks/useFetchAdapter.ts (사용처 없는 훅으로 제거됨) -->
-- `src/shared/api/common/dto.ts` (`TableApiResponseDto`, `TablePagination`, `TableItemCountMap`)
-- `src/shared/lib/utils/performance.util.ts` (`debounce`, `throttle`)
+- `{{PATH:common:shared.api.common.dto}}` (`TableApiResponseDto`, `TablePagination`, `TableItemCountMap`)
+- `{{PATH:common:shared.lib.utils.performance-util}}` (`debounce`, `throttle`)
 
-`shared/lib/hooks`가 아니라 **`table` 컴포넌트 하위에 있다.** 표 전용 조회 어댑터다. **명명 내보내기다.**
+`{{PATH:common:shared.lib.hooks.dir}}`가 아니라 **`table` 컴포넌트 하위에 있다.** 표 전용 조회 어댑터다. **명명 내보내기다.**
 
 ## 계약
 

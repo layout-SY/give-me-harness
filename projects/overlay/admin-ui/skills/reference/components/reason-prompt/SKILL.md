@@ -7,10 +7,10 @@ description: {{PROJECT_NAME}}의 사유 입력 모달(src/shared/ui/reason-promp
 
 ## 대상
 
-- `src/shared/ui/reason-prompt/reason-prompt.tsx`
-- `src/shared/ui/reason-prompt/reason-prompt-host.tsx`
-- `src/shared/ui/reason-prompt/reason-prompt.css`
-- `src/shared/ui/reason-prompt/index.ts`
+- `{{PATH:common:shared.ui.reason-prompt.reason-prompt}}`
+- `{{PATH:common:shared.ui.reason-prompt.reason-prompt-host}}`
+- `{{PATH:common:shared.ui.reason-prompt.reason-prompt-css}}`
+- `{{PATH:common:shared.ui.reason-prompt.index}}`
 
 ## 계약
 

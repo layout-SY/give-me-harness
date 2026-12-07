@@ -13,8 +13,8 @@ description: admin-ui의 @dnd-kit 기반 공용 어댑터 SortableList로 세로
 
 세로 한 줄 목록의 순서 변경을 공용 어댑터로 제공한다. 2026-11-10 `sy-main` `c30f265`을 확인했다. 선언·설치는 `@dnd-kit/core ^6.3.1`→6.3.1, `@dnd-kit/sortable ^10.0.0`→10.0.0, `@dnd-kit/utilities ^3.2.2`→3.2.2, 전이 의존 `@dnd-kit/accessibility` 3.1.1이다. 공식 문서와의 원문 대조는 하지 않았고 계약은 어댑터 코드 기준이다.
 
-- 어댑터: `src/shared/ui/sortable-list/sortable-list.tsx`(default export `SortableList`, `be2af72`)·`sortable-list.css`(핸들 공용 규칙 `e518b92`). `@dnd-kit/*` import는 이 파일에만 있다.
-- 직접 사용처: `features/image-manager/ui/components/ImageSlotList.tsx`, `pages/video/ui/playlist-editor-view.tsx`, `pages/cp-survey/ui/cp-survey-create-view.tsx`, `pages/menu-management/ui/menu-management-view.tsx`. `ImageManager layout="list"`를 통해 `pages/tutorial`·`pages/npc`가 간접 사용한다.
+- 어댑터: `{{PATH:admin-ui:shared.ui.sortable-list.sortable-list}}`(default export `SortableList`, `be2af72`)·`sortable-list.css`(핸들 공용 규칙 `e518b92`). `@dnd-kit/*` import는 이 파일에만 있다.
+- 직접 사용처: `{{PATH:admin-ui:features.image-manager.ui.components.ImageSlotList}}`, `{{PATH:admin-ui:pages.video.ui.playlist-editor-view}}`, `{{PATH:admin-ui:pages.cp-survey.ui.cp-survey-create-view}}`, `{{PATH:admin-ui:pages.menu-management.ui.menu-management-view}}`. `ImageManager layout="list"`를 통해 `{{PATH:admin-ui:pages.tutorial.dir}}`·`{{PATH:admin-ui:pages.npc.dir}}`가 간접 사용한다.
 - 제외: 격자·가로 정렬, 목록 간 이동, 가상 스크롤, `DragOverlay`. 어댑터는 `verticalListSortingStrategy`만 쓴다. 필요하면 어댑터 확장을 먼저 확인받는다.
 
 ### 어댑터 계약
@@ -31,7 +31,7 @@ description: admin-ui의 @dnd-kit 기반 공용 어댑터 SortableList로 세로
 | `disabled` | `false` | 정렬 전체와 핸들 버튼을 막는다. 항목 안의 다른 버튼은 호출부가 막는다 |
 | `className` | 선택 | `ul.sortable-list`에 덧붙는 class |
 
-- 재배치는 `src/shared/lib/utils/array-move.util.ts`의 `moveArrayItem(items, from, to)`을 쓴다. 정수가 아니거나 범위 밖이거나 같은 위치면 원본 참조를 돌려주고 입력 배열은 바꾸지 않는다. 여섯 사용처(image-manager, cp-survey, menu-management, video, tutorial, npc)가 이 함수에 위임한다(`e518b92`, 단위 테스트 `tests/array-move-util.test.mjs`).
+- 재배치는 `{{PATH:admin-ui:shared.lib.utils.array-move-util}}`의 `moveArrayItem(items, from, to)`을 쓴다. 정수가 아니거나 범위 밖이거나 같은 위치면 원본 참조를 돌려주고 입력 배열은 바꾸지 않는다. 여섯 사용처(image-manager, cp-survey, menu-management, video, tutorial, npc)가 이 함수에 위임한다(`e518b92`, 단위 테스트 `{{PATH:admin-ui:tests.array-move-util-test}}`).
 - 내부 구성: `DndContext`(`closestCenter`) + `SortableContext`(`verticalListSortingStrategy`) + 항목별 `useSortable`. 센서는 `PointerSensor`(5px 이동 후 시작)와 `KeyboardSensor`(`sortableKeyboardCoordinates`)다. 항목 `li`에 transform·transition과 드래그 중 `is-dragging`을 적용한다.
 - 한 화면에 `SortableList`를 여러 개 두면 각자 독립된 `DndContext`라 목록 사이 이동은 되지 않는다(`menu-management` 구획별 목록).
 - `ImageManager layout="list"`를 쓰는 화면은 `SortableList`를 직접 다루지 않는다. 순서 변경도 `onChange` 전체 배열로 받는다.

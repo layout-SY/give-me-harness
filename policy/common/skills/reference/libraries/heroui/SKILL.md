@@ -13,7 +13,7 @@ description: admin-ui·user-ui의 HeroUI v3 기반 shared/ui 어댑터를 재사
 
 버튼·선택·모달 등 기본 UI를 기존 디자인·입출력 계약으로 제공한다. 2026-11-10 관리자 프로젝트 `sy-main` `c30f265`의 선언은 `@heroui/react ^3.2.3`, package-lock.json과 설치본은 `@heroui/react`·`@heroui/styles` 모두 **3.2.4**다. 사용자 프로젝트 또는 다른 major 버전에 그대로 적용하지 않는다.
 
-기존 `src/shared/ui` 어댑터를 사용한다. `src/app/styles/heroui.css`에서 `tailwindcss`와 `@heroui/react/styles`를 import한다. 확인한 프로젝트 구성은 HeroUI Provider를 추가하지 않는다. 다른 버전의 초기화 코드를 혼합하지 않는다.
+기존 `{{PATH:common:shared.ui.dir}}` 어댑터를 사용한다. `{{PATH:admin-ui:app.styles.heroui-css}}`에서 `tailwindcss`와 `@heroui/react/styles`를 import한다. 확인한 프로젝트 구성은 HeroUI Provider를 추가하지 않는다. 다른 버전의 초기화 코드를 혼합하지 않는다.
 
 ### 어댑터 계약
 
@@ -31,7 +31,7 @@ description: admin-ui·user-ui의 HeroUI v3 기반 shared/ui 어댑터를 재사
 | `date-picker/date-time-range-picker.tsx` | `{ startsAt, endsAt }` → 두 값이 모두 실재할 때만 `DateRangePicker.Root value`(`RangeValue`), 아니면 `null`; `shouldCloseOnSelect={false}` + 시작·종료 `TimeField`. 아래 `### 날짜·시각 입력` 참조 |
 | `date-range-picker/date-range-picker.tsx` | `Partial<DateRange>` → 두 날짜가 모두 실재할 때만 `RangeValue`, 아니면 `null`; `onChange`는 두 날짜 확정 때만. 아래 `### 날짜·시각 입력` 참조 |
 
-페이지·기능은 라이브러리를 직접 import하지 않고 공용 어댑터를 사용한다. EC의 key 기반 계약은 `widgets/ec/ui/ec-select.tsx`가 index 기반 Dropdown을 감싼다. API key·DTO를 라이브러리 선택 상태로 직접 노출하지 않는다.
+페이지·기능은 라이브러리를 직접 import하지 않고 공용 어댑터를 사용한다. EC의 key 기반 계약은 `{{PATH:admin-ui:widgets.ec.ui.ec-select}}`가 index 기반 Dropdown을 감싼다. API key·DTO를 라이브러리 선택 상태로 직접 노출하지 않는다.
 
 ```tsx
 import Button from "~/shared/ui/button/button";
@@ -50,7 +50,7 @@ import Button from "~/shared/ui/button/button";
 - 이미지와 라벨을 함께 넣을 때는 자동 감싸기가 없다. `<img>`를 Chip의 직계 자식으로 두고 라벨만 `<Chip.Label>`로 감싼다. 이미지는 `.chip`의 flex 정렬과 gap을 그대로 받는다.
 - 이미지는 옆 라벨과 같은 정보이므로 장식 이미지(`alt=""`)로 두고 `loading="lazy"`를 준다. 의미는 텍스트 라벨이 전달한다.
 - `.chip`·`.chip__label`과 수정자는 `layer(components)` 안에 있다. layer 밖의 어댑터 CSS가 명시도와 관계없이 우선하므로 `.category-badge--with-image .chip__label { padding-left: 0 }`, `.status-badge .chip__label { padding-inline: 0 }`이 HeroUI 기본 여백을 덮는다. 어댑터 CSS를 `@layer` 안으로 옮기거나 HeroUI 스타일 import 방식을 바꾸면 이 우선순위가 바뀌므로 알약 여백과 색을 다시 확인한다.
-- `Chip`은 `shared/ui` 어댑터(`category-badge`, `status-badge`, `author/author-badge`) 안에서만 import한다. 기능·페이지는 어댑터를 쓰고 `Chip`·`.chip*` class를 직접 쓰지 않는다. 색·라벨·이미지 URL은 호출부가 정해 넘기며 어댑터는 API·상태를 모른다.
+- `Chip`은 `{{PATH:common:shared.ui.dir}}` 어댑터(`category-badge`, `status-badge`, `author/author-badge`) 안에서만 import한다. 기능·페이지는 어댑터를 쓰고 `Chip`·`.chip*` class를 직접 쓰지 않는다. 색·라벨·이미지 URL은 호출부가 정해 넘기며 어댑터는 API·상태를 모른다.
 
 ```tsx
 // CategoryBadge 내부: imageUrl이 공백이 아닌 문자열일 때만 이미지를 그린다.
@@ -66,7 +66,7 @@ import Button from "~/shared/ui/button/button";
 
 ### TextInput과 스크롤 영역 잘림
 
-2026-11-10 `sy-main` `c30f265`의 `src/shared/ui/text-input/text-input.tsx`·`text-input.css`, `src/shared/assets/css/_cp-admin.css`(`13283d5`)와 `@heroui/styles` 3.2.4 설치본을 확인했다.
+2026-11-10 `sy-main` `c30f265`의 `{{PATH:common:shared.ui.text-input.text-input}}`·`text-input.css`, `{{PATH:admin-ui:shared.assets.css._cp-admin-css}}`(`13283d5`)와 `@heroui/styles` 3.2.4 설치본을 확인했다.
 
 - props는 `InputHTMLAttributes<HTMLInputElement>`에서 `size`·`color`를 뺀 것과 `enableClear?`·`enableShow?`·`error?`·`onClear?`·`action?`·`unit?`이다. 나머지 props는 `InputGroup.Input`에 펼친다. `type`은 spread보다 앞에서 정해지므로 호출부가 넘긴 값이 우선한다.
 - Suffix 순서는 clear → show → unit → action이고 하나도 없으면 렌더하지 않는다. clear·show 버튼은 `tabIndex={-1}`이며, clear는 `value`가 있고 disabled·readOnly가 아닐 때만 보인다. 값 비우기는 `onClear`에서 호출부가 한다. `unit`을 주면 wrapper에 `data-unit`이 붙는다.
@@ -78,7 +78,7 @@ import Button from "~/shared/ui/button/button";
 
 ### 날짜·시각 입력
 
-2026-11-19 `sy-main` `4ee1c23`의 `src/shared/ui/date-picker/*`·`src/shared/ui/date-range-picker/*`와 설치본 `@heroui/react`·`@heroui/styles` 3.2.4, `react-aria-components` 1.21.0, `react-stately` 3.50.0, `@internationalized/date` 3.12.4를 확인했다. 문자열 값 계약·되돌림 문구·사용 기준은 컴포넌트 스킬 `component-date-picker`(`DatePicker`·`DateTimePicker`·`DateTimeRangePicker`)와 `component-date-range-picker`(`DateRangePicker`)가 정본이다. 서버 값의 표시 형식은 `util-date-format`을 따른다. 팝오버를 연 뒤의 동작은 브라우저에서 확인하지 않았다.
+2026-11-19 `sy-main` `4ee1c23`의 `{{PATH:common:shared.ui.date-picker.dir}}`·`{{PATH:common:shared.ui.date-range-picker.dir}}`와 설치본 `@heroui/react`·`@heroui/styles` 3.2.4, `react-aria-components` 1.21.0, `react-stately` 3.50.0, `@internationalized/date` 3.12.4를 확인했다. 문자열 값 계약·되돌림 문구·사용 기준은 컴포넌트 스킬 `component-date-picker`(`DatePicker`·`DateTimePicker`·`DateTimeRangePicker`)와 `component-date-range-picker`(`DateRangePicker`)가 정본이다. 서버 값의 표시 형식은 `util-date-format`을 따른다. 팝오버를 연 뒤의 동작은 브라우저에서 확인하지 않았다.
 
 공통 경계:
 
@@ -114,7 +114,7 @@ picker 루트와 닫힘:
 </TimeField.Root>
 ```
 
-- 닫힌 상태 markup과 props 반영은 `tests/date-picker-value.test.mjs`의 SSR 렌더로 확인한다. 팝오버는 닫힌 상태에서 렌더되지 않고 `shouldCloseOnSelect`는 DOM 속성이 아니다. 날짜 클릭 후 열림 유지, 시각 반영, 바깥 클릭·Esc 뒤 값, Tab 순서는 화면에서 확인한다.
+- 닫힌 상태 markup과 props 반영은 `{{PATH:admin-ui:tests.date-picker-value-test}}`의 SSR 렌더로 확인한다. 팝오버는 닫힌 상태에서 렌더되지 않고 `shouldCloseOnSelect`는 DOM 속성이 아니다. 날짜 클릭 후 열림 유지, 시각 반영, 바깥 클릭·Esc 뒤 값, Tab 순서는 화면에서 확인한다.
 
 ### 변경·검증
 
@@ -124,7 +124,7 @@ picker 루트와 닫힘:
 
 ### 확인 범위
 
-2026-10-23 사용자 프로젝트 `sy-main` `fe49b87`을 확인했다. 선언은 `@heroui/react ^3.2.3`, package-lock.json과 설치본은 `@heroui/react`·`@heroui/styles` 모두 **3.2.3**이다. `src/index.css`에서 `@heroui/react/styles`를 import한다. 화면(feature·page·app)은 HeroUI를 직접 import하지 않는다. `src/shared/ui/`의 어댑터가 HeroUI를 감싼다. 이 문서는 `button`·`icon-button`(`fe49b87`)과 `text-area`(2026-10-27 `5db3f5b`) 어댑터를 확인했다. 2026-11-10 `sy-main` `ce0f151`에서 `drawer`(`1935f32`), `text-input`, `dropdown` 어댑터와 `icon-button`의 입력 매핑을 확인했다(버전 동일). 2026-11-19 `sy-main` `44531e1`에서 EC 어댑터 `accordion`·`quantity-stepper`·`chip-group`(`b52a5bc` 이후 변경 없음)을 확인했다(버전 동일). 2026-11-30 `sy-main` `ab84302`에서 `chip-group`의 휠 변환·스크롤바 변경(`65da877`)을 확인했다(버전 동일). `44531e1`의 `choice-card-group`은 HeroUI가 아니라 `react-aria-components`(선언 `^1.20.0`, 설치본 1.20.0)의 `RadioGroup`·`Radio`를 직접 감싸므로 이 문서의 계약 대상이 아니다. 그 밖의 어댑터(`date-picker`, `date-range-picker`, `toggle-switch`, `tabs`, `pagination` 등)는 실제 파일을 읽고 판단한다.
+2026-10-23 사용자 프로젝트 `sy-main` `fe49b87`을 확인했다. 선언은 `@heroui/react ^3.2.3`, package-lock.json과 설치본은 `@heroui/react`·`@heroui/styles` 모두 **3.2.3**이다. `{{PATH:user-ui:index-css}}`에서 `@heroui/react/styles`를 import한다. 화면(feature·page·app)은 HeroUI를 직접 import하지 않는다. `{{PATH:common:shared.ui.dir}}`의 어댑터가 HeroUI를 감싼다. 이 문서는 `button`·`icon-button`(`fe49b87`)과 `text-area`(2026-10-27 `5db3f5b`) 어댑터를 확인했다. 2026-11-10 `sy-main` `ce0f151`에서 `drawer`(`1935f32`), `text-input`, `dropdown` 어댑터와 `icon-button`의 입력 매핑을 확인했다(버전 동일). 2026-11-19 `sy-main` `44531e1`에서 EC 어댑터 `accordion`·`quantity-stepper`·`chip-group`(`b52a5bc` 이후 변경 없음)을 확인했다(버전 동일). 2026-11-30 `sy-main` `ab84302`에서 `chip-group`의 휠 변환·스크롤바 변경(`65da877`)을 확인했다(버전 동일). `44531e1`의 `choice-card-group`은 HeroUI가 아니라 `react-aria-components`(선언 `^1.20.0`, 설치본 1.20.0)의 `RadioGroup`·`Radio`를 직접 감싸므로 이 문서의 계약 대상이 아니다. 그 밖의 어댑터(`date-picker`, `date-range-picker`, `toggle-switch`, `tabs`, `pagination` 등)는 실제 파일을 읽고 판단한다.
 
 ### 어댑터 계약
 
@@ -153,15 +153,15 @@ import Button from "~/shared/ui/button/button";
 - 기본 크기는 `.button`의 `h-10 md:h-9`, `.button--icon-only`의 `w-10 p-0 md:w-9`로 768px 미만 40px, 이상 36px이다.
 - 버튼 안 svg는 `.button svg`의 `size-5 sm:size-4`로 640px 미만 20px, 이상 16px이다. CSS가 SVG `width`·`height` 속성보다 우선하므로 lucide `size` prop만 바꾸면 표시 크기가 바뀌지 않는다. 크기를 바꾸려면 화면 CSS에서 `.<scope> .button svg`를 지정하고 `size` prop도 같은 값으로 맞춘다.
 - HeroUI 스타일은 `@layer components` 안에 있어 layer 없이 import되는 화면 CSS가 specificity와 관계없이 우선한다.
-- 덮어쓰기는 `src/shared/ui/search-state-bar/searchStateBar.css:26`처럼 화면 범위 클래스 아래의 `.button`을 대상으로 한다.
+- 덮어쓰기는 `{{PATH:user-ui:shared.ui.search-state-bar.searchStateBar-css}}`처럼 화면 범위 클래스 아래의 `.button`을 대상으로 한다.
 
 ### TextArea
 
 - HeroUI `TextArea`(3.2.3, `dist/components/textarea/textarea.js`)는 react-aria-components `TextArea`를 감싼 스타일 래퍼다. 받은 props를 `<textarea>`에 그대로 펼치고 `className`도 textarea 자신에 붙는다. 래퍼 요소가 없으므로 `.<scope> .text-area-component textarea` 같은 자손 선택자는 어떤 요소에도 맞지 않는다. `.<scope> .text-area-component`로 직접 선택한다.
 - `maxLength`, `aria-invalid`, `aria-describedby`, `aria-required`는 DOM에 그대로 붙는다. react-aria는 `aria-invalid`가 참이고 `"false"`가 아니면 `data-invalid="true"`를 더한다(`react-aria-components/dist/private/TextArea.mjs`).
-- 글자 수·설명·오류 slot은 없다. 라벨·필수 표시·오류 문단·글자 수는 `src/shared/ui/field-group/field-group.tsx`(`FieldGroup`)를 쓴다. 오류 문단 id는 `${htmlFor}-error`, 글자 수 id는 `counter.id`다. 입력의 `aria-describedby`는 호출처가 오류 id, 글자 수 id 순으로 붙인다. `2350854`부터 FieldGroup에 `hint`(라벨 오른쪽, id `${htmlFor}-hint`)와 `description`(입력 바로 아래, id `${htmlFor}-description`)도 있으며, 두 id의 `aria-describedby` 연결도 호출처가 한다.
-- HeroUI의 `.textarea[data-invalid=true]`(`status-invalid-field`) 규칙은 `@layer components` 안에 있다. layer 밖의 `src/shared/ui/text-area/text-area.css` 1행 `border` 단축 속성이 이를 덮으므로 HeroUI 기본 invalid 테두리는 보이지 않는다.
-- 공용 `text-area.css`에는 invalid 테두리가 없다. `5db3f5b` 기준 invalid 테두리는 신고 팝업 범위의 `src/features/citizen-participation/ui/report/citizen-report.css:46`(`.cp-field--report .text-area-component[aria-invalid="true"]`)에만 있었다. `ce0f151` 기준으로 해커톤 범위의 `src/features/hackathon/ui/hackathon.css:477`(`.hk-screen .text-area-component[aria-invalid="true"]`, 같은 파일 `:474`는 readonly 바탕)도 있다. 다른 화면에 필요하면 화면 범위 CSS에 둔다. 공용 `text-area.css`에 두면 모든 사용처가 바뀐다.
+- 글자 수·설명·오류 slot은 없다. 라벨·필수 표시·오류 문단·글자 수는 `{{PATH:user-ui:shared.ui.field-group.field-group}}`(`FieldGroup`)를 쓴다. 오류 문단 id는 `${htmlFor}-error`, 글자 수 id는 `counter.id`다. 입력의 `aria-describedby`는 호출처가 오류 id, 글자 수 id 순으로 붙인다. `2350854`부터 FieldGroup에 `hint`(라벨 오른쪽, id `${htmlFor}-hint`)와 `description`(입력 바로 아래, id `${htmlFor}-description`)도 있으며, 두 id의 `aria-describedby` 연결도 호출처가 한다.
+- HeroUI의 `.textarea[data-invalid=true]`(`status-invalid-field`) 규칙은 `@layer components` 안에 있다. layer 밖의 `{{PATH:common:shared.ui.text-area.text-area-css}}` 1행 `border` 단축 속성이 이를 덮으므로 HeroUI 기본 invalid 테두리는 보이지 않는다.
+- 공용 `text-area.css`에는 invalid 테두리가 없다. `5db3f5b` 기준 invalid 테두리는 신고 팝업 범위의 `{{PATH:user-ui:features.citizen-participation.ui.report.citizen-report-css}}`(`.cp-field--report .text-area-component[aria-invalid="true"]`)에만 있었다. `ce0f151` 기준으로 해커톤 범위의 `{{PATH:user-ui:features.hackathon.ui.hackathon-css}}`(`.hk-screen .text-area-component[aria-invalid="true"]`, 같은 파일 `:474`는 readonly 바탕)도 있다. 다른 화면에 필요하면 화면 범위 CSS에 둔다. 공용 `text-area.css`에 두면 모든 사용처가 바뀐다.
 - 포커스 시 `text-area.css`가 `min-height: 8.5rem`과 `box-shadow`를 준다. 화면 범위 invalid 규칙(클래스 3개)은 `:focus`보다 명시도가 높아 포커스 중에도 유지된다.
 
 ```tsx
@@ -183,17 +183,17 @@ import TextArea from "~/shared/ui/text-area/text-area";
 
 - `tsconfig.app.json`이 `exactOptionalPropertyTypes: true`라 선택 prop은 값이 있을 때만 spread로 넘긴다.
 - 폼 제출이 없는 화면에서 네이티브 `required`는 브라우저 검증 문구만 만들므로 쓰지 않고 `aria-required`로 알린다.
-- props 전달·`aria-*`·글자 수 텍스트는 `src/shared/ui/field-group/field-group.test.tsx`, `src/pages/citizen-participation/ui/CitizenCommentRoutes.test.tsx`처럼 jsdom으로 확인한다. 테두리 색과 layer 우선순위는 jsdom이 계산하지 않으므로 화면에서 확인한다.
+- props 전달·`aria-*`·글자 수 텍스트는 `{{PATH:user-ui:shared.ui.field-group.field-group-test}}`, `{{PATH:user-ui:pages.citizen-participation.ui.CitizenCommentRoutes-test}}`처럼 jsdom으로 확인한다. 테두리 색과 layer 우선순위는 jsdom이 계산하지 않으므로 화면에서 확인한다.
 
 ### TextInput
 
-2026-11-10 `sy-main` `ce0f151`의 `src/shared/ui/text-input/text-input.tsx`(마지막 변경 `f6273c4`)와 설치본 `@heroui/styles` 3.2.3 `input-group.css`를 확인했다. 사용처는 15개 파일이다.
+2026-11-10 `sy-main` `ce0f151`의 `{{PATH:common:shared.ui.text-input.text-input}}`(마지막 변경 `f6273c4`)와 설치본 `@heroui/styles` 3.2.3 `input-group.css`를 확인했다. 사용처는 15개 파일이다.
 
 - 공개 import는 `~/shared/ui/text-input/text-input`(default)이다. HeroUI `InputGroup`을 감싸고 지우기·보기 아이콘은 자체 SVG 세트를 쓴다.
 - `InputGroup.Input`의 props에서 `size`·`color`·`prefix`를 뺀 나머지는 모두 input에 spread된다. `type`은 spread보다 앞에서 정해지므로 직접 넘기면 `enableShow` 토글보다 우선한다. `enableShow`와 `type`을 함께 넘기지 않는다.
 - `enableClear`(기본 true): `value`가 truthy이고 `disabled`·`readOnly`가 아닐 때 "입력 지우기" 버튼을 보이고 `onClear()`를 부른다. 값을 비우는 일은 소비처가 한다.
 - `enableShow`(기본 false): "비밀번호 보기/숨기기" 토글을 보인다. 표시 상태는 어댑터 내부에 있다.
-- `error`는 wrapper `data-invalid`만 붙인다. 설치본 `.input-group[data-invalid="true"]`가 invalid 테두리를 준다. `aria-invalid`와 오류 문단의 `aria-describedby`는 소비처가 직접 넘긴다(`src/features/auth/ui/SignUpPage.tsx`). `exactOptionalPropertyTypes` 때문에 `aria-describedby`는 조건부 spread로 넘긴다.
+- `error`는 wrapper `data-invalid`만 붙인다. 설치본 `.input-group[data-invalid="true"]`가 invalid 테두리를 준다. `aria-invalid`와 오류 문단의 `aria-describedby`는 소비처가 직접 넘긴다(`{{PATH:user-ui:features.auth.ui.SignUpPage}}`). `exactOptionalPropertyTypes` 때문에 `aria-describedby`는 조건부 spread로 넘긴다.
 - `disabled`는 `InputGroup.isDisabled`와 input 양쪽에 반영된다. `startContent`는 `InputGroup.Prefix`, `endContent`는 `InputGroup.Suffix.text-input-end`로 들어간다. forwardRef는 없다.
 - `text-input.css`는 안쪽 input(`[data-slot="input-group-input"]`)의 포커스 outline을 끄고 suffix 간격과 버튼 모양만 정한다. 테두리·focus·invalid 표시는 HeroUI `.input-group`이 맡는다. 버전을 올릴 때는 slot 이름을 다시 확인한다.
 
@@ -213,7 +213,7 @@ import TextInput from "~/shared/ui/text-input/text-input";
 
 ### Drawer
 
-2026-11-10 `sy-main` `ce0f151`(어댑터 commit `1935f32`)의 `src/shared/ui/drawer/{drawer.tsx,drawer.css,drawer.test.tsx}`, 소비처 `src/app/layout/{AppMenuDrawer.tsx,UserAppShellView.tsx}`, 설치본 `@heroui/react` 3.2.3 `dist/components/drawer/drawer.js`·`close-button/close-button.js`를 확인했다. 소비처는 공통 셸의 전체 메뉴 1곳이다.
+2026-11-10 `sy-main` `ce0f151`(어댑터 commit `1935f32`)의 `{{PATH:user-ui:shared.ui.drawer.drawer}}`·`{{PATH:user-ui:shared.ui.drawer.drawer-css}}`·`{{PATH:user-ui:shared.ui.drawer.drawer-test}}`, 소비처 `{{PATH:user-ui:app.layout.AppMenuDrawer}}`·`{{PATH:user-ui:app.layout.UserAppShellView}}`, 설치본 `@heroui/react` 3.2.3 `dist/components/drawer/drawer.js`·`close-button/close-button.js`를 확인했다. 소비처는 공통 셸의 전체 메뉴 1곳이다.
 
 - 공개 import는 `~/shared/ui/drawer/drawer`(default, `index.ts` 없음)다. props는 모두 필수다: `open: boolean`, `close: () => void`, `title: string`, `children: ReactNode`. 배치·크기·variant·className 옵션은 없다.
 - 제어형이다. 열림 상태는 소비처가 가진다. ESC·배경 클릭·닫기 버튼은 `onOpenChange(false)` → `close()`로 이어지고 소비처가 `open`을 false로 바꾼다. 내용 안에서 닫을 때는 같은 `close`를 부른다(`AppMenuDrawer`의 `NavLink onClick={close}`).
@@ -225,7 +225,7 @@ import TextInput from "~/shared/ui/text-input/text-input";
 
 ### Accordion
 
-2026-11-19 `sy-main` `44531e1`의 `src/shared/ui/accordion/{accordion.tsx,accordion.css}`(`b52a5bc`)와 설치본 `@heroui/react` 3.2.3 `dist/components/accordion/accordion.js`, `@heroui/styles` 3.2.3 `accordion.css`를 확인했다. 사용처는 `features/ec/ui/product/EcProductDetailPage.tsx`(상품 안내, `allowsMultipleExpanded`)와 `features/ec/ui/support/EcSupportPage.tsx`(FAQ, `marker="Q."`)다.
+2026-11-19 `sy-main` `44531e1`의 `{{PATH:user-ui:shared.ui.accordion.accordion}}`·`{{PATH:user-ui:shared.ui.accordion.accordion-css}}`(`b52a5bc`)와 설치본 `@heroui/react` 3.2.3 `dist/components/accordion/accordion.js`, `@heroui/styles` 3.2.3 `accordion.css`를 확인했다. 사용처는 `{{PATH:user-ui:features.ec.ui.product.EcProductDetailPage}}`(상품 안내, `allowsMultipleExpanded`)와 `{{PATH:user-ui:features.ec.ui.support.EcSupportPage}}`(FAQ, `marker="Q."`)다.
 
 - 공개 import는 `~/shared/ui/accordion/accordion`(default, type `AccordionItem`)이다. 비제어형이며 처음에는 모두 접혀 있다. `expandedKeys`·`defaultExpandedKeys`·`onExpandedChange`·항목 disabled 옵션은 없다.
 - `title`·`content`는 `ReactNode`, `id`는 항목 key다. 펼침 버튼의 `aria-expanded`와 키보드 동작은 HeroUI `Accordion`(react-aria-components `DisclosureGroup`·`Disclosure`)이 맡는다.
@@ -237,7 +237,7 @@ import TextInput from "~/shared/ui/text-input/text-input";
 
 ### QuantityStepper
 
-2026-11-19 `sy-main` `44531e1`의 `src/shared/ui/quantity-stepper/{quantity-stepper.tsx,quantity-stepper.css}`(`b52a5bc`), 설치본 `@heroui/react` 3.2.3 `dist/components/number-field/number-field.js`, `react-stately` 3.49.0 `useNumberFieldState`, `react-aria` `useNumberField`를 확인했다. 사용처는 `features/ec/ui/product/EcProductDetailPage.tsx`(구매 수량, `disabled={!canPurchase}`)와 `features/ec/ui/cart/EcCartPage.tsx`(항목 수량, disabled 없음)다. 둘 다 `maxQuantity`가 null이 아닐 때만 `max`를 spread한다.
+2026-11-19 `sy-main` `44531e1`의 `{{PATH:user-ui:shared.ui.quantity-stepper.quantity-stepper}}`·`{{PATH:user-ui:shared.ui.quantity-stepper.quantity-stepper-css}}`(`b52a5bc`), 설치본 `@heroui/react` 3.2.3 `dist/components/number-field/number-field.js`, `react-stately` 3.49.0 `useNumberFieldState`, `react-aria` `useNumberField`를 확인했다. 사용처는 `{{PATH:user-ui:features.ec.ui.product.EcProductDetailPage}}`(구매 수량, `disabled={!canPurchase}`)와 `{{PATH:user-ui:features.ec.ui.cart.EcCartPage}}`(항목 수량, disabled 없음)다. 둘 다 `maxQuantity`가 null이 아닐 때만 `max`를 spread한다.
 
 - 공개 import는 `~/shared/ui/quantity-stepper/quantity-stepper`(default)다. 제어형이며 수량은 소비처가 가진다.
 - `onChange`는 `Number.isFinite`인 값만 부른다. 입력을 비우고 커밋하면 NumberField가 NaN을 보내지만 어댑터가 무시하고, controlled 값이 그대로라 입력은 이전 값으로 돌아간다. 직접 입력한 값은 커밋 때 `minValue`·`maxValue`와 step 1로 맞춘 뒤 전달된다.
@@ -248,7 +248,7 @@ import TextInput from "~/shared/ui/text-input/text-input";
 
 ### ChipGroup
 
-2026-11-19 `sy-main` `44531e1`의 `src/shared/ui/chip-group/{chip-group.tsx,chip-group.css}`(`b52a5bc`), 설치본 `@heroui/react` 3.2.3 `dist/components/tag-group/tag-group.js`·`tag/tag.js`, `react-aria` `useTagGroup`을 확인했다. 2026-11-30 `sy-main` `ab84302`에서 휠 변환·스크롤바 변경(`65da877`)을 다시 확인했으며 공개 props는 그대로다. 휠·스크롤바·테스트의 상세 계약은 user-ui의 컴포넌트 참고 문서 `component-chip-group`에 있다(admin-ui에는 없다). 사용처는 `features/ec/ui/market/EcMarketPage.tsx`(상품 카테고리, `scroll`)와 `features/ec/ui/support/EcInquiryWritePage.tsx`(문의 유형, `wrap`, `disabled={isSubmitting}`)다.
+2026-11-19 `sy-main` `44531e1`의 `{{PATH:user-ui:shared.ui.chip-group.chip-group}}`·`{{PATH:user-ui:shared.ui.chip-group.chip-group-css}}`(`b52a5bc`), 설치본 `@heroui/react` 3.2.3 `dist/components/tag-group/tag-group.js`·`tag/tag.js`, `react-aria` `useTagGroup`을 확인했다. 2026-11-30 `sy-main` `ab84302`에서 휠 변환·스크롤바 변경(`65da877`)을 다시 확인했으며 공개 props는 그대로다. 휠·스크롤바·테스트의 상세 계약은 user-ui의 컴포넌트 참고 문서 `component-chip-group`에 있다(admin-ui에는 없다). 사용처는 `{{PATH:user-ui:features.ec.ui.market.EcMarketPage}}`(상품 카테고리, `scroll`)와 `{{PATH:user-ui:features.ec.ui.support.EcInquiryWritePage}}`(문의 유형, `wrap`, `disabled={isSubmitting}`)다.
 
 - 공개 import는 `~/shared/ui/chip-group/chip-group`(default, type `ChipItem`)이다. `TValue extends string` 제네릭이고 제어형이다.
 - 단일 선택만 지원한다. `disallowEmptySelection`이라 선택된 칩을 다시 눌러도 해제되지 않는다. "전체" 같은 해제 항목이 필요하면 items의 값으로 둔다.
@@ -263,18 +263,18 @@ import TextInput from "~/shared/ui/text-input/text-input";
 
 `ce0f151` 기준 `.heroui-button`을 대상으로 한 다음 규칙은 적용되지 않는다. 정리는 별도 작업이며 정리 후 이 목록을 갱신한다. `screen.css`의 앱바 규칙은 `7c22acb`에서 `.cp-app-bar .button`으로 고쳐져 목록에서 뺐다.
 
-- `src/features/ec/ui/cart/ec-cart.css:33`
-- `src/features/ec/ui/checkout/ec-checkout.css:22`
-- `src/shared/ui/screen/screen.css:124`
-- `src/shared/ui/load-error/load-error.css:17`
-- `src/features/citizen-participation/ui/parts/citizen-parts.css:105`, `:269`
-- `src/features/citizen-participation/ui/main/citizen-main.css:100`
-- `src/features/meeting-reservation/ui/layout/meeting-reservation.css:98`
+- `{{PATH:user-ui:features.ec.ui.cart.ec-cart-css}}`
+- `{{PATH:user-ui:features.ec.ui.checkout.ec-checkout-css}}`
+- `{{PATH:user-ui:shared.ui.screen.screen-css}}`
+- `{{PATH:user-ui:shared.ui.load-error.load-error-css}}`
+- `{{PATH:user-ui:features.citizen-participation.ui.parts.citizen-parts-css}}`, `:269`
+- `{{PATH:user-ui:features.citizen-participation.ui.main.citizen-main-css}}`
+- `{{PATH:user-ui:features.meeting-reservation.ui.layout.meeting-reservation-css}}`
 
 `ce0f151` 기준 TextArea 안의 `textarea`를 대상으로 한 다음 규칙은 적용되지 않는다(위 `### TextArea` 참조). 정리는 별도 작업이다.
 
-- `src/features/citizen-participation/ui/parts/citizen-form.css:1`, `:4`, `:7`, `:10`, `:13`, `:16`(`.cp-field--title`·`--background`·`--detail`·`--effect`·`--reference`·`--report` `.text-area-component textarea`)
-- `src/features/meeting-reservation/ui/parts/meeting-reservation-parts.css:36`(`.vo-field--agenda .text-area-component textarea`)
+- `{{PATH:user-ui:features.citizen-participation.ui.parts.citizen-form-css}}`, `:4`, `:7`, `:10`, `:13`, `:16`(`.cp-field--title`·`--background`·`--detail`·`--effect`·`--reference`·`--report` `.text-area-component textarea`)
+- `{{PATH:user-ui:features.meeting-reservation.ui.parts.meeting-reservation-parts-css}}`(`.vo-field--agenda .text-area-component textarea`)
 
 ### 변경·검증
 

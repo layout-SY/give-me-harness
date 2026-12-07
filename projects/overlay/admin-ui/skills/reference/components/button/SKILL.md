@@ -7,7 +7,7 @@ description: {{PROJECT_NAME}}의 공용 Button 컴포넌트(src/shared/ui/button
 
 ## 대상
 
-- `src/shared/ui/button/button.tsx`
+- `{{PATH:common:shared.ui.button.button}}`
 
 전용 CSS 파일은 없다. 시각 표현은 HeroUI variant와 전역 토큰이 담당한다.
 

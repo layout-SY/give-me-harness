@@ -7,9 +7,9 @@ description: {{PROJECT_NAME}}의 상태 배지(src/shared/ui/status) 사용 및 
 
 ## 대상
 
-- `src/shared/ui/status/status-badge.tsx`
-- `src/shared/ui/status/status-badge.css`
-- `src/shared/ui/status/types`
+- `{{PATH:common:shared.ui.status.status-badge}}`
+- `{{PATH:common:shared.ui.status.status-badge-css}}`
+- `{{PATH:common:shared.ui.status.types.dir}}`
 
 **명명 내보내기 `StatusBadge`다.**
 

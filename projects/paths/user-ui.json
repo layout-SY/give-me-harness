@@ -1,0 +1,192 @@
+{
+  "app": {
+    "layout": {
+      "AppMenuDrawer": "src/app/layout/AppMenuDrawer.tsx",
+      "UserAppShellView": "src/app/layout/UserAppShellView.tsx",
+      "appMenu": "src/app/layout/appMenu.ts",
+      "appMenu-test": "src/app/layout/appMenu.test.ts"
+    },
+    "routing": "src/app/routing.ts",
+    "routing-test": "src/app/routing.test.ts"
+  },
+  "features": {
+    "acp": {
+      "api": {
+        "acp-api": "src/features/acp/api/acp.api.ts"
+      }
+    },
+    "auth": {
+      "ui": {
+        "SignUpPage": "src/features/auth/ui/SignUpPage.tsx"
+      }
+    },
+    "citizen-participation": {
+      "ui": {
+        "dir": "src/features/citizen-participation/ui/",
+        "main": {
+          "citizen-main-css": "src/features/citizen-participation/ui/main/citizen-main.css"
+        },
+        "parts": {
+          "citizen-form-css": "src/features/citizen-participation/ui/parts/citizen-form.css",
+          "citizen-parts-css": "src/features/citizen-participation/ui/parts/citizen-parts.css"
+        },
+        "report": {
+          "citizen-report-css": "src/features/citizen-participation/ui/report/citizen-report.css"
+        }
+      }
+    },
+    "ec": {
+      "ui": {
+        "EcPages-test": "src/features/ec/ui/EcPages.test.tsx",
+        "cart": {
+          "EcCartPage": "src/features/ec/ui/cart/EcCartPage.tsx",
+          "ec-cart-css": "src/features/ec/ui/cart/ec-cart.css"
+        },
+        "checkout": {
+          "ec-checkout-css": "src/features/ec/ui/checkout/ec-checkout.css"
+        },
+        "market": {
+          "EcMarketPage": "src/features/ec/ui/market/EcMarketPage.tsx"
+        },
+        "parts": {
+          "ProductCard": "src/features/ec/ui/parts/ProductCard.tsx"
+        },
+        "product": {
+          "EcProductDetailPage": "src/features/ec/ui/product/EcProductDetailPage.tsx"
+        },
+        "support": {
+          "EcInquiryWritePage": "src/features/ec/ui/support/EcInquiryWritePage.tsx",
+          "EcSupportPage": "src/features/ec/ui/support/EcSupportPage.tsx"
+        }
+      }
+    },
+    "hackathon": {
+      "model": {
+        "hackathonRules": "src/features/hackathon/model/hackathonRules.ts"
+      },
+      "ui": {
+        "dir": "src/features/hackathon/ui/",
+        "hackathon-css": "src/features/hackathon/ui/hackathon.css"
+      }
+    },
+    "inquiry": {
+      "hook": {
+        "useInquiryControllers-test": "src/features/inquiry/hook/useInquiryControllers.test.tsx",
+        "useInquiryListController": "src/features/inquiry/hook/useInquiryListController.ts"
+      }
+    },
+    "meeting-reservation": {
+      "ui": {
+        "layout": {
+          "meeting-reservation-css": "src/features/meeting-reservation/ui/layout/meeting-reservation.css"
+        },
+        "parts": {
+          "meeting-reservation-parts-css": "src/features/meeting-reservation/ui/parts/meeting-reservation-parts.css"
+        }
+      }
+    },
+    "meeting": {
+      "dir": "src/features/meeting/",
+      "hook": {
+        "dir": "src/features/meeting/hook/"
+      }
+    },
+    "withdraw": {
+      "api": {
+        "withdraw-api": "src/features/withdraw/api/withdraw.api.ts"
+      }
+    }
+  },
+  "index-css": "src/index.css",
+  "pages": {
+    "acp": {
+      "dir": "src/pages/acp/",
+      "ui": {
+        "AcpRoutes-test": "src/pages/acp/ui/AcpRoutes.test.tsx"
+      }
+    },
+    "citizen-participation": {
+      "model": {
+        "presentation": "src/pages/citizen-participation/model/presentation.ts",
+        "useDiscussionDetailController": "src/pages/citizen-participation/model/useDiscussionDetailController.ts"
+      },
+      "ui": {
+        "CitizenCommentRoutes-test": "src/pages/citizen-participation/ui/CitizenCommentRoutes.test.tsx"
+      }
+    },
+    "ec": {
+      "model": {
+        "presentation": "src/pages/ec/model/presentation.ts",
+        "useEcControllers-test": "src/pages/ec/model/useEcControllers.test.tsx"
+      }
+    },
+    "manage": {
+      "model": {
+        "presentation": "src/pages/manage/model/presentation.ts"
+      },
+      "ui": {
+        "InquiryRoutes": "src/pages/manage/ui/InquiryRoutes.tsx"
+      }
+    },
+    "withdraw": {
+      "dir": "src/pages/withdraw/"
+    }
+  },
+  "shared": {
+    "config": {
+      "acpRoutes": "src/shared/config/acpRoutes.ts",
+      "citizenCardRoutes": "src/shared/config/citizenCardRoutes.ts",
+      "policyRoutes": "src/shared/config/policyRoutes.ts",
+      "withdrawRoutes": "src/shared/config/withdrawRoutes.ts"
+    },
+    "ui": {
+      "accordion": {
+        "accordion": "src/shared/ui/accordion/accordion.tsx",
+        "accordion-css": "src/shared/ui/accordion/accordion.css"
+      },
+      "chip-group": {
+        "chip-group": "src/shared/ui/chip-group/chip-group.tsx",
+        "chip-group-css": "src/shared/ui/chip-group/chip-group.css",
+        "chip-group-test": "src/shared/ui/chip-group/chip-group.test.tsx"
+      },
+      "drawer": {
+        "drawer": "src/shared/ui/drawer/drawer.tsx",
+        "drawer-css": "src/shared/ui/drawer/drawer.css",
+        "drawer-test": "src/shared/ui/drawer/drawer.test.tsx"
+      },
+      "field-group": {
+        "field-group": "src/shared/ui/field-group/field-group.tsx",
+        "field-group-test": "src/shared/ui/field-group/field-group.test.tsx"
+      },
+      "image-carousel": {
+        "image-carousel": "src/shared/ui/image-carousel/image-carousel.tsx",
+        "image-carousel-css": "src/shared/ui/image-carousel/image-carousel.css",
+        "image-frame": "src/shared/ui/image-carousel/image-frame.tsx",
+        "index": "src/shared/ui/image-carousel/index.ts"
+      },
+      "image-gallery-modal": {
+        "image-gallery-modal": "src/shared/ui/image-gallery-modal/image-gallery-modal.tsx",
+        "image-gallery-modal-test": "src/shared/ui/image-gallery-modal/image-gallery-modal.test.tsx"
+      },
+      "load-error": {
+        "load-error-css": "src/shared/ui/load-error/load-error.css"
+      },
+      "quantity-stepper": {
+        "quantity-stepper": "src/shared/ui/quantity-stepper/quantity-stepper.tsx",
+        "quantity-stepper-css": "src/shared/ui/quantity-stepper/quantity-stepper.css"
+      },
+      "screen": {
+        "screen-css": "src/shared/ui/screen/screen.css",
+        "screen-header": "src/shared/ui/screen/screen-header.tsx"
+      },
+      "search-state-bar": {
+        "searchStateBar-css": "src/shared/ui/search-state-bar/searchStateBar.css"
+      },
+      "table": {
+        "hooks": {
+          "useFetchAdapter": "src/shared/ui/table/hooks/useFetchAdapter.ts"
+        }
+      }
+    }
+  }
+}

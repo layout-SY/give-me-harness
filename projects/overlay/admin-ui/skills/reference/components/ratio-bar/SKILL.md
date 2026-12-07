@@ -7,8 +7,8 @@ description: {{PROJECT_NAME}}의 비율 막대(src/shared/ui/ratio-bar) 사용 �
 
 ## 대상
 
-- `src/shared/ui/ratio-bar/ratio-bar.tsx`
-- `src/shared/ui/ratio-bar/ratio-bar.css`
+- `{{PATH:admin-ui:shared.ui.ratio-bar.ratio-bar}}`
+- `{{PATH:admin-ui:shared.ui.ratio-bar.ratio-bar-css}}`
 
 ## 계약
 

@@ -9,9 +9,9 @@ description: {{PROJECT_NAME}}의 useListSelection 훅(src/shared/lib/hooks/use-l
 
 ## 대상
 
-- `src/shared/lib/hooks/use-list-selection.ts`
-- `src/shared/ui/table/utils/toTableSelection.ts` (공용 Table 어댑터, `table` 스킬 참고)
-- `tests/use-list-selection.test.mjs`
+- `{{PATH:admin-ui:shared.lib.hooks.use-list-selection}}`
+- `{{PATH:admin-ui:shared.ui.table.utils.toTableSelection}}` (공용 Table 어댑터, `table` 스킬 참고)
+- `{{PATH:admin-ui:tests.use-list-selection-test}}`
 
 **명명 내보내기다.** `~/shared/lib/hooks/use-list-selection`에서 직접 import한다.
 
@@ -44,15 +44,15 @@ const selection = useListSelection<TItem, TId extends string | number>({ items, 
 
 | 화면 | 위치 | 사용 방식 |
 | --- | --- | --- |
-| EC 상품 목록 | `src/pages/ec-product/hook/use-ec-product-controllers.ts` | 상품 id. 비움: 상태 탭 변경, 검색 제출, 초기화 |
-| EC 주문 목록 | `src/pages/ec-order/hook/use-ec-order-controllers.ts` | 주문 id. 비움: 검색 제출, 초기화 |
-| EC 관리자 문의 목록 | `src/pages/ec-admin-inquiry/hook/use-ec-admin-inquiry-controllers.ts` | `canRequestAnswer` 행만 `items`로 준다. 비움: 검색 제출, 초기화, 답변 요청 성공 |
-| 아이템 목록 일괄 상태 변경 | `src/pages/item/hook/use-item-list-batch-status.tsx` | placeholder 동안 `items`를 비워 토글을 막고 선택 수는 유지한다. 요청 `itemIds`는 복사 후 id 오름차순. 비움: 검색 제출, 초기화, 변경 성공 |
-| 이벤트 아이템 검색 팝업 | `src/widgets/event-admin/hook/use-event-item-search.ts` | `{ id, name }` 항목과 `canSelect`로 상한을 둔다. 비움: 열기, 확인, 닫기 |
+| EC 상품 목록 | `{{PATH:admin-ui:pages.ec-product.hook.use-ec-product-controllers}}` | 상품 id. 비움: 상태 탭 변경, 검색 제출, 초기화 |
+| EC 주문 목록 | `{{PATH:admin-ui:pages.ec-order.hook.use-ec-order-controllers}}` | 주문 id. 비움: 검색 제출, 초기화 |
+| EC 관리자 문의 목록 | `{{PATH:admin-ui:pages.ec-admin-inquiry.hook.use-ec-admin-inquiry-controllers}}` | `canRequestAnswer` 행만 `items`로 준다. 비움: 검색 제출, 초기화, 답변 요청 성공 |
+| 아이템 목록 일괄 상태 변경 | `{{PATH:admin-ui:pages.item.hook.use-item-list-batch-status}}` | placeholder 동안 `items`를 비워 토글을 막고 선택 수는 유지한다. 요청 `itemIds`는 복사 후 id 오름차순. 비움: 검색 제출, 초기화, 변경 성공 |
+| 이벤트 아이템 검색 팝업 | `{{PATH:admin-ui:widgets.event-admin.hook.use-event-item-search}}` | `{ id, name }` 항목과 `canSelect`로 상한을 둔다. 비움: 열기, 확인, 닫기 |
 
-EC 화면은 `src/widgets/ec/model/ec-common.types.ts`의 `EcRowSelection`(`selectedIds`, `isSelected`, `onToggle`, `onToggleAll`)으로 View에 넘긴다.
+EC 화면은 `{{PATH:admin-ui:widgets.ec.model.ec-common-types}}`의 `EcRowSelection`(`selectedIds`, `isSelected`, `onToggle`, `onToggleAll`)으로 View에 넘긴다.
 
-이전 EC 전용 훅 `useEcSelection`(use-ec-selection.ts)과 `widgets/ec`의 `toTableSelection`(ec-table-selection.ts)은 삭제됐다. 사용하거나 복원하지 않는다. EC 판매자 입점 검수 목록은 `6feb91c`에서 일괄 처리가 제거되어 이 훅을 쓰지 않는다.
+이전 EC 전용 훅 `useEcSelection`(use-ec-selection.ts)과 `{{PATH:admin-ui:widgets.ec.dir}}`의 `toTableSelection`(ec-table-selection.ts)은 삭제됐다. 사용하거나 복원하지 않는다. EC 판매자 입점 검수 목록은 `6feb91c`에서 일괄 처리가 제거되어 이 훅을 쓰지 않는다.
 
 ## 사용 기준
 
@@ -69,4 +69,4 @@ EC 화면은 `src/widgets/ec/model/ec-common.types.ts`의 `EcRowSelection`(`sele
 - 차단 조건이나 자동 비움을 hook 안에 추가하지 않는다. 화면별 비우는 시점이 다르다.
 - `canSelect`가 해제를 막지 않는 규칙을 유지한다. 상한에 걸린 선택을 풀 수 없게 된다.
 - 반환 키 이름은 `EcRowSelection`과 `toTableSelection`의 입력 계약과 짝이다. 이름을 바꾸면 함께 고친다.
-- 동작을 바꾸면 `tests/use-list-selection.test.mjs`와 사용처 테스트(`tests/item-list-batch-selection.test.mjs`, `tests/ec-admin-controllers.test.mjs`)를 함께 갱신한다.
+- 동작을 바꾸면 `{{PATH:admin-ui:tests.use-list-selection-test}}`와 사용처 테스트(`{{PATH:admin-ui:tests.item-list-batch-selection-test}}`, `{{PATH:admin-ui:tests.ec-admin-controllers-test}}`)를 함께 갱신한다.

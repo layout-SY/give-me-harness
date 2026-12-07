@@ -11,7 +11,7 @@ description: admin-ui·user-ui의 line-icons 어댑터와 user-ui의 남은 직�
 
 ### 목적과 확인 범위
 
-관리자 프로젝트의 기존 SVG 세트에 없는 커머스·지표 아이콘을 기존 의존성으로 제공한다. 2026-11-19 `sy-main` `4ee1c23`의 package.json(`^1.25.0`), package-lock.json·설치본(`1.25.0`), `src/shared/assets/icons/line-icons.ts`(마지막 변경 `f078b9d`, named re-export 45개)를 확인했다. 다른 프로젝트나 버전에는 현재 계약을 재확인한다.
+관리자 프로젝트의 기존 SVG 세트에 없는 커머스·지표 아이콘을 기존 의존성으로 제공한다. 2026-11-19 `sy-main` `4ee1c23`의 package.json(`^1.25.0`), package-lock.json·설치본(`1.25.0`), `{{PATH:common:shared.assets.icons.line-icons}}`(마지막 변경 `f078b9d`, named re-export 45개)를 확인했다. 다른 프로젝트나 버전에는 현재 계약을 재확인한다.
 
 어댑터는 `b6fc92d`(2026-09-30)로 추가되어 `sy-main`에 있다. 신규 설치가 필요한 프로젝트에는 기존 의존성이라는 설명을 적용하지 않는다.
 
@@ -29,7 +29,7 @@ import { PackageLineIcon } from "~/shared/assets/icons/line-icons";
 <span className="nav-link__icon"><PackageLineIcon aria-hidden="true" /></span>
 ```
 
-ReactNode를 받는 `.ts` 모델에 넣어야 하면 `createElement(PackageLineIcon)`을 사용한다. 2026-11-19 현재 이 방식의 사용처는 없다. 사이드바 `src/widgets/side-navigation/model/_navigation8.ts`는 `ec75775`부터 `*.icon.tsx` 세트를 쓴다. 어댑터 사용처는 39개 파일이다: `pages/ec-*` 28개, `pages/hackathon-*` 5개, `widgets/ec/ui` 2개, `widgets/ec-seller/ui` 2개, 공용 `shared/ui`의 `TrendBadge`·`Thumbnail` 2개(`Thumbnail`의 `fallback="icon"`이 `ImagePlusLineIcon`을 쓴다). 어댑터 수정 후 타입 검사·lint·build에서 export와 사용처를 확인한다.
+ReactNode를 받는 `.ts` 모델에 넣어야 하면 `createElement(PackageLineIcon)`을 사용한다. 2026-11-19 현재 이 방식의 사용처는 없다. 사이드바 `{{PATH:admin-ui:widgets.side-navigation.model._navigation8}}`는 `ec75775`부터 `*.icon.tsx` 세트를 쓴다. 어댑터 사용처는 39개 파일이다: `{{PATH:admin-ui:pages.ec-all-glob}}` 28개, `{{PATH:admin-ui:pages.hackathon-all-glob}}` 5개, `{{PATH:admin-ui:widgets.ec.ui.dir}}` 2개, `{{PATH:admin-ui:widgets.ec-seller.ui.dir}}` 2개, 공용 `{{PATH:common:shared.ui.dir}}`의 `TrendBadge`·`Thumbnail` 2개(`Thumbnail`의 `fallback="icon"`이 `ImagePlusLineIcon`을 쓴다). 어댑터 수정 후 타입 검사·lint·build에서 export와 사용처를 확인한다.
 
 ## user-ui
 
@@ -37,14 +37,14 @@ ReactNode를 받는 `.ts` 모델에 넣어야 하면 `createElement(PackageLineI
 
 2026-11-19 사용자 프로젝트 `sy-main` `44531e1`을 확인했다. 선언은 `^1.25.0`, package-lock.json과 설치본은 **1.28.0**이다.
 
-- 공용 아이콘 어댑터 `src/shared/assets/icons/line-icons.ts`가 있다(`04de5aa`에서 추가, `8b760c0`·`f5fb627`·`464bf3b`에서 확장). admin-ui와 같은 위치·이름 규칙이며 named re-export만 한다. `size`, `strokeWidth`, `className`, SVG 접근성 속성 등 원래 props를 유지하고 색은 `currentColor`다.
+- 공용 아이콘 어댑터 `{{PATH:common:shared.assets.icons.line-icons}}`가 있다(`04de5aa`에서 추가, `8b760c0`·`f5fb627`·`464bf3b`에서 확장). admin-ui와 같은 위치·이름 규칙이며 named re-export만 한다. `size`, `strokeWidth`, `className`, SVG 접근성 속성 등 원래 props를 유지하고 색은 `currentColor`다.
 - export는 13종이다: `ArrowUpRightLineIcon`, `CheckLineIcon`, `ChevronLeftLineIcon`, `ChevronRightLineIcon`, `CircleLineIcon`, `CircleDotLineIcon`, `InfoLineIcon`, `LockLineIcon`, `MenuLineIcon`, `PencilLineIcon`, `ShieldCheckLineIcon`, `StarLineIcon`, `Trash2LineIcon`. 각각 lucide 1.28.0의 같은 이름 export를 감싼다.
-- 어댑터 사용처는 11개 파일이다. `src/shared/ui/screen/screen-header.tsx`(`onBack`의 뒤로 버튼), `src/features/hackathon/ui/**` 7개, `src/features/citizen-participation/ui/**` 3개(공지 목록, 댓글 목록, 제안 상세) 파일이다.
-- 어댑터 밖에서 27개 파일이 `lucide-react`를 직접 import한다. 내역은 `src/shared/ui` 10개(`accordion`, `chip-group`, `choice-card-group`, `image-carousel/image-frame`, `image-gallery-modal`, `load-error`, `progress-steps`, `quantity-stepper`, `screen/top-app-bar`, `thumbnail`), `src/features/ec` 12개, `src/features/meeting` 4개, `src/app/layout/UserAppShellView.tsx` 1개다. 예: `src/features/ec/ui/parts/ProductCard.tsx`의 `ShoppingCart`. 직접 import는 [UI 자산 선정과 라이브러리 정책](../../../policy/ui-library/SKILL.md)의 공용 어댑터 규칙과 맞지 않는 현재 상태다. 기존 사용처의 정리는 별도 작업이다.
+- 어댑터 사용처는 11개 파일이다. `{{PATH:user-ui:shared.ui.screen.screen-header}}`(`onBack`의 뒤로 버튼), `{{PATH:user-ui:features.hackathon.ui.dir}}` 7개, `{{PATH:user-ui:features.citizen-participation.ui.dir}}` 3개(공지 목록, 댓글 목록, 제안 상세) 파일이다.
+- 어댑터 밖에서 27개 파일이 `lucide-react`를 직접 import한다. 내역은 `{{PATH:common:shared.ui.dir}}` 10개(`accordion`, `chip-group`, `choice-card-group`, `image-carousel/image-frame`, `image-gallery-modal`, `load-error`, `progress-steps`, `quantity-stepper`, `screen/top-app-bar`, `thumbnail`), `{{PATH:common:features.ec.dir}}` 12개, `{{PATH:user-ui:features.meeting.dir}}` 4개, `{{PATH:user-ui:app.layout.UserAppShellView}}` 1개다. 예: `{{PATH:user-ui:features.ec.ui.parts.ProductCard}}`의 `ShoppingCart`. 직접 import는 [UI 자산 선정과 라이브러리 정책](../../../policy/ui-library/SKILL.md)의 공용 어댑터 규칙과 맞지 않는 현재 상태다. 기존 사용처의 정리는 별도 작업이다.
 - `UserAppShellView.tsx`의 `LogOut`·`Menu`는 어댑터가 없던 시점에 그 소비처 한정으로 직접 import를 택했다. 지금은 같은 아이콘을 감싼 `MenuLineIcon`이 있다. 이 파일은 새 소비처의 기준이 아니며 정리 대상이다.
-- 같은 프로젝트에 자체 SVG 세트 `src/shared/assets/icons/*.icon.tsx`가 있으며 20개 파일이 사용한다(테스트 제외). `siren.icon.tsx`는 lucide `siren`의 path를 옮긴 자체 SVG이며 ISC 고지를 주석에 둔다. 이 파일은 `lucide-react`를 import하지 않으므로 직접 import 파일 수는 문자열 검색이 아니라 `from "lucide-react"`로 센다.
+- 같은 프로젝트에 자체 SVG 세트 `{{PATH:common:shared.assets.icons.icon-files-glob}}`가 있으며 20개 파일이 사용한다(테스트 제외). `siren.icon.tsx`는 lucide `siren`의 path를 옮긴 자체 SVG이며 ISC 고지를 주석에 둔다. 이 파일은 `lucide-react`를 import하지 않으므로 직접 import 파일 수는 문자열 검색이 아니라 `from "lucide-react"`로 센다.
 - 새 소비처는 패키지를 직접 import하지 않고 `~/shared/assets/icons/line-icons`의 `<Name>LineIcon`을 쓴다. 필요한 아이콘은 설치본의 export 이름을 확인한 뒤 named re-export로 한 줄씩 추가한다. 전체 namespace import나 동적 registry는 만들지 않는다. 기존 직접 import를 새 소비처의 기준으로 삼지 않는다.
-- 어댑터 추가는 공용 경로(`src/shared/assets`) 변경이므로 작업 범위에 포함됐는지 먼저 확인한다.
+- 어댑터 추가는 공용 경로(`{{PATH:common:shared.assets.dir}}`) 변경이므로 작업 범위에 포함됐는지 먼저 확인한다.
 
 ```tsx
 import { ChevronRightLineIcon } from "~/shared/assets/icons/line-icons";

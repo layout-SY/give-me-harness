@@ -8,11 +8,11 @@ description: {{PROJECT_NAME}}의 이미지 업로드·정렬 관리자(src/featu
 
 ## 확인 기준
 
-2026-11-26 `sy-main` `a59e70a`(아이템 폼 정리 `f6c5d1a` 병합 뒤)에서 확인했다. 위치는 `src/shared/ui`가 아니라 기능 슬라이스 `src/features/image-manager`이며, 세 화면이 함께 쓰는 재사용 UI라 이 카탈로그에 둔다. 사용 전 현재 worktree의 파일·계약을 다시 확인한다.
+2026-11-26 `sy-main` `a59e70a`(아이템 폼 정리 `f6c5d1a` 병합 뒤)에서 확인했다. 위치는 `{{PATH:common:shared.ui.dir}}`가 아니라 기능 슬라이스 `{{PATH:admin-ui:features.image-manager.dir}}`이며, 세 화면이 함께 쓰는 재사용 UI라 이 카탈로그에 둔다. 사용 전 현재 worktree의 파일·계약을 다시 확인한다.
 
 ## 대상
 
-- 공개 import: `~/features/image-manager/ui`(`src/features/image-manager/ui/index.ts`)
+- 공개 import: `~/features/image-manager/ui`(`{{PATH:admin-ui:features.image-manager.ui.index}}`)
   - `ImageManager`(named export)
   - 타입 `ImageManagerProps`, `UploadApiFunction`
   - `ImageManagerTileProps`·`ImageManagerListProps`는 `types.ts`에만 있고 `index.ts`에서 내보내지 않는다.
@@ -85,7 +85,7 @@ description: {{PROJECT_NAME}}의 이미지 업로드·정렬 관리자(src/featu
 ### 칸 크기
 
 - 공용 기본: tile 칸·추가 칸 `4.5rem × 4.5rem`(`ImageSlotItem.css`·`ImageSlotAdd.css`), 추가 아이콘 `1.25rem`, 삭제 버튼 `1rem`(위·오른쪽 `0.25rem`), 삭제 아이콘 `0.75rem`. list 미리보기 틀 `8rem`·16:9, 빈 칸 최소 높이 `4.5rem`.
-- 화면마다 크기를 바꿀 때는 공용 CSS를 고치지 않고 화면 CSS에서 범위 선택자로 덮어쓴다. 선례는 아이템 폼(`src/pages/item/ui/item.css`)이다.
+- 화면마다 크기를 바꿀 때는 공용 CSS를 고치지 않고 화면 CSS에서 범위 선택자로 덮어쓴다. 선례는 아이템 폼(`{{PATH:admin-ui:pages.item.ui.item-css}}`)이다.
 
 ```css
 /* 아이템 폼만 공용 칸(4.5rem)을 3배로, 칸 안 버튼·아이콘·문구는 2배로 덮어쓴다. */
@@ -104,15 +104,15 @@ description: {{PROJECT_NAME}}의 이미지 업로드·정렬 관리자(src/featu
 
 ## 사용처(확인 시점)
 
-`git grep -n "features/image-manager" -- src tests`로 다시 확인한다.
+`git grep -n "{{PATH:admin-ui:features.image-manager.dir}}" -- src tests`로 다시 확인한다.
 
 | 화면 | layout | 주요 props | 안내 위치 |
 | --- | --- | --- | --- |
-| 아이템 폼(`src/pages/item/ui/item-form-sections.tsx`) | tile | `maxImages={1}`, `isEditing={!isDisabled}`, `disabled={!image.canUpload \|\| image.isBusy}`, accept·scope·className 생략 | `ImageManager` 아래 `p.cp-caption.item-form__image-caption`("JPG·PNG 1장" 또는 서브 카테고리 선택 안내). 위에 이름표 `span.cp-field-label` "이미지". 칸 크기는 `item.css`에서 덮어쓴다 |
-| NPC 편집(`src/pages/npc/ui/npc-editor-view.tsx`) | list | `canAddSlot`, `emptySlotLabel`, `addSlotLabel="이미지 추가"`, `addSlotCaption`(빈 칸이 있을 때), `removeConfirm` | `SectionCard` `description`, `addSlotCaption`, 목록 아래 빈 목록·오류 `cp-caption` |
-| 튜토리얼 편집(`src/pages/tutorial/ui/tutorial-editor-view.tsx`) | list | `maxImages`, `canAddSlot`, `slotGuide={TUTORIAL_IMAGE_GUIDE}`, `emptySlotLabel`, `addSlotLabel="페이지 추가"`, `addSlotCaption`, `removeConfirm` | `SectionCard` `description`, `slotGuide`, `addSlotCaption` |
+| 아이템 폼(`{{PATH:admin-ui:pages.item.ui.item-form-sections}}`) | tile | `maxImages={1}`, `isEditing={!isDisabled}`, `disabled={!image.canUpload \|\| image.isBusy}`, accept·scope·className 생략 | `ImageManager` 아래 `p.cp-caption.item-form__image-caption`("JPG·PNG 1장" 또는 서브 카테고리 선택 안내). 위에 이름표 `span.cp-field-label` "이미지". 칸 크기는 `item.css`에서 덮어쓴다 |
+| NPC 편집(`{{PATH:admin-ui:pages.npc.ui.npc-editor-view}}`) | list | `canAddSlot`, `emptySlotLabel`, `addSlotLabel="이미지 추가"`, `addSlotCaption`(빈 칸이 있을 때), `removeConfirm` | `SectionCard` `description`, `addSlotCaption`, 목록 아래 빈 목록·오류 `cp-caption` |
+| 튜토리얼 편집(`{{PATH:admin-ui:pages.tutorial.ui.tutorial-editor-view}}`) | list | `maxImages`, `canAddSlot`, `slotGuide={TUTORIAL_IMAGE_GUIDE}`, `emptySlotLabel`, `addSlotLabel="페이지 추가"`, `addSlotCaption`, `removeConfirm` | `SectionCard` `description`, `slotGuide`, `addSlotCaption` |
 
-- 아이템 폼 타입 `src/pages/item/model/item-form.types.ts`가 `UploadApiFunction`을 가져다 쓴다.
+- 아이템 폼 타입 `{{PATH:admin-ui:pages.item.model.item-form-types}}`가 `UploadApiFunction`을 가져다 쓴다.
 
 ```tsx
 import { ImageManager } from "~/features/image-manager/ui";
@@ -158,7 +158,7 @@ import { ImageManager } from "~/features/image-manager/ui";
 
 - `ImageManagerProps`(tile·list 판별 union)와 `onChange`가 전체 배열을 넘기는 계약을 유지한다.
 - 공용 칸 크기(4.5rem)와 칸 안 요소 크기를 한 화면 때문에 바꾸지 않는다. 바꾸면 세 사용처 모두에 반영된다. 아이템 폼은 덮어쓰기 값을 따로 갖고 있으므로 공용 값을 바꿀 때 `item.css` 덮어쓰기와의 관계를 함께 본다.
-- 공용 CSS의 class 이름(`.image-manager`, `.image-slot-item`, `.image-slot-add`, `.image-slot-item__remove`)을 바꾸면 `src/pages/item/ui/item.css`의 덮어쓰기가 깨진다. 함께 고친다.
+- 공용 CSS의 class 이름(`.image-manager`, `.image-slot-item`, `.image-slot-add`, `.image-slot-item__remove`)을 바꾸면 `{{PATH:admin-ui:pages.item.ui.item-css}}`의 덮어쓰기가 깨진다. 함께 고친다.
 - 파일 선택은 `ImageFileInput`으로 유지한다. `<input type="file">`을 직접 두지 않는다.
 - 배열 조작은 `lib/image-slots.ts`에 두고 원본을 바꾸지 않는 계약을 유지한다.
 - 정렬 관련 변경은 dnd-kit 문서(`reference/libraries/dnd-kit/SKILL.md`)의 `SortableList` 계약을 따른다.
@@ -172,6 +172,6 @@ import { ImageManager } from "~/features/image-manager/ui";
 
 ## 검증
 
-- `tests/image-manager-slots.test.mjs`(4건, `lib/image-slots.ts`의 이동·범위 밖·빈 칸 채우기·삭제)
-- 화면 쪽 `uploadApi` 어댑터: `tests/tutorial-controller.test.mjs`("ImageManager adapter는 file만 전송하고 원래 서버 오류를 reject한다"), `tests/npc-controller.test.mjs`(ImageManager가 덧붙이는 FormData 파트 처리)
+- `{{PATH:admin-ui:tests.image-manager-slots-test}}`(4건, `lib/image-slots.ts`의 이동·범위 밖·빈 칸 채우기·삭제)
+- 화면 쪽 `uploadApi` 어댑터: `{{PATH:admin-ui:tests.tutorial-controller-test}}`("ImageManager adapter는 file만 전송하고 원래 서버 오류를 reject한다"), `{{PATH:admin-ui:tests.npc-controller-test}}`(ImageManager가 덧붙이는 FormData 파트 처리)
 - 렌더 테스트는 없다. 칸 크기·안내 배치는 화면에서 확인한다.

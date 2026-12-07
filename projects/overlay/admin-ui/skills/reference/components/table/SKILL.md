@@ -7,14 +7,14 @@ description: {{PROJECT_NAME}}의 공용 Table(src/shared/ui/table) 사용 및 �
 
 ## 대상
 
-- `src/shared/ui/table/table.tsx`
-- `src/shared/ui/table/table.css`
-- `src/shared/ui/table/index.ts`
-- `src/shared/ui/table/interface/columnDef.ts`
+- `{{PATH:common:shared.ui.table.table}}`
+- `{{PATH:common:shared.ui.table.table-css}}`
+- `{{PATH:common:shared.ui.table.index}}`
+- `{{PATH:common:shared.ui.table.interface.columnDef}}`
 <!-- 비활성 참조: src/shared/ui/table/hooks/useFetchAdapter.ts (사용처 없는 훅으로 제거됨) -->
-- `src/shared/ui/table/utils/commonCell.tsx`
-- `src/shared/ui/table/utils/resolveRowNumber.ts`
-- `src/shared/ui/table/utils/toTableSelection.ts` (id 기준 선택 → `selection` 어댑터)
+- `{{PATH:common:shared.ui.table.utils.commonCell}}`
+- `{{PATH:common:shared.ui.table.utils.resolveRowNumber}}`
+- `{{PATH:admin-ui:shared.ui.table.utils.toTableSelection}}` (id 기준 선택 → `selection` 어댑터)
 
 ## 계약
 
@@ -51,7 +51,7 @@ description: {{PROJECT_NAME}}의 공용 Table(src/shared/ui/table) 사용 및 �
 
 ## 다중 선택 (`selection`)
 
-확인 범위: 2026-11-19 admin-ui `sy-main` `4ee1c23`의 `table.tsx`, `toTableSelection.ts`, `tests/table-selection-adapter.test.mjs`를 읽어 확인했다. 테스트는 실행하지 않았다.
+확인 범위: 2026-11-19 admin-ui `sy-main` `4ee1c23`의 `table.tsx`, `toTableSelection.ts`, `{{PATH:admin-ui:tests.table-selection-adapter-test}}`를 읽어 확인했다. 테스트는 실행하지 않았다.
 
 `TableSelection<TRow>`는 `~/shared/ui/table`에서 type export된다. 선택 상태는 호출부가 소유한다.
 
@@ -83,7 +83,7 @@ toTableSelection({ selection, rows, getRowId, getRowLabel, isRowSelectable, disa
 - `isRowSelectable`은 Table `isSelectable`로, `onToggleAll`·`getRowLabel`·`disabled`는 그대로 넘긴다.
 - `isRowSelectable`을 주면 `selection`의 전체 토글도 같은 행을 대상에서 빼야 한다. `useListSelection`에서는 그 행을 `items`에서 빼거나 `canSelect`로 막는다.
 
-사용처는 EC 상품·주문·관리자 문의 목록 View, 아이템 목록 일괄 상태 변경(`src/pages/item/hook/use-item-list-batch-status.tsx`), 이벤트 아이템 검색 팝업(`src/widgets/event-admin/ui/item-search-popup.tsx`)이다. 이전 `widgets/ec`의 EC 전용 `toTableSelection`은 삭제됐다.
+사용처는 EC 상품·주문·관리자 문의 목록 View, 아이템 목록 일괄 상태 변경(`{{PATH:admin-ui:pages.item.hook.use-item-list-batch-status}}`), 이벤트 아이템 검색 팝업(`{{PATH:admin-ui:widgets.event-admin.ui.item-search-popup}}`)이다. 이전 `{{PATH:admin-ui:widgets.ec.dir}}`의 EC 전용 `toTableSelection`은 삭제됐다.
 
 ## 사용 기준
 
@@ -99,4 +99,4 @@ toTableSelection({ selection, rows, getRowId, getRowLabel, isRowSelectable, disa
 - 행 `key`가 `rowIndex`다. 정렬·필터로 순서가 바뀌는 화면에서 입력 상태를 셀에 보관하지 않는다.
 - `resolveRowNumber`의 인자 조합을 바꾸면 페이지 간 순번이 어긋난다.
 - sticky 보조 클래스 계산 규칙은 CSS와 짝이다. 한쪽만 바꾸지 않는다.
-- `TableSelection` 필드나 `toTableSelection`의 전체 선택 계산을 바꾸면 사용처와 `tests/table-selection-adapter.test.mjs`를 함께 확인한다.
+- `TableSelection` 필드나 `toTableSelection`의 전체 선택 계산을 바꾸면 사용처와 `{{PATH:admin-ui:tests.table-selection-adapter-test}}`를 함께 확인한다.

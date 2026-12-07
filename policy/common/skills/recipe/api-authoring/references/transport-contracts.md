@@ -14,14 +14,14 @@
 
 ## 공통 응답 DTO 재사용
 
-API 연결 시 현재 프로젝트의 `src/shared/api/common/`과 인접 API의 import·사용처를 먼저 확인한다. 서버 응답 계약이 일치하는 공통 DTO·schema가 있으면 반드시 import하여 재사용하고, 동일한 envelope·pagination 타입이나 schema를 도메인마다 복제하지 않는다. 다음 경로는 각 프로젝트에서 확인할 시작점이며 작업 시 실제 export와 계약을 다시 확인한다.
+API 연결 시 현재 프로젝트의 `{{PATH:common:shared.api.common.dir}}`과 인접 API의 import·사용처를 먼저 확인한다. 서버 응답 계약이 일치하는 공통 DTO·schema가 있으면 반드시 import하여 재사용하고, 동일한 envelope·pagination 타입이나 schema를 도메인마다 복제하지 않는다. 다음 경로는 각 프로젝트에서 확인할 시작점이며 작업 시 실제 export와 계약을 다시 확인한다.
 
 | 프로젝트 | 응답 경계 | 기존 자산 |
 | --- | --- | --- |
-| admin-ui | `code`, `message`, `data` envelope | `src/shared/api/common/response.dto.ts`의 `ApiResponseDto<TData>` |
-| admin-ui | `items`, `total`, `page`, `size` 목록 payload | `src/shared/api/common/response.dto.ts`의 `PageResponseDto<TItem>`, `createPageResponseSchema(itemSchema)` |
-| user-ui | 기존 client·mapper의 서버 응답 정규화 | `src/shared/api/common/api-result/types.ts`의 `ServerResponse<TData>`, `ApiResult<TData>` |
-| user-ui·admin-ui | `content`, `count`, `pagination` 테이블 payload | 각 프로젝트의 `src/shared/api/common/dto.ts`에 있는 `TableApiResponseDto<TItem, TKey>`, `TablePagination`, `TableItemCountMap<TKey>` |
+| admin-ui | `code`, `message`, `data` envelope | `{{PATH:admin-ui:shared.api.common.response-dto}}`의 `ApiResponseDto<TData>` |
+| admin-ui | `items`, `total`, `page`, `size` 목록 payload | `{{PATH:admin-ui:shared.api.common.response-dto}}`의 `PageResponseDto<TItem>`, `createPageResponseSchema(itemSchema)` |
+| user-ui | 기존 client·mapper의 서버 응답 정규화 | `{{PATH:common:shared.api.common.api-result.types}}`의 `ServerResponse<TData>`, `ApiResult<TData>` |
+| user-ui·admin-ui | `content`, `count`, `pagination` 테이블 payload | 각 프로젝트의 `{{PATH:common:shared.api.common.dto}}`에 있는 `TableApiResponseDto<TItem, TKey>`, `TablePagination`, `TableItemCountMap<TKey>` |
 
 - admin-ui의 목록 계약이 `items/total/page/size`이면 도메인 항목 DTO·schema를 `PageResponseDto<TItem>`·`createPageResponseSchema(itemSchema)`에 전달한다. `content/count/pagination` 계약은 `TableApiResponseDto`를 사용한다. 필드명이나 nullable 의미가 다른 응답을 공통 타입에 억지로 맞추지 않는다.
 - user-ui는 기존 `ServerResponse<TData>`와 `toServerResponse`·`toApiResult` 정규화 경로를 재사용한다. 정규화 타입의 모든 필드가 원본 응답에 존재한다고 가정하지 않으며, admin-ui의 `response.dto.ts`가 user-ui에도 있다고 가정하거나 복사하지 않는다.

@@ -13,9 +13,9 @@ description: admin-ui의 recharts 3.x 기반 공용 차트 어댑터(src/shared/
 
 대시보드의 통계 그래프를 공용 어댑터로 그린다. 2026-11-10 관리자 프로젝트 `sy-main` `c30f265`을 확인했다. 선언은 `recharts ^3.10.1`, package-lock.json과 설치본은 **3.10.1**이다. 같은 commit(`c301815`)에서 `react-is ^19.3.1`을 명시 설치했다. 다른 major 버전에 그대로 적용하지 않는다.
 
-- 어댑터: `src/shared/ui/chart/{bar-chart,donut-chart}.tsx`·`.css`, 공개 import는 `~/shared/ui/chart`(`index.ts`). `recharts` import는 이 두 파일에만 있다.
-- 사용처: `pages/cp-dashboard`(DonutChart, 참여 현황 4개, `c301815`), `pages/ec-dashboard/ui/ec-dashboard-view.tsx`(BarChart, 매출, `730e20d`). `widgets/ec/ui/ec-chart-placeholder.tsx`를 쓰는 다른 EC 화면은 아직 교체되지 않았다.
-- 의존 방향은 `pages → shared/ui/chart → recharts`다. 어댑터는 숫자·라벨·tone만 받고 DTO 매핑, 기간 전환, 대기·실패 판단은 controller와 View가 맡는다.
+- 어댑터: `{{PATH:admin-ui:shared.ui.chart.bar-chart}}`·`{{PATH:admin-ui:shared.ui.chart.bar-chart-css}}`·`{{PATH:admin-ui:shared.ui.chart.donut-chart}}`·`{{PATH:admin-ui:shared.ui.chart.donut-chart-css}}`, 공개 import는 `~/shared/ui/chart`(`index.ts`). `recharts` import는 이 두 파일에만 있다.
+- 사용처: `{{PATH:admin-ui:pages.cp-dashboard.dir}}`(DonutChart, 참여 현황 4개, `c301815`), `{{PATH:admin-ui:pages.ec-dashboard.ui.ec-dashboard-view}}`(BarChart, 매출, `730e20d`). `{{PATH:admin-ui:widgets.ec.ui.ec-chart-placeholder}}`를 쓰는 다른 EC 화면은 아직 교체되지 않았다.
+- 의존 방향은 `pages → {{PATH:admin-ui:shared.ui.chart.dir}} → recharts`다. 어댑터는 숫자·라벨·tone만 받고 DTO 매핑, 기간 전환, 대기·실패 판단은 controller와 View가 맡는다.
 - `babel-plugin-react-compiler`가 devDependencies에 있지만 `vite.config.ts`의 plugins는 `react()`·`tsconfigPaths()`·`tailwindcss()`뿐이라 React Compiler는 동작하지 않는다. 컴파일러가 메모이제이션을 맡는다고 가정하지 않는다.
 
 ### 어댑터 계약
@@ -49,7 +49,7 @@ import { BarChart, DonutChart } from "~/shared/ui/chart";
 
 ### 변경·검증
 
-- 두 페이지는 `app/router/routes.tsx`에서 정적으로 import된다(lazy 아님). 번들 영향 측정값은 없다.
+- 두 페이지는 `{{PATH:admin-ui:app.router.routes}}`에서 정적으로 import된다(lazy 아님). 번들 영향 측정값은 없다.
 - admin-ui에는 DOM 테스트 도구가 없다. 어댑터 변경 후 lint·build를 실행하고 화면에서 폭 추적·툴팁·빈 링·범례를 확인한다. 빌드 통과만으로 화면 검증을 완료 처리하지 않는다.
 - major 갱신이나 `Cell` 제거 때 `shape` 방식, `rootTabIndex`·`accessibilityLayer` 기본값과 공급자 class 의존을 다시 확인한다.
 

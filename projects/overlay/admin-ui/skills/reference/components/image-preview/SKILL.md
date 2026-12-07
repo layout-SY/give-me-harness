@@ -9,10 +9,10 @@ description: {{PROJECT_NAME}}의 공용 이미지 미리보기 대화상자(src/
 
 ## 대상
 
-- `src/shared/ui/image-preview/image-preview-modal.tsx`(default export `ImagePreviewModal`, 타입 `ImagePreviewModalProps`)
-- `src/shared/ui/image-preview/image-preview-modal.css`
-- 크기 토큰: `src/shared/assets/css/_cp-admin.css`의 `--cp-preview-modal-w`·`--cp-preview-modal-h`·`--cp-card-pad`
-- 딤 offset 변수: `--cp-shell-nav-offset`(`src/app/router/cp-admin-shell.css`)
+- `{{PATH:admin-ui:shared.ui.image-preview.image-preview-modal}}`(default export `ImagePreviewModal`, 타입 `ImagePreviewModalProps`)
+- `{{PATH:admin-ui:shared.ui.image-preview.image-preview-modal-css}}`
+- 크기 토큰: `{{PATH:admin-ui:shared.assets.css._cp-admin-css}}`의 `--cp-preview-modal-w`·`--cp-preview-modal-h`·`--cp-card-pad`
+- 딤 offset 변수: `--cp-shell-nav-offset`(`{{PATH:admin-ui:app.router.cp-admin-shell-css}}`)
 
 ## 계약
 
@@ -51,9 +51,9 @@ import ImagePreviewModal from "~/shared/ui/image-preview/image-preview-modal";
 
 | 소비처 | 여는 방식 | alt |
 | --- | --- | --- |
-| `src/shared/ui/image-modal/image-modal.tsx`(`ImageModal`) | `open-image` 구독 state. `url={imageUrl \|\| null}`로 빈 문자열은 열지 않는다 | "이미지 미리보기" |
-| `src/pages/npc/ui/npc-editor-view.tsx` | 화면 controller `preview` state | "NPC 이미지 미리보기" |
-| `src/pages/tutorial/ui/tutorial-editor-view.tsx` | 화면 controller `preview` state | "튜토리얼 페이지 미리보기" |
+| `{{PATH:common:shared.ui.image-modal.image-modal}}`(`ImageModal`) | `open-image` 구독 state. `url={imageUrl \|\| null}`로 빈 문자열은 열지 않는다 | "이미지 미리보기" |
+| `{{PATH:admin-ui:pages.npc.ui.npc-editor-view}}` | 화면 controller `preview` state | "NPC 이미지 미리보기" |
+| `{{PATH:admin-ui:pages.tutorial.ui.tutorial-editor-view}}` | 화면 controller `preview` state | "튜토리얼 페이지 미리보기" |
 
 `open-image` 발행처와 셸 마운트는 `image-modal` reference에 있다.
 
@@ -80,4 +80,4 @@ import ImagePreviewModal from "~/shared/ui/image-preview/image-preview-modal";
 - 크기 값은 토큰(`--cp-preview-modal-w`·`-h`·`--cp-card-pad`)으로 바꾼다. 화면별로 덮지 않는다.
 - ESC·딤 닫힘을 자체 리스너로 다시 구현하지 않는다(`modal` reference와 같다).
 - 공용 `Modal`의 구조(`Modal.Root > Backdrop > Container > Dialog`)를 바꾸면 딤·최소 폭 규칙이 함께 깨진다.
-- 검증: `tests/image-preview-modal-view.test.mjs`(4건, `executeTsx` mock 방식)를 함께 고친다. 크기 규칙·딤 정렬·사이드바 접기 상태는 브라우저에서 수동으로 본다.
+- 검증: `{{PATH:admin-ui:tests.image-preview-modal-view-test}}`(4건, `executeTsx` mock 방식)를 함께 고친다. 크기 규칙·딤 정렬·사이드바 접기 상태는 브라우저에서 수동으로 본다.

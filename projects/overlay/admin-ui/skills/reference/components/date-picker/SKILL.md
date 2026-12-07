@@ -7,22 +7,22 @@ description: {{PROJECT_NAME}}의 공용 단일 날짜 DatePicker, 날짜+시각 
 
 ## 확인 범위
 
-2026-11-19 관리자 프로젝트 `sy-main` `4ee1c23`의 `src/shared/ui/date-picker/`, `src/shared/ui/date-range-picker/`, `tests/date-picker-value.test.mjs`를 읽어 확인했다. 설치본은 `@heroui/react`·`@heroui/styles` 3.2.4, `react-aria-components` 1.21.0이다. 팝오버를 연 뒤의 동작(시각 칸 반영, 바깥 클릭·Esc 뒤 값, Tab 순서, 포커스 링)은 브라우저에서 확인하지 않았다.
+2026-11-19 관리자 프로젝트 `sy-main` `4ee1c23`의 `{{PATH:common:shared.ui.date-picker.dir}}`, `{{PATH:common:shared.ui.date-range-picker.dir}}`, `{{PATH:admin-ui:tests.date-picker-value-test}}`를 읽어 확인했다. 설치본은 `@heroui/react`·`@heroui/styles` 3.2.4, `react-aria-components` 1.21.0이다. 팝오버를 연 뒤의 동작(시각 칸 반영, 바깥 클릭·Esc 뒤 값, Tab 순서, 포커스 링)은 브라우저에서 확인하지 않았다.
 
 ## 대상
 
-- `src/shared/ui/date-picker/date-picker.tsx`: 단일 날짜 공개 컴포넌트
-- `src/shared/ui/date-picker/date-time-picker.tsx`: 단일 일시 공개 컴포넌트
-- `src/shared/ui/date-picker/date-time-range-picker.tsx`: 기간 일시 공개 컴포넌트와 `DateTimeRangeValue` 타입
-- `src/shared/ui/date-picker/date-picker-field.tsx`: `DatePicker`·`DateTimePicker`의 내부 공통 구현
-- `src/shared/ui/date-picker/date-time-range-field.tsx`: `DateTimeRangePicker`의 내부 구현
-- `src/shared/ui/date-picker/date-picker.value.ts`: 값 판정·정규화 순수 함수와 기본 시각 상수
-- `src/shared/ui/date-picker/date-time-range.value.ts`: 기간 일시 판정 순수 함수
-- `src/shared/ui/date-picker/date-field-parts.tsx`: 로케일, 날짜 칸, 안내, 지우기 버튼, 기간 달력 첫 날짜 감지
-- `src/shared/ui/date-picker/date-field-time.tsx`: 팝오버 달력 아래 시각 칸
-- `src/shared/ui/date-picker/date-field-portal.ts`: dialog 안 달력 portal 대상
-- `src/shared/ui/date-picker/date-field-escape-guard.ts`: dialog 안 달력의 Esc keyup 차단
-- `src/shared/ui/date-picker/date-picker.css`, `date-field-box.css`, `date-field-time.css`, `date-time-range-field.css`
+- `{{PATH:common:shared.ui.date-picker.date-picker}}`: 단일 날짜 공개 컴포넌트
+- `{{PATH:admin-ui:shared.ui.date-picker.date-time-picker}}`: 단일 일시 공개 컴포넌트
+- `{{PATH:admin-ui:shared.ui.date-picker.date-time-range-picker}}`: 기간 일시 공개 컴포넌트와 `DateTimeRangeValue` 타입
+- `{{PATH:admin-ui:shared.ui.date-picker.date-picker-field}}`: `DatePicker`·`DateTimePicker`의 내부 공통 구현
+- `{{PATH:admin-ui:shared.ui.date-picker.date-time-range-field}}`: `DateTimeRangePicker`의 내부 구현
+- `{{PATH:admin-ui:shared.ui.date-picker.date-picker-value}}`: 값 판정·정규화 순수 함수와 기본 시각 상수
+- `{{PATH:admin-ui:shared.ui.date-picker.date-time-range-value}}`: 기간 일시 판정 순수 함수
+- `{{PATH:admin-ui:shared.ui.date-picker.date-field-parts}}`: 로케일, 날짜 칸, 안내, 지우기 버튼, 기간 달력 첫 날짜 감지
+- `{{PATH:admin-ui:shared.ui.date-picker.date-field-time}}`: 팝오버 달력 아래 시각 칸
+- `{{PATH:admin-ui:shared.ui.date-picker.date-field-portal}}`: dialog 안 달력 portal 대상
+- `{{PATH:admin-ui:shared.ui.date-picker.date-field-escape-guard}}`: dialog 안 달력의 Esc keyup 차단
+- `{{PATH:common:shared.ui.date-picker.date-picker-css}}`, `date-field-box.css`, `date-field-time.css`, `date-time-range-field.css`
 
 `date-field-*`와 `date-picker.value.ts`는 `DateRangePicker`(`component-date-range-picker`)도 함께 쓰는 어댑터 내부 부품이다. 화면은 공개 컴포넌트 세 개만 import한다.
 
@@ -40,7 +40,7 @@ import DateTimeRangePicker, { type DateTimeRangeValue } from "~/shared/ui/date-p
 | `DateTimePicker` | `"YYYY-MM-DDTHH:mm"`(24시간, 분 단위) 또는 `""` |
 | `DateTimeRangePicker` | `{ startsAt, endsAt }`. 각각 `"YYYY-MM-DDTHH:mm"` 또는 `""` |
 
-일시는 시간대를 해석하지 않는다. 벽시계 값 그대로이고, KST·브라우저 시간대 변환은 controller가 한다. KST 일시를 서버 UTC ISO로 바꾸는 예는 `src/pages/hackathon-event/lib/hackathon-event-form.model.ts`의 `toUtcIsoFromKstDateTime` 호출이다. 서버 값을 화면에 표시하는 형식은 `util-date-format` 스킬을 따른다.
+일시는 시간대를 해석하지 않는다. 벽시계 값 그대로이고, KST·브라우저 시간대 변환은 controller가 한다. KST 일시를 서버 UTC ISO로 바꾸는 예는 `{{PATH:admin-ui:pages.hackathon-event.lib.hackathon-event-form-model}}`의 `toUtcIsoFromKstDateTime` 호출이다. 서버 값을 화면에 표시하는 형식은 `util-date-format` 스킬을 따른다.
 
 | prop | 기본값 | 설명 |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ import DateTimeRangePicker, { type DateTimeRangeValue } from "~/shared/ui/date-p
 />
 ```
 
-사용 예: `src/pages/hackathon-event/ui/hackathon-event-editor-view.tsx`(행사 운영 7개 기간, 보이는 행 이름을 `label`로 넘긴다). 이 화면 테스트는 `tests/hackathon-event-editor-view.test.mjs`다.
+사용 예: `{{PATH:admin-ui:pages.hackathon-event.ui.hackathon-event-editor-view}}`(행사 운영 7개 기간, 보이는 행 이름을 `label`로 넘긴다). 이 화면 테스트는 `{{PATH:admin-ui:tests.hackathon-event-editor-view-test}}`다.
 
 ## 사용 기준
 
@@ -118,7 +118,7 @@ import DateTimeRangePicker, { type DateTimeRangeValue } from "~/shared/ui/date-p
 ## 수정 규칙
 
 - **`@heroui/react`, `react-aria-components`, `@internationalized/date` import는 날짜 어댑터 폴더(`date-picker`, `date-range-picker`) 안에만 둔다.**
-- `date-picker.value.ts`, `date-time-range.value.ts`, `date-field-portal.ts`, `date-field-escape-guard.ts`의 판정 함수는 공급자 import가 없는 순수 함수로 유지한다. 바꾸면 `tests/date-picker-value.test.mjs`를 함께 고친다.
+- `date-picker.value.ts`, `date-time-range.value.ts`, `date-field-portal.ts`, `date-field-escape-guard.ts`의 판정 함수는 공급자 import가 없는 순수 함수로 유지한다. 바꾸면 `{{PATH:admin-ui:tests.date-picker-value-test}}`를 함께 고친다.
 - import 방향은 `date-range-picker → date-picker` 한 방향이다. `date-time-range-*`는 `date-range-picker` 폴더와 그 CSS를 import하지 않는다.
 - 기본 시각은 `date-picker.value.ts`의 `DATE_TIME_DEFAULT_TIME`(`"00:00"`)과 `DATE_TIME_RANGE_DEFAULT_TIME`(시작 `"00:00"`·종료 `"23:59"`)에 둔다. `minDate`·`maxDate` 경계의 00:00·23:59는 의미가 달라 이 상수를 쓰지 않는다.
 - 라이브러리 값은 `isDatePickerValue`가 참일 때만 만든다(`parseDate`, `parseDateTime`은 잘못된 값에서 예외를 던진다). 그 밖에는 빈 표시(`null`)로 둔다. 기간 일시는 `getCompleteDateTimeRange`가 null이 아닐 때만 만든다.

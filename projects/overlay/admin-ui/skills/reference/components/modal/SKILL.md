@@ -7,8 +7,8 @@ description: {{PROJECT_NAME}}의 공용 Modal(src/shared/ui/modal) 사용 및 �
 
 ## 대상
 
-- `src/shared/ui/modal/modal.tsx`
-- `src/shared/ui/modal/index.ts`
+- `{{PATH:admin-ui:shared.ui.modal.modal}}`
+- `{{PATH:admin-ui:shared.ui.modal.index}}`
 
 ## 계약
 

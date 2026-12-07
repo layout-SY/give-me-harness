@@ -7,10 +7,10 @@ description: {{PROJECT_NAME}}의 공용 Loading 인디케이터(src/shared/ui/lo
 
 ## 대상
 
-- `src/shared/ui/loading/loading.tsx`
-- `src/shared/ui/loading/loading.css`
-- `src/shared/ui/loading/loading.custom.css`
-- `src/shared/ui/loading/index.ts`
+- `{{PATH:common:shared.ui.loading.loading}}`
+- `{{PATH:common:shared.ui.loading.loading-css}}`
+- `{{PATH:common:shared.ui.loading.loading-custom-css}}`
+- `{{PATH:common:shared.ui.loading.index}}`
 
 ## 계약
 

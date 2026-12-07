@@ -7,12 +7,12 @@ description: {{PROJECT_NAME}}의 전역 Dialog와 useDialog 훅(src/shared/ui/di
 
 ## 대상
 
-- `src/shared/ui/dialog/index.ts`
-- `src/shared/ui/dialog/hook.ts`
-- `src/shared/ui/dialog/dialog.tsx`
-- `src/shared/ui/dialog/dialog.store.ts`
-- `src/shared/ui/dialog/dialog.css`
-- `src/shared/ui/dialog/dialog.custom.css`
+- `{{PATH:common:shared.ui.dialog.index}}`
+- `{{PATH:common:shared.ui.dialog.hook}}`
+- `{{PATH:common:shared.ui.dialog.dialog}}`
+- `{{PATH:common:shared.ui.dialog.dialog-store}}`
+- `{{PATH:common:shared.ui.dialog.dialog-css}}`
+- `{{PATH:common:shared.ui.dialog.dialog-custom-css}}`
 
 배럴 `~/shared/ui/dialog`에서 `useDialog`와 `Dialog`를 명명 내보내기로 가져온다.
 

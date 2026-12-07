@@ -9,7 +9,7 @@ description: {{PROJECT_NAME}}의 ACP 웹뷰(스마트폴·이노베이션) 경�
 
 ## 경로와 공개 import
 
-- 파일: `src/shared/config/acpRoutes.ts`
+- 파일: `{{PATH:user-ui:shared.config.acpRoutes}}`
 - import: `import { acpRoutes } from "~/shared/config/acpRoutes";`
 
 ## 계약
@@ -23,21 +23,21 @@ export const acpRoutes = {
 
 - 값은 문자열 리터럴 타입이다(`as const`). 경로 파라미터·쿼리·생성 함수는 없다.
 - 두 경로는 메타버스 앱이 주소로 직접 연다. 테스트용 전체 메뉴("ACP 웹뷰" 그룹) 외에는 앱 안 메뉴·링크 진입점이 없다.
-- 형태는 같은 폴더의 `src/shared/config/policyRoutes.ts`(파라미터 없는 객체 상수) 관행을 따른다.
+- 형태는 같은 폴더의 `{{PATH:user-ui:shared.config.policyRoutes}}`(파라미터 없는 객체 상수) 관행을 따른다.
 
 ## 등록 위치와 동작
 
-- `src/app/routing.ts`에서 `AuthRouteBoundary`의 `children`에 공통 셸(`UserAppShell`, 첫 자식) 뒤 형제로 등록한다.
+- `{{PATH:user-ui:app.routing}}`에서 `AuthRouteBoundary`의 `children`에 공통 셸(`UserAppShell`, 첫 자식) 뒤 형제로 등록한다.
   - 인증 경계 안: 조회 API(`GET /acp/smart-pole`, `GET /acp/innovation`)에 Bearer 토큰이 필요하다. 미로그인·토큰 오류는 기존 `/login` 흐름을 탄다.
   - 공통 셸 밖: 화면이 자체 제목을 쓰므로 공통 상단 바가 없다. 하단 바와 종료 버튼도 없다(웹뷰 종료는 Unity 앱 쪽에서 처리한다).
-- 연결 route: `src/pages/acp`의 `SmartPoleRoute`, `InnovationRoute`(인자 없는 controller → View).
+- 연결 route: `{{PATH:user-ui:pages.acp.dir}}`의 `SmartPoleRoute`, `InnovationRoute`(인자 없는 controller → View).
 
 ## 사용 기준
 
 - ACP 웹뷰 주소가 필요한 source(라우트 등록, 링크)는 문자열을 직접 쓰지 않고 이 상수를 쓴다.
-- 라우트 테스트(`src/app/routing.test.ts`)는 주소가 바뀌지 않았는지 지키기 위해 경로 문자열을 직접 쓰고 상수 값과 대조한다.
+- 라우트 테스트(`{{PATH:user-ui:app.routing-test}}`)는 주소가 바뀌지 않았는지 지키기 위해 경로 문자열을 직접 쓰고 상수 값과 대조한다.
 - ACP 화면을 추가하면 이 객체에 키를 더하고 `routing.ts`의 `acpWebViewRoutes`에 함께 등록한다.
-- 테스트용 전체 메뉴(`src/app/layout/appMenu.ts`의 `APP_MENU_GROUPS`, 그룹 id `acp` "ACP 웹뷰")도 이 상수로 경로를 연결한다. ACP 화면을 추가하면 메뉴 항목과 `src/app/layout/appMenu.test.ts`의 경로 목록도 함께 고친다.
+- 테스트용 전체 메뉴(`{{PATH:user-ui:app.layout.appMenu}}`의 `APP_MENU_GROUPS`, 그룹 id `acp` "ACP 웹뷰")도 이 상수로 경로를 연결한다. ACP 화면을 추가하면 메뉴 항목과 `{{PATH:user-ui:app.layout.appMenu-test}}`의 경로 목록도 함께 고친다.
 
 ```ts
 import { acpRoutes } from "~/shared/config/acpRoutes";
@@ -53,9 +53,9 @@ const acpWebViewRoutes = [
 
 - 경로 값을 바꾸면 메타버스 앱이 여는 주소가 바뀐다. 앱 측 주소와 함께 바꿔야 하므로 사용자 확인 없이 바꾸지 않는다.
 - 셸 안으로 옮기거나 인증 경계 밖으로 빼는 변경은 라우팅 계약 변경이다. `DESIGN.md` 4·5절과 로컬 `docs/routing.md`도 함께 갱신한다.
-- API endpoint 상수(`src/features/acp/api/acp.api.ts`의 `ACP_SMART_POLE_ENDPOINT`·`ACP_INNOVATION_ENDPOINT`)와 문자열이 같지만 별개다. 화면 주소와 API 경로를 서로 import해 묶지 않는다.
+- API endpoint 상수(`{{PATH:user-ui:features.acp.api.acp-api}}`의 `ACP_SMART_POLE_ENDPOINT`·`ACP_INNOVATION_ENDPOINT`)와 문자열이 같지만 별개다. 화면 주소와 API 경로를 서로 import해 묶지 않는다.
 
 ## 함께 고칠 테스트
 
-- `src/app/routing.test.ts`: 경계 첫 자식 셸 + 셸 형제 웹뷰 경로 단언, ACP 경로 매칭(`[AuthRouteBoundary, Route]`), 셸 제외 화면 목록, 상수 값 대조
-- `src/pages/acp/ui/AcpRoutes.test.tsx`: route 렌더와 조회 경로
+- `{{PATH:user-ui:app.routing-test}}`: 경계 첫 자식 셸 + 셸 형제 웹뷰 경로 단언, ACP 경로 매칭(`[AuthRouteBoundary, Route]`), 셸 제외 화면 목록, 상수 값 대조
+- `{{PATH:user-ui:pages.acp.ui.AcpRoutes-test}}`: route 렌더와 조회 경로

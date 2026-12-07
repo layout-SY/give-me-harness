@@ -7,7 +7,7 @@ description: {{PROJECT_NAME}}의 공용 SideModal(src/shared/ui/side-modal) 사�
 
 ## 대상
 
-- `src/shared/ui/side-modal/side-modal.tsx`
+- `{{PATH:admin-ui:shared.ui.side-modal.side-modal}}`
 
 ## 계약
 

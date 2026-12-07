@@ -7,9 +7,9 @@ description: {{PROJECT_NAME}}의 공용 Popup(src/shared/ui/popup) 사용 및 �
 
 ## 대상
 
-- `src/shared/ui/popup/popup.tsx`
-- `src/shared/ui/popup/popup.css`
-- `src/shared/ui/popup/index.ts`
+- `{{PATH:common:shared.ui.popup.popup}}`
+- `{{PATH:common:shared.ui.popup.popup-css}}`
+- `{{PATH:common:shared.ui.popup.index}}`
 
 ## 계약
 

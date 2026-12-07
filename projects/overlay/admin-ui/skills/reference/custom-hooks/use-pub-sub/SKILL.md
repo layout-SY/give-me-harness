@@ -7,8 +7,8 @@ description: {{PROJECT_NAME}}의 usePubSub 훅(src/shared/lib/pub-sub) 사용 �
 
 ## 대상
 
-- `src/shared/lib/pub-sub/index.ts`
-- `src/shared/lib/pub-sub/events.ts` (`PubSubEvents` 이벤트 타입 맵)
+- `{{PATH:common:shared.lib.pub-sub.index}}`
+- `{{PATH:common:shared.lib.pub-sub.events}}` (`PubSubEvents` 이벤트 타입 맵)
 
 ## 계약
 

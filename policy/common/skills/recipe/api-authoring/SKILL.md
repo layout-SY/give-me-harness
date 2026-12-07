@@ -11,7 +11,7 @@ description: FSD 경계에서 typed API·DTO/parser·Query와 UI 없는 controll
 
 ## 절차
 
-1. `src/shared/ui/`와 기존 `shared/api`, 동일 feature의 인접 구현 및 다른 도메인의 controller·공개 타입·mapper·UI 사용처를 먼저 확인합니다.
+1. `{{PATH:common:shared.ui.dir}}`와 기존 `{{PATH:common:shared.api.dir}}`, 동일 feature의 인접 구현 및 다른 도메인의 controller·공개 타입·mapper·UI 사용처를 먼저 확인합니다.
 2. 공통 정책의 추측 금지 규칙에 따라 endpoint, 인증, 요청/응답 envelope, 오류, pagination, 상태 vocabulary와 ID의 의미·출처·관계·전달 방식을 근거로 확인합니다. 현재 프로젝트에서 필요한 항목을 확인하지 못하거나 서비스 정책·기획이 모호하면 누락된 결정을 모두 사용자에게 질문하고 답변을 기다립니다. 요구사항에 직접 적혀 있지 않은 데이터가 필요해 보여도 그 API나 조회 방식을 임의로 정하지 않습니다.
 3. 외부 요청/응답 형태는 `*RequestDto`, `*QueryDto`, `*ResponseDto`로 정의하고 UI 모델과 분리합니다. 응답 DTO를 작성하기 전에 [전송 계약의 공통 응답 DTO 재사용 규칙](references/transport-contracts.md)을 확인하고, 현재 프로젝트의 공통 envelope·pagination DTO와 schema를 계약에 맞게 import하여 조합합니다. 도메인 DTO에는 고유 payload를 정의하고, `ApiClient`가 처리하는 envelope를 중복으로 감싸지 않습니다.
 4. 알 수 없는 응답 값은 parser에서 좁힌 뒤 도메인 모델로 변환합니다.

@@ -9,14 +9,14 @@
 - **작업 worktree에서 읽는다.** source 수정을 허용하는 근거는 그 worktree를 작업 위치로 둔 읽기만 기록된다. 호출마다 작업 위치가 처음으로 돌아가는 host가 있으므로 `cd <worktree> && sed -n 1,80p <SKILL.md>`처럼 한 명령에서 이동과 읽기를 이어 쓴다. 근거 부족으로 수정이 막히면 차단 문구가 알려 주는 위치에서 관련 SKILL.md와 대상 코드를 읽는다.
 - **셸 명령은 다음 형태로 쓴다.** 실행 위치를 확인할 수 없는 명령은 guard가 막는다. 스킬·탐색 근거는 단일 명령이거나 `&&`로만 이은 읽기일 때 기록되고 `;`, `|`, `||`가 섞이면 실행되더라도 기록되지 않는다.
   - 허용: `cd <worktree> && sed -n 1,80p <SKILL.md>`
-  - 허용: `cd <worktree> && cat src/a.ts && grep -rln Button src`
+  - 허용: `cd <worktree> && cat <파일> && grep -rln Button src`
   - 허용: `git -C <worktree> status --short`
   - 허용: `cd <worktree> && grep -rn Button src | head -40`
-  - 차단: `for f in src/a.ts; do cat $f; done`
+  - 차단: `for f in <파일>; do cat $f; done`
   - 차단: `cd $(git rev-parse --show-toplevel) && ls`
   - 차단: `(cd <worktree> && ls src)`
-  - 차단: `echo value > src/a.ts`
-  - 차단: `rm src/a.ts`
+  - 차단: `echo value > <파일>`
+  - 차단: `rm <파일>`
 - **문서는 지정된 절만 읽는다.** `plan.md`·`exploration.md`·`implementation-log.md`·`review-log.md`는 통째로 읽지 않는다. Grep으로 `^#` 제목의 줄 번호를 확인하고(절 색인이 있으면 그것을 쓴다) 지정된 절만 Read의 offset·limit로 읽는다. 확정 결정과 미확정 질문 절은 항상 읽는다. 절이 지정되지 않았으면 자기 작업 항목의 절을 찾아 읽고, 문서가 100줄 이하면 전체를 읽어도 된다.
 - **독립인 읽기는 한 응답에 묶는다.** 서로 결과에 의존하지 않는 Read·Grep·Glob은 한 응답에 5~8개씩 묶는다. Bash는 묶지 않는다. 하나가 막히면 함께 보낸 호출이 취소되기 때문이다.
 - **검색은 파일 목록부터 좁힌다.** 먼저 `grep -l`이나 Grep의 files_with_matches로 대상 파일을 확인하고, 그다음 필요한 파일의 필요한 줄만 읽는다. 호출부 전수 조사에서는 `head`로 결과를 자르지 않고 패턴이나 범위를 나눈다.
