@@ -392,11 +392,12 @@ class RenderingTests(unittest.TestCase):
         # 11-20: 병합된 acpRoutes 문서는 user-ui overlay에만 두고, config 인덱스는 두 프로젝트 공통이다.
         user = render_project(load_project("user-ui"))
         admin = render_project(load_project("admin-ui"))
-        entry = "skills/reference/config/acp-routes/SKILL.md"
         index = "skills/reference/config/SKILL.md"
         for root in (".agents/", ".agent-policy/common/"):
-            self.assertIn(f"{root}{entry}", user)
-            self.assertNotIn(f"{root}{entry}", admin)
+            # 12-04: 회원 탈퇴 경로 상수 문서도 같은 자리에 user-ui 전용으로 둔다.
+            for entry in ("skills/reference/config/acp-routes/SKILL.md", "skills/reference/config/withdraw-routes/SKILL.md"):
+                self.assertIn(f"{root}{entry}", user)
+                self.assertNotIn(f"{root}{entry}", admin)
             self.assertIn(f"{root}{index}", user)
             self.assertIn(f"{root}{index}", admin)
         self.assertIn(b"`config/SKILL.md`", user[".agents/skills/reference/SKILL.md"])
