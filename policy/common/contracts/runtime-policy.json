@@ -54,6 +54,7 @@
     ],
     "optional": [
       "exploration.md",
+      "progress.md",
       "implementation-log.md",
       "grill-me-review.md",
       "review-log.md",

@@ -87,28 +87,31 @@ def record_preparation(event: dict[str, Any], root: Path, host: str) -> None:
     cwd = shell_working_directory(Path(str(event.get("cwd") or root)), event.get("tool_input") or {})
     context = repository_target(root, str(cwd))
     execution_root = context[0] if context else root
-    targets = resolved_evidence_targets(event, cwd)
+    reads = evidence_reads(event, cwd, root)
     locations = {execution_root}
-    for target in targets:
+    for location, target, _ in reads:
+        locations.add(location)
         candidate = repository_target(root, str(target))
         if candidate:
             locations.add(candidate[0])
+    skill_call = normalized_tool_name(event) == "skill" and is_skill_evidence(event, execution_root)
     for location in locations:
         record = load_preparation(event, location, host)
         call = event_protocol.tool_call_id(event)
         if call and call in record.get("processed_calls", []):
             continue
-        if location == execution_root and is_skill_evidence(event, execution_root):
+        if skill_call and location == execution_root or any(
+                place == location and skill_read and is_skill_document(target, location) for place, target, skill_read in reads):
             record["skill_confirmed"] = True
         if normalized_tool_name(event) in READ_EVIDENCE_TOOLS | SHELL_TOOLS:
-            for target in targets:
+            for place, target, _ in reads:
                 candidate = repository_target(root, str(target))
                 relative = candidate[1] if candidate and candidate[0] == location else ""
                 if relative == "src" or relative.startswith("src/"):
                     record["exploration_completed"] = True
                 if relative == "src/shared/ui" or relative.startswith("src/shared/ui/"):
                     record["ui_exploration_completed"] = True
-                if location == execution_root and target_in_injected_policy(target) and "reference/" in target.as_posix():
+                if location == place and target_in_injected_policy(target) and "reference/" in target.as_posix():
                     record["exploration_completed"] = True
                     if "reference/components" in target.as_posix():
                         record["ui_exploration_completed"] = True
@@ -182,20 +185,87 @@ def resolved_evidence_targets(
             tokens = shlex.split(command, posix=True)
         except ValueError:
             tokens = []
-        if not tokens or Path(tokens[0]).name not in {"cat", "sed", "head", "tail", "rg", "grep", "ls", "find"} or any(token in {";", "&&", "||", "|"} for token in tokens):
+        if not tokens or Path(tokens[0]).name not in EVIDENCE_COMMANDS or any(token in {";", "&&", "||", "|"} for token in tokens):
             return tuple(targets)
-        for token in tokens:
-            if token.startswith("-") or not (
-                "/" in token or token in {"src", ".agents", ".agent-policy"}
-            ):
-                continue
-            candidate = Path(token).expanduser()
-            try:
-                target = (candidate if candidate.is_absolute() else execution_root / candidate).resolve()
-            except (OSError, RuntimeError):
-                continue
-            targets.append(target)
+        targets.extend(word_targets(tokens, execution_root))
     return tuple(dict.fromkeys(targets))
+
+
+EVIDENCE_COMMANDS = frozenset({"cat", "sed", "head", "tail", "rg", "grep", "ls", "find"})
+SKILL_READ_COMMANDS = frozenset({"cat", "sed", "head", "tail"})
+
+
+def chained_reads(command: str, cwd: Path) -> tuple[tuple[Path, tuple[str, ...]], ...]:
+    """`cd <worktree> && cat <파일>`처럼 &&로만 이은 명령의 구간별 실행 위치.
+
+    &&로만 이어야 종료 코드 하나로 모든 구간의 성공이 확인된다. `;`·`|`·`||`·개행·백그라운드가
+    섞이면 앞 구간이 실패해도 성공으로 보일 수 있어 근거로 쓰지 않는다.
+    """
+    try:
+        lexer = shlex.shlex(command.strip(), posix=True, punctuation_chars=";&|()<>\n")
+        lexer.whitespace = " \t\r"
+        lexer.whitespace_split = True
+        lexer.commenters = ""
+        separators = {word for word in lexer if word and all(char in ";&|()<>\n" for char in word)}
+    except ValueError:
+        return ()
+    return branch_guard.shell_command_contexts(command, cwd) or () if separators == {"&&"} else ()
+
+
+def evidence_reads(event: dict[str, Any], cwd: Path, root: Path) -> list[tuple[Path, Path, bool]]:
+    """(읽은 순간의 작업 위치가 속한 worktree, 읽은 파일, 스킬 읽기로 인정하는 도구인지)."""
+    def worktree(location: Path) -> Path:
+        context = repository_target(root, str(location))
+        return context[0] if context else root
+
+    raw_input = event.get("tool_input")
+    tool_input = raw_input if isinstance(raw_input, dict) else {}
+    command = str(tool_input.get("command") or "")
+    shell = normalized_tool_name(event) in SHELL_TOOLS
+    chained = chained_reads(command, cwd) if shell else ()
+    if not chained:
+        reader = normalized_tool_name(event) in READ_EVIDENCE_TOOLS
+        if shell:
+            try:
+                tokens = shlex.split(command)
+            except ValueError:
+                tokens = []
+            reader = bool(tokens) and Path(tokens[0]).name in SKILL_READ_COMMANDS
+        return [(worktree(cwd), target, reader) for target in resolved_evidence_targets(event, cwd)]
+    reads = []
+    for location, words in chained:
+        executable = Path(words[0]).name
+        if executable in EVIDENCE_COMMANDS:
+            reads.extend((worktree(location), target, executable in SKILL_READ_COMMANDS)
+                         for target in word_targets(words, location))
+    return reads
+
+
+def word_targets(words, location: Path) -> list[Path]:
+    targets = []
+    for word in words:
+        if word.startswith("-") or not ("/" in word or word in {"src", ".agents", ".agent-policy"}):
+            continue
+        candidate = Path(word).expanduser()
+        try:
+            targets.append((candidate if candidate.is_absolute() else location / candidate).resolve())
+        except (OSError, RuntimeError):
+            continue
+    return targets
+
+
+def is_skill_document(target: Path, root: Path) -> bool:
+    if target.name != "SKILL.md":
+        return False
+    allowed_roots = (
+        root / ".agent-policy/common/skills",
+        root / ".agents/skills",
+        root / ".claude/skills",
+        root / ".codex/skills",
+        root / ".opencode/skills",
+        *injected_policy_roots(),
+    )
+    return any(target == allowed.resolve() or target.is_relative_to(allowed.resolve()) for allowed in allowed_roots)
 
 
 def is_skill_evidence(event: dict[str, Any], root: Path) -> bool:
@@ -209,22 +279,9 @@ def is_skill_evidence(event: dict[str, Any], root: Path) -> bool:
         return False
     if tool_name in SHELL_TOOLS:
         tokens = shlex.split(str(tool_input.get("command") or ""))
-        if not tokens or Path(tokens[0]).name not in {"cat", "sed", "head", "tail"}:
+        if not tokens or Path(tokens[0]).name not in SKILL_READ_COMMANDS:
             return False
-    for target in resolved_evidence_targets(event, root):
-        if target.name != "SKILL.md":
-            continue
-        allowed_roots = (
-            root / ".agent-policy/common/skills",
-            root / ".agents/skills",
-            root / ".claude/skills",
-            root / ".codex/skills",
-            root / ".opencode/skills",
-            *injected_policy_roots(),
-        )
-        if any(target == allowed.resolve() or target.is_relative_to(allowed.resolve()) for allowed in allowed_roots):
-            return True
-    return False
+    return any(is_skill_document(target, root) for target in resolved_evidence_targets(event, root))
 
 
 def is_exploration_evidence(event: dict[str, Any], root: Path) -> bool:
@@ -304,11 +361,17 @@ def requires_ui_exploration(event: dict[str, Any], root: Path, host: str) -> boo
     return "ui" in task_context(event, root, host)["values"].get("roles", ())
 
 
+PLAN_START, PLAN_END = "<!-- asan-plan:approval:start:v1 -->", "<!-- asan-plan:approval:end:v1 -->"
+
+
 def plan_fingerprint(plan: Path | None) -> tuple[str, str]:
     if plan is None or not plan.is_file() or plan.is_symlink():
         return "", "현재 세션의 plan.md 작성"
-    data = plan.read_bytes()
-    start, end = "<!-- asan-plan:approval:start:v1 -->", "<!-- asan-plan:approval:end:v1 -->"
+    return content_fingerprint(plan.read_bytes())
+
+
+def content_fingerprint(data: bytes) -> tuple[str, str]:
+    start, end = PLAN_START, PLAN_END
     content = data.decode("utf-8")
     if "asan-plan:approval:" in content:
         lines = content.splitlines()
@@ -323,20 +386,46 @@ def plan_fingerprint(plan: Path | None) -> tuple[str, str]:
     return (hashlib.sha256(data).hexdigest(), "") if content.strip() else ("", "현재 세션의 plan.md 작성")
 
 
-def board_task(root: Path) -> dict[str, Any] | None:
-    """이 worktree의 source 변경을 관장하는 현황판 작업. 없으면 세션 계획을 쓴다."""
+def board_tasks(root: Path, approvals: dict[str, str]) -> list[dict[str, Any]]:
+    """이 worktree의 source 변경을 관장하는 현황판 작업. 없으면 세션 계획을 쓴다.
+
+    후보가 둘 이상이면 현재 세션이 승인한 작업이 하나일 때만 그 작업으로 좁힌다. 좁히지 못하면 후보를 그대로 돌려준다.
+    후보가 하나면 다른 세션의 작업이어도 빼지 않는다. 그 작업 공간의 변경에는 그 작업의 승인이 필요하다.
+    """
     try:
         if not load_runtime_module("pipeline").active():
-            return None
-        return load_runtime_module("work_board").task_for(root, root)
+            return []
+        found = load_runtime_module("work_board").tasks_for(root, root)
     except Exception:
-        return None
+        return []
+    if len(found) > 1:
+        approved = [task for task in found if approvals.get(task["id"])
+                    and approvals[task["id"]] == plan_fingerprint(Path(task["plan"]))[0]]
+        # 승인한 계획이 바뀐 작업도 이 세션의 작업이다. 재승인을 안내할 수 있게 그 작업으로 판정한다.
+        known = approved or [task for task in found if task["id"] in approvals]
+        if len(known) == 1:
+            return known
+    return found
 
 
-def task_scope(root: Path) -> dict[str, Any]:
-    task = board_task(root)
-    if task is None:
+def event_board_tasks(event: dict[str, Any], root: Path, host: str) -> list[dict[str, Any]]:
+    return board_tasks(root, load_json_state(harness_state_path(event, root, host)).get("task_approvals", {}))
+
+
+def ambiguous_tasks_message(root: Path, tasks: list[dict[str, Any]]) -> str:
+    names = ", ".join(task["id"] for task in tasks)
+    return (f"이 worktree({root.resolve()})를 작업 위치로 쓰는 열린 작업이 둘 이상이라 어느 계획으로 판정할지 정할 수 없습니다: {names}. "
+            "이 세션이 맡은 작업 하나만 `<작업 ID> 진행`으로 승인받으세요. 여럿을 승인했다면 끝난 작업을 board-set으로 닫거나, "
+            "작업마다 worktree를 나누거나, `<작업 ID> 구현 승인 취소`로 하나만 남기세요. 세션 계획의 승인으로 대신하지 않습니다.")
+
+
+def task_scope(event: dict[str, Any], root: Path, host: str) -> dict[str, Any]:
+    found = event_board_tasks(event, root, host)
+    if not found:
         return {}
+    if len(found) > 1:
+        return {"task_ambiguous": ambiguous_tasks_message(root, found)}
+    task = found[0]
     digest, error = plan_fingerprint(Path(task["plan"]))
     return {"board_task": task["id"], "task_plan": digest,
             "task_plan_error": f"작업 {task['id']}: {error}" if error else ""}
@@ -355,6 +444,68 @@ def task_approved(state: dict[str, Any]) -> bool | None:
 TASK_CANCEL_PHRASES = frozenset({"구현 승인 취소", "구현 중단", "cancel implementation"})
 
 
+def plan_edit_phrase() -> str:
+    try:
+        return load_runtime_module("pipeline").PLAN_EDIT_PHRASE
+    except Exception:
+        return ""
+
+
+def proposed_content(event: dict[str, Any], current: str) -> str | None:
+    """구조화된 쓰기가 성공했을 때의 내용. 계산할 수 없으면 None이다."""
+    tool, data = normalized_tool_name(event), event.get("tool_input") or {}
+    if tool == "write":
+        value = data.get("content")
+        return value if isinstance(value, str) else None
+    edits = [data] if tool == "edit" else data.get("edits") if tool == "multiedit" else None
+    if not isinstance(edits, list):
+        return None
+    content = current
+    for item in edits:
+        old, new = (item or {}).get("old_string"), (item or {}).get("new_string")
+        if not isinstance(old, str) or not isinstance(new, str) or not old or old not in content:
+            return None  # 도구가 스스로 실패한다.
+        content = content.replace(old, new) if item.get("replace_all") else content.replace(old, new, 1)
+    return content
+
+
+def plan_lock_denial(event: dict[str, Any], root: Path, host: str, target: Path) -> str | None:
+    """이 세션이 승인한 계획의 승인 영역은 사용자가 수정을 허락한 뒤에만 바뀐다.
+
+    승인 해시는 내용에 묶이므로 Write든 Edit든 승인 영역이 바뀌면 승인이 무효가 된다. 그 전에 막아
+    하위 에이전트가 줄줄이 막히지 않게 한다. 표식이 없는 이전 계획과 계산할 수 없는 patch는 대상이 아니다.
+    """
+    try:
+        if not load_runtime_module("pipeline").active() or target.name != "plan.md":
+            return None
+        if not target.is_file() or target.is_symlink():
+            return None
+        current = target.read_bytes()
+        digest, _ = content_fingerprint(current)
+        if not digest or b"asan-plan:approval:" not in current:
+            return None
+        harness = load_json_state(harness_state_path(event, root, host))
+        key = next((task["id"] for task in load_runtime_module("work_board").open_tasks(root)
+                    if task["plan"] and Path(task["plan"]).resolve() == target.resolve()
+                    and harness.get("task_approvals", {}).get(task["id"]) == digest), None)
+        scope = harness.get("implementation_scope") or {}
+        if key is None and harness.get("implementation_approved") is True and scope.get("plan") == digest \
+                and scope.get("plan_path") and Path(scope["plan_path"]).resolve() == target.resolve():
+            key = "session"
+        if key is None or (harness.get("plan_edit") or {}).get(key):
+            return None
+        proposed = proposed_content(event, current.decode("utf-8"))
+        if proposed is None or content_fingerprint(proposed.encode("utf-8"))[0] == digest:
+            return None
+    except (OSError, UnicodeDecodeError):
+        return None
+    phrase = plan_edit_phrase()
+    unlock, approve = (f"`{phrase}`", "`진행`") if key == "session" else (f"`{key} {phrase}`", f"`{key} 진행`")
+    return (f"승인된 계획의 승인 영역은 바꾸지 않습니다({target}). 진행 상황은 같은 폴더의 `progress.md`에 덧붙이세요. "
+            f"계획을 바꿔야 하면 수정안을 사용자에게 보여 주고, 사용자가 {unlock}을 입력한 뒤 고친 다음 {approve}으로 다시 승인받습니다. "
+            "하위 에이전트는 수정안을 부모에게 반환합니다.")
+
+
 TASK_LIST_MARKER = re.compile(r"^\s*[-*•]\s*")
 
 
@@ -371,6 +522,8 @@ def task_line(line: str, names: list[tuple[str, dict[str, Any]]]) -> tuple[list[
         return [], ""
     if rest in TASK_CANCEL_PHRASES:
         return found, "cancel"
+    if plan_edit_phrase() and rest == normalize_prompt(plan_edit_phrase()):
+        return found, "edit"
     if rest in IMPLEMENTATION_APPROVAL_PHRASES:
         return found, "approve"
     return [], ""
@@ -415,7 +568,13 @@ def unrecorded_task_notice(prompt: str, root: Path) -> str:
 def record_task_prompt(event: dict[str, Any], root: Path, host: str, tasks: list[dict[str, Any]], action: str) -> None:
     harness = load_harness_state(event, root, host)
     approvals, messages = harness.setdefault("task_approvals", {}), []
+    unlocked = harness.setdefault("plan_edit", {})
     for task in tasks:
+        if action == "edit":
+            unlocked[task["id"]] = True
+            messages.append(f"작업 {task['id']}의 계획을 고칠 수 있습니다. 승인 영역을 고치면 `{task['id']} 진행`으로 다시 승인받습니다.")
+            continue
+        unlocked.pop(task["id"], None)
         if action == "cancel":
             approvals.pop(task["id"], None)
             messages.append(f"작업 {task['id']}의 계획 승인을 취소했습니다.")
@@ -483,7 +642,7 @@ def approval_scope(event: dict[str, Any], root: Path, host: str) -> dict[str, An
     if branch_guard.SHARED_GIT_ACCESS:
         return {"task": "session", "role": os.environ.get(INJECT_ROLE_ENV, ""),
                 "contract": "", "plan": plan_digest, "plan_path": str(plan) if plan else "",
-                "plan_error": plan_error, "source_scopes": [], **task_scope(root)}
+                "plan_error": plan_error, "source_scopes": [], **task_scope(event, root, host)}
     return {"task": context["task"], "role": os.environ.get(INJECT_ROLE_ENV, ""),
             "contract": str(context["task_values"].get("contract-sha256") or ""), "plan": plan_digest,
             "source_scopes": list(context["values"].get("scope") or context["task_values"].get("scope") or ())}
@@ -527,6 +686,9 @@ def readiness_requirements(event: dict[str, Any], root: Path, host: str) -> dict
 def gate_missing(state: dict[str, Any], requirements: dict[str, str]) -> list[str]:
     """세션 계획 또는 이 worktree를 관장하는 작업 계획 기준의 미충족 조건."""
     scope = state["assignment_scope"]
+    if scope.get("task_ambiguous"):
+        return [scope["task_ambiguous"], *(label for key, label in requirements.items()
+                                           if key != "implementation_approved" and state.get(key) is not True)]
     task, approved = scope.get("board_task"), task_approved(state)
     values = state if approved is None else {**state, "implementation_approved": approved}
     missing = [f"작업 {task}의 계획 승인(사용자 입력: `{task} 진행`)" if task and key == "implementation_approved" else label
@@ -757,8 +919,12 @@ def record_user_prompt(event: dict[str, Any], root: Path, host: str) -> None:
             print(notice)
         harness_path = harness_state_path(event, root, host)
         harness = load_harness_state(event, root, host)
-        if explicit and prompt.strip() != COMMAND_APPROVAL_PHRASE:
+        if plan_edit_phrase() and normalize_prompt(prompt) == normalize_prompt(plan_edit_phrase()):
+            harness.setdefault("plan_edit", {})["session"] = True
+            print("세션 계획을 고칠 수 있습니다. 승인 영역을 고치면 다시 구현 승인을 받습니다.")
+        elif explicit and prompt.strip() != COMMAND_APPROVAL_PHRASE:
             harness["implementation_approved"] = True
+            harness.setdefault("plan_edit", {}).pop("session", None)
             harness["implementation_scope"] = approval_scope(event, root, host)
         elif normalize_prompt(prompt) in {"구현 승인 취소", "구현 중단", "cancel implementation"}:
             harness["implementation_approved"] = False
@@ -893,9 +1059,9 @@ def implementation_gate_denial(
     if branch_guard.SHARED_GIT_ACCESS:
         return (f"소스 구현 준비가 필요합니다 ({root.resolve()}): " + ", ".join(dict.fromkeys(missing))
                 + ". 승인한 계획과 성공한 스킬·탐색 근거를 확인하세요. Git 변경 승인은 별도로 처리합니다.\n"
-                f"스킬·탐색 근거는 이 worktree를 작업 위치로 둔 상태에서 읽어야 기록됩니다. 다른 worktree에서 읽은 근거는 인정하지 않습니다. "
-                f"`cd {root.resolve()}`를 단독 명령으로 먼저 실행한 뒤 관련 SKILL.md와 이 worktree의 대상 코드를 읽으세요. "
-                "`cd … && cat …`처럼 이어 쓴 명령은 근거로 인정하지 않습니다. branch나 HEAD가 바뀌면 다시 확인합니다.")
+                "스킬·탐색 근거는 이 worktree를 작업 위치로 둔 상태에서 읽어야 기록됩니다. 다른 worktree에서 읽은 근거는 인정하지 않습니다. "
+                f"`cd {root.resolve()} && cat <SKILL.md 경로> && sed -n 1,80p <대상 코드>`처럼 한 명령에서 &&로만 이어 읽으세요. "
+                "`;`·`|`·`||`가 섞인 읽기는 성공을 확인할 수 없어 근거로 인정하지 않습니다. branch나 HEAD가 바뀌면 다시 확인합니다.")
     return (
         "공통 구현 gate의 필수 조건이 누락되었습니다: "
         + ", ".join(dict.fromkeys(missing))

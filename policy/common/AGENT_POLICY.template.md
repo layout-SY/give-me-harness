@@ -57,7 +57,7 @@
 
 읽기 전용 조사에는 새 브랜치나 승인이 필요하지 않다. Git 운영의 단일 기준은 `git-branch-strategy`다.
 
-같은 세션에서 worktree를 바꾸면 첫 구현 전에 그 위치의 스킬과 코드·재사용 자산을 다시 확인한다. 성공한 준비 근거는 세션 안에서도 실제 worktree·branch·HEAD·역할별로 구분한다. 스킬을 shell로 읽을 때 대상 workdir를 지정하고, 소스 탐색은 실제 대상 경로를 사용한다. 단순히 다른 worktree를 읽었다고 기존 준비가 사라지지는 않는다. checkout 또는 HEAD 변경 뒤에는 다시 확인한다. 승인된 같은 계획이 새 대상을 포함하면 기존 계획·구현 승인을 유지할 수 있고, 새 범위·계약이면 계획의 승인 영역을 고쳐 재승인받는다. 다른 세션의 준비·승인은 자동 승계하지 않는다.
+같은 세션에서 worktree를 바꾸면 첫 구현 전에 그 위치의 스킬과 코드·재사용 자산을 다시 확인한다. 성공한 준비 근거는 세션 안에서도 실제 worktree·branch·HEAD·역할별로 구분한다. 스킬을 shell로 읽을 때 대상 workdir를 지정하거나 `cd <worktree> && cat <SKILL.md>`처럼 `&&`로만 이어 읽고, 소스 탐색은 실제 대상 경로를 사용한다. 단순히 다른 worktree를 읽었다고 기존 준비가 사라지지는 않는다. checkout 또는 HEAD 변경 뒤에는 다시 확인한다. 승인된 같은 계획이 새 대상을 포함하면 기존 계획·구현 승인을 유지할 수 있고, 새 범위·계약이면 계획의 승인 영역을 고쳐 재승인받는다. 다른 세션의 준비·승인은 자동 승계하지 않는다.
 
 Todo는 한국어로 작성하고 작업 위치, 수행 방법, 목적과 기대 결과를 포함한다. 세부 규칙은 `.agent-policy/common/skills/policy/documentation/SKILL.md`를 따른다.
 
@@ -105,7 +105,7 @@ Todo는 한국어로 작성하고 작업 위치, 수행 방법, 목적과 기대
 - 실제 `workdir`, `cd`, `git -C`, Git 저장소 옵션과 패키지 명령의 실행 경로를 확인한다. 연결 worktree는 경로의 상하 관계가 아니라 같은 Git common directory인지로 판정한다. 프로젝트 밖 대상은 Git 승인 전에 차단하며 사용자 변경 승인으로 이 경계를 확장하지 않는다.
 - V1/V2/V3 metadata, git-integrator, Git claim, ACTIVE/CLOSED/PRESERVED와 완료 예약은 새 세션의 권한 판정에 사용하지 않는다. 기존 기록은 이력으로 보존한다.
 - `--worktree`와 `--branch`는 시작 위치를 확인하는 선택값이고 `--task`는 작업 설명이다. branch 생성·CLOSED·소유권 인계 없이 기존 branch에서 새 세션을 시작할 수 있다.
-- 실행 위치는 도구의 `workdir` 또는 `git -C`로 명시한다. host sandbox의 파일 쓰기 권한은 별개이며 필요한 경로만 승인받는다.
+- 실행 위치는 도구의 `workdir`, `git -C` 또는 명령 앞의 리터럴 `cd <경로> &&`로 명시한다. `workdir`가 없는 host에서는 `cd <경로> &&`를 쓴다. host sandbox의 파일 쓰기 권한은 별개이며 필요한 경로만 승인받는다.
 - 새 linked worktree는 `{{WORKTREE_ROOT}}/<작업명>`에 생성한다. 임시 디렉토리와 그곳을 가리키는 심볼릭 링크는 금지한다. 생성·이전 시 `.agent-policy/common/skills/policy/git-branch-strategy/references/worktree-storage.md`를 읽으며 기존 작업 공간을 자동 이동·삭제하지 않는다.
 - 자기 산출물의 논리적 세션 경로는 worktree를 옮겨도 유지한다. 다른 host·세션의 로그를 직접 수정하거나 자기 commit에 임의로 포함하지 않는다.
 - 소스와 산출물 파일 변경은 실제 대상이 드러나는 Edit/Write/apply_patch 도구를 사용한다. `.git` 내부 파일을 직접 편집하지 않고 사용자 승인 후 Git 명령으로 관리한다.

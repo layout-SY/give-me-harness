@@ -158,6 +158,11 @@ def emit_session_context(host: str, message: str) -> None:
     print(message)
 
 
+def emit_post_tool_context(message: str) -> None:
+    """이미 끝난 호출에 덧붙이는 안내. 결과나 판정을 바꾸지 않는다."""
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": message}}, ensure_ascii=False))
+
+
 def emit_notice(host: str, message: str) -> None:
     """A context hint is never a permission decision or a recurring blocker."""
     print(json.dumps({"decision": "allow", "hookSpecificOutput": {

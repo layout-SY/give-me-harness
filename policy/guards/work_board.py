@@ -108,12 +108,25 @@ def open_tasks(root: Path) -> list[dict]:
     return [task for task in read(root)["tasks"].values() if task["stage"] not in CLOSED]
 
 
-def task_for(root: Path, tree: Path) -> dict | None:
-    """The one open task whose plan governs source changes in this worktree."""
+def default_checkout(root: Path) -> Path:
+    return Path(relations.worktrees(root)[0]["worktree"]).resolve()
+
+
+def tasks_for(root: Path, tree: Path) -> list[dict]:
+    """Open tasks whose plan governs source changes in this worktree.
+
+    The default checkout is shared by every session, so it is a task's workspace only when
+    recorded explicitly or when the recording session itself works on that branch there.
+    """
     target = tree.resolve()
-    found = [task for task in open_tasks(root)
-             if task["plan"] and task["worktree"] and Path(task["worktree"]).resolve() == target]
-    return found[0] if len(found) == 1 else None
+    candidates = [task for task in open_tasks(root) if task["plan"]]
+    unplaced = [task for task in candidates if not task["worktree"]]
+    shared = bool(unplaced) and target == default_checkout(root)
+    branch = git.current_branch(target) if shared else ""
+    return [task for task in candidates
+            if (task["worktree"] and Path(task["worktree"]).resolve() == target
+                or shared and not task["worktree"] and task["stage"] in LOCATED
+                and task["branch"] == branch and task["session"] == session())]
 
 
 def plan_path(root: Path, value: str) -> str:
@@ -123,6 +136,15 @@ def plan_path(root: Path, value: str) -> str:
             or not context[1].startswith(config.ARTIFACT_SESSIONS_PREFIXES)):
         raise RuntimeError(f"작업의 plan은 세션 산출물 아래에 실제로 있는 plan.md의 절대 경로여야 합니다: {value}")
     return str(path.resolve())
+
+
+def require_approval_region(plan: Path) -> None:
+    """표식이 없으면 파일 전체가 승인 대상이라 진행 기록 한 줄로도 승인이 무효가 된다."""
+    lines = plan.read_text(encoding="utf-8").splitlines()
+    start, end = "<!-- asan-plan:approval:start:v1 -->", "<!-- asan-plan:approval:end:v1 -->"
+    if lines.count(start) != 1 or lines.count(end) != 1 or lines.index(start) >= lines.index(end):
+        raise RuntimeError(f"작업 계획에는 승인 영역 표식이 한 쌍 있어야 합니다: {plan}. plan.template.md의 `{start}`와 "
+                           f"`{end}` 사이에 목표·범위·계약·검증 기준을 두고, 진행 상황은 같은 폴더의 progress.md에 적으세요.")
 
 
 def actual(root: Path, task: dict) -> dict:
@@ -260,7 +282,10 @@ def update(root: Path, identifier: str, *, stage: str | None = None, title: str 
             if value is not None:
                 task[key] = value.strip()
         if plan is not None:
-            task["plan"] = plan_path(root, plan.strip()) if plan.strip() else ""
+            selected = plan_path(root, plan.strip()) if plan.strip() else ""
+            if selected and selected != task["plan"]:
+                require_approval_region(Path(selected))
+            task["plan"] = selected
         if scope is not None:
             task["scope"] = normalize(root, scope)
         if shared is not None:
@@ -270,8 +295,10 @@ def update(root: Path, identifier: str, *, stage: str | None = None, title: str 
             if facts["branch_exists"]:
                 task["head"] = facts["head"]
                 task["base_head"] = task["base_head"] or facts["head"]
-                if not task["worktree"] and facts["worktrees"]:
-                    task["worktree"] = facts["worktrees"][0]
+                # 기본 checkout은 모든 세션이 함께 쓴다. 자동으로 채우면 다른 세션의 수정이 이 작업의 승인에 묶인다.
+                linked = [item for item in facts["worktrees"] if Path(item).resolve() != default_checkout(root)]
+                if not task["worktree"] and linked:
+                    task["worktree"] = linked[0]
             task["stage"] = stage
             task["history"].append({"stage": stage, "head": task["head"], "session": session(), "at": now})
         if clear_wait:
@@ -299,7 +326,11 @@ def update(root: Path, identifier: str, *, stage: str | None = None, title: str 
         board["tasks"][identifier] = task
         board["revision"] += 1
         state.write(directory(root) / "board.json", board)
-        return {"task": task, "overlaps": conflicts(board, task), "release": release(root, board, task), "note": NOTE}
+        # 79번의 board-set이 577K자였다. 누적 history와 바꾸지 않은 목록은 board --task로 볼 수 있다.
+        given = {"title": title, "scope": scope, "shared": shared}
+        shown = {key: value for key, value in task.items()
+                 if key in {"id", "stage", "branch", "worktree", "base_head", "head", "plan", "waiting_on"} or given.get(key) is not None}
+        return {"task": shown, "overlaps": conflicts(board, task), "release": release(root, board, task), "note": NOTE}
 
 
 def wait(root: Path, identifier: str, timeout: float, interval: float = 5.0) -> dict:
@@ -318,8 +349,11 @@ def wait(root: Path, identifier: str, timeout: float, interval: float = 5.0) -> 
         time.sleep(interval)
 
 
-def view(root: Path) -> dict:
+def view(root: Path, identifier: str | None = None, *, everything: bool = False) -> dict:
+    """열린 작업만 보여 준다. 병합 순서와 브랜치 관계는 한 작업만 볼 때도 전체다."""
     board, graph, mine = read(root), relations.read(root), session()
+    if identifier is not None and identifier not in board["tasks"]:
+        raise RuntimeError(f"현황판에 없는 작업입니다: {identifier}")
     live = {key: node for key, node in graph["nodes"].items() if not node.get("deleted")}
 
     def pending(node: dict) -> bool:
@@ -349,6 +383,8 @@ def view(root: Path) -> dict:
              for item in relations.worktrees(root) if "worktree" in item]
     tasks = []
     for task in sorted(board["tasks"].values(), key=lambda item: item.get("updated_at", 0)):
+        if (task["id"] != identifier if identifier is not None else task["stage"] in CLOSED and not everything):
+            continue
         entry = {key: value for key, value in task.items() if key != "history"}
         entry.update(stage_label=STAGES.get(task["stage"], task["stage"]), closed=task["stage"] in CLOSED,
                      other_session=bool(mine and task["session"] and task["session"] != mine),
@@ -362,9 +398,11 @@ def view(root: Path) -> dict:
             "branches": [{"branch": node["name"], "parent": (live.get(node.get("parent") or "") or {}).get("name"),
                           "purpose": node.get("purpose"), "fork_commit": node.get("fork_commit"),
                           "pending": state_of[node["id"]],
-                          "tasks": [task["id"] for task in board["tasks"].values() if task["branch"] == node["name"]]}
+                          "tasks": [task["id"] for task in board["tasks"].values() if task["branch"] == node["name"]
+                                    and (everything or task["stage"] not in CLOSED or task["id"] == identifier)]}
                          for node in sorted(live.values(), key=lambda item: item["name"])],
-            "merge_order": order, "worktrees": trees, "tasks": tasks}
+            "merge_order": order, "worktrees": trees, "tasks": tasks,
+            "closed_tasks": sum(task["stage"] in CLOSED for task in board["tasks"].values())}
 
 
 def needle(path: str) -> str:

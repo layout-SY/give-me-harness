@@ -25,6 +25,7 @@ EXPECTED_REQUIRED_ARTIFACTS: Final = ("plan.md", "final-summary.md")
 EXPECTED_TEMPLATE_ARTIFACTS: Final = (
     "plan.md",
     "exploration.md",
+    "progress.md",
     "implementation-log.md",
     "grill-me-review.md",
     "review-log.md",

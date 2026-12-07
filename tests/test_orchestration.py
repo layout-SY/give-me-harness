@@ -199,7 +199,7 @@ class ChildContractTests(unittest.TestCase):
         codex = prepare_injection(self.project, "codex", "orchest", build_root=self.root / "build",
             state_root=self.root / "state", source_codex_home=self.source_codex_home)
         rule = (Path(codex.environment["CODEX_HOME"]) / "rules/asan-git-operations.rules").read_text(encoding="utf-8")
-        for action in ("board", "board-set", "board-wait", "fingerprint", "verdict", "execute"):
+        for action in ("board", "board-set", "board-wait", "fingerprint", "verdict", "asset-import", "execute"):
             self.assertIn(f'"{action}"', rule)
         self.assertEqual(role_profile("generate").native_agents, ("publisher", "generator", "refactorer", "watcher"))
         self.assertEqual(role_profile("generate").summary, "승인된 handoff와 branch scope에 적힌 기본 역할을 구현한다.")
@@ -208,9 +208,20 @@ class ChildContractTests(unittest.TestCase):
             state_root=self.root / "state", source_codex_home=self.source_codex_home)
         servers = json.loads((claude.bundle_root / "claude-mcp.json").read_text(encoding="utf-8"))["mcpServers"]
         self.assertEqual(set(servers), {"TalkToFigma"})
+        # 11월 세션들: Publisher 23개 중 4개만 Figma를 썼는데 모든 호출에 Figma 도구 정의(약 17~19K)가 붙었다.
         publisher = (claude.bundle_root / "plugin/agents/publisher.md").read_text(encoding="utf-8")
-        self.assertIn("tools: Read, Grep, Glob, Bash, Edit, Write, Skill, mcp__TalkToFigma\n", publisher)
-        self.assertIn("TalkToFigma", publisher)
+        self.assertIn("tools: Read, Grep, Glob, Bash, Edit, Write, Skill\n", publisher)
+        self.assertNotIn("mcp__TalkToFigma", publisher)
+        self.assertIn("publisher-figma", publisher)
+        figma = (claude.bundle_root / "plugin/agents/publisher-figma.md").read_text(encoding="utf-8")
+        self.assertIn("name: publisher-figma\n", figma)
+        self.assertIn("tools: Read, Grep, Glob, Bash, Edit, Write, Skill, mcp__TalkToFigma\n", figma)
+        # 같은 역할 본문과 공통 계약, UI 세션 바인딩을 쓴다.
+        body = lambda text: text.split("---\n", 2)[2].split("## Claude Code의 Figma 연결")[0]
+        self.assertEqual(body(figma), body(publisher))
+        for rule in CORE_RULES:
+            self.assertIn(rule, figma)
+        self.assertIn("`ui` 역할", figma)
         for name in ("generator", "refactorer", "planner", "watcher"):
             self.assertNotIn("TalkToFigma", (claude.bundle_root / f"plugin/agents/{name}.md").read_text(encoding="utf-8"))
         for host in ("codex", "opencode"):
@@ -218,6 +229,13 @@ class ChildContractTests(unittest.TestCase):
                 state_root=self.root / "state", source_codex_home=self.source_codex_home)
             self.assertNotIn("--mcp-config", launch.command)
             self.assertNotIn("Figma", self.child_definitions(host)[2]["publisher"])
+            agents = {"codex": Path(launch.environment.get("CODEX_HOME", "")) / "agents",
+                      "opencode": launch.bundle_root / "opencode-home/agents"}[host]
+            self.assertFalse(any("figma" in path.name for path in agents.iterdir()))
+        for role in ("logic", "ui", "generate"):
+            other = prepare_injection(self.project, "claude", role, build_root=self.root / "build",
+                state_root=self.root / "state", source_codex_home=self.source_codex_home)
+            self.assertFalse((other.bundle_root / "plugin/agents/publisher-figma.md").exists(), role)
         generate = prepare_injection(self.project, "claude", "generate", build_root=self.root / "build",
             state_root=self.root / "state", source_codex_home=self.source_codex_home)
         self.assertNotIn("--mcp-config", generate.command)
@@ -279,12 +297,35 @@ class ChildContractTests(unittest.TestCase):
                     self.assertFalse((other.bundle_root / "policy" / skill).exists(), role)
                     self.assertNotIn("토큰 분석", other.system_prompt.read_text(encoding="utf-8"))
 
+    def test_children_read_only_what_they_need(self) -> None:
+        # 하위 에이전트마다 공통 정책 전체(약 17K자)와 계획 문서 전체를 읽어 세션당 수 M 토큰을 썼다.
+        for host in ("codex", "claude", "opencode"):
+            policy, _, texts = self.child_definitions(host)
+            launch = prepare_injection(self.project, host, "orchest", build_root=self.root / "build",
+                state_root=self.root / "state", source_codex_home=self.source_codex_home)
+            prompt = launch.system_prompt.read_text(encoding="utf-8")
+            for name, text in texts.items():
+                with self.subTest(host=host, child=name):
+                    self.assertNotIn("AGENT_POLICY.md`를 읽고", text)
+                    # 전체를 읽지 않아도 지켜야 할 규칙은 본문에 있다.
+                    for expected in ("mock", "공통 응답 DTO", "변경 범위를 최소로", "같은 차단을 반복하지 않는다",
+                                     "지정된 절만 읽는다", "확정 결정과 미확정 질문 절은 항상 읽는다",
+                                     "한 응답에 5~8개씩 묶는다", "파일 목록부터 좁힌다"):
+                        self.assertIn(expected, text)
+            with self.subTest(host=host):
+                self.assertIn("구현 묶음", texts["planner"])
+                self.assertIn("같은 worktree의 묶음은 순차", prompt)
+                for expected in ("relation --action create", "prepare --host " + host, "review --source", "부모가 등록되지 않았으면"):
+                    self.assertIn(expected, prompt)
+                self.assertIn("board --task <작업 ID>", prompt)
+                self.assertIn("asset-import --from", prompt)
+
     def test_claude_pipeline_planner_and_watcher_can_write_their_documents(self) -> None:
         launch = prepare_injection(self.project, "claude", "orchest", build_root=self.root / "build",
             state_root=self.root / "state", source_codex_home=self.source_codex_home)
         for name in ("watcher", "planner"):
             text = (launch.bundle_root / f"plugin/agents/{name}.md").read_text(encoding="utf-8")
-            self.assertIn("tools: Read, Grep, Glob, Bash, Write\n", text)
+            self.assertIn("tools: Read, Grep, Glob, Bash, Edit, Write\n", text)
         # 하위 에이전트 종료 시 쓰기 예약을 정리하는 훅이 실제 번들에 설치된다.
         hooks = json.loads((launch.bundle_root / "plugin/hooks/hooks.json").read_text(encoding="utf-8"))["hooks"]
         stop = [hook["command"] for entry in hooks["SubagentStop"] for hook in entry["hooks"]]
@@ -313,8 +354,9 @@ class ChildContractTests(unittest.TestCase):
                 self.assertIn("**2차(상세 탐색)**는 작업 worktree가 만들어진 뒤다", texts["planner"])
                 self.assertIn("`exploration.md`는 탐색을 마친 뒤 한 번에 작성한다", texts["planner"])
                 for name in CHILDREN:
-                    self.assertIn("작업 worktree로 옮긴 뒤 읽는다", texts[name])
-                    self.assertIn("`cd <worktree 절대 경로>`를 단독 명령으로 실행한다", texts[name])
+                    self.assertIn("작업 worktree에서 읽는다", texts[name])
+                    self.assertIn("cd <worktree> && sed -n 1,80p <SKILL.md>", texts[name])
+                    self.assertNotIn("단독 명령으로 실행한다", texts[name])
                 for name in ("publisher", "generator", "refactorer"):
                     self.assertIn("`implementation-log.md`에 변경 경로", texts[name])
                 self.assertIn(f"python3 -I {runtime}/git_operations.py verdict --result PASS|FAIL --start", texts["watcher"])
@@ -701,16 +743,54 @@ class WorkBoardTests(unittest.TestCase):
         # 기본 checkout에서 읽은 근거는 새 worktree의 근거가 아니다. 어디서 읽어야 하는지 알려 준다.
         denied = self.edit(tree).stderr
         self.assertIn("관련 SKILL.md 확인", denied)
-        self.assertIn(f"`cd {tree}`", denied)
-        self.assertIn("이어 쓴 명령은 근거로 인정하지 않습니다", denied)
-        # 작업 위치를 옮기지 않고 한 줄로 이어 쓴 읽기는 인정하지 않는다.
-        self.tool("post-tool", "Bash", {"command": f"cd {tree} && cat {skill}"}, tool_response={"exit_code": 0})
-        self.assertIn("관련 SKILL.md 확인", self.edit(tree).stderr)
+        self.assertIn(f"`cd {tree} && cat", denied)
+        # 읽기가 실제로 성공했는지 종료 코드로 알 수 없는 형태는 이어 써도 인정하지 않는다.
+        for command in (f"cd {tree}; cat {skill}", f"cd {tree} && cat {skill} | head -5", f"cd {tree} && cat {skill} || true",
+                        f"cd {tree} && echo {skill}", f"cat {skill}", f"cd {self.root} && cat {skill}"):
+            self.tool("post-tool", "Bash", {"command": command}, tool_response={"exit_code": 0})
+            self.assertIn("관련 SKILL.md 확인", self.edit(tree).stderr, command)
         # 2차 탐색: 작업 worktree로 위치를 옮긴 뒤 스킬과 코드를 읽으면 그 worktree의 근거가 된다.
         self.tool("post-tool", "Read", {"file_path": str(skill)}, cwd=tree, tool_response={"success": True})
         self.assertIn("역할별 재사용 자산·인접 구현 탐색", self.edit(tree).stderr)
         self.tool("post-tool", "Read", {"file_path": str(tree / "src/app.ts")}, cwd=tree, tool_response={"success": True})
         self.assertEqual(self.edit(tree).returncode, 0, self.edit(tree).stderr)
+
+    def test_chained_reads_after_cd_are_evidence_for_that_worktree(self) -> None:
+        # 11월 Claude orchest 세션: 하위 에이전트의 Bash는 호출마다 기본 checkout으로 돌아간다. 단독 cd 뒤의 읽기가
+        # 기본 checkout 근거로만 쌓여 Publisher가 source를 하나도 바꾸지 못했다.
+        tree = self.branch("A1")
+        (tree / "src").mkdir(exist_ok=True)
+        (tree / "src/app.ts").write_text("export const value = 1;\n")
+        self.session_documents("plan.md", "exploration.md")
+        self.event("user-prompt", prompt="진행")
+        skill = tree / ".agent-policy/common/skills/policy/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("정책 색인\n")
+        self.assertIn("관련 SKILL.md 확인", self.edit(tree).stderr)
+        command = f"cd {tree} && sed -n 1,40p {skill} && cat src/app.ts"
+        # 조회만 하는 명령이므로 쓰기 예약도 남기지 않는다.
+        self.assertEqual(self.tool("pre-tool", "Bash", {"command": command}, **self.GENERATOR).returncode, 0)
+        self.assertEqual(self.runner("writes", cwd=tree)["writes"], [])
+        self.tool("post-tool", "Bash", {"command": command}, tool_response={"exit_code": 0}, **self.GENERATOR)
+        self.assertEqual(self.edit(tree).returncode, 0, self.edit(tree).stderr)
+        # 이어 쓴 읽기는 이동한 worktree의 근거다. 기본 checkout의 근거가 되지 않는다.
+        self.assertIn("관련 SKILL.md 확인", self.edit(self.root).stderr)
+
+    def test_documented_shell_forms_match_the_guard(self) -> None:
+        # 문서마다 허용 형태가 달라 "실행 위치 미확인" 차단이 한 세션에서 68건 나왔다.
+        # 정본의 예시를 그대로 guard에 넣어 문서와 판정이 어긋나지 않게 한다.
+        text = (Path(__file__).resolve().parents[1] / "policy/common/CHILD_AGENT_CORE.template.md").read_text(encoding="utf-8")
+        tree = self.branch("A1", "src/a.ts")
+        forms = {"허용": [], "차단": []}
+        for kind, example in re.findall(r"^\s+- (허용|차단): `([^`]+)`", text, re.M):
+            forms[kind].append(example.replace("<worktree>", str(tree)).replace("<SKILL.md>", "src/a.ts"))
+        self.assertGreaterEqual(len(forms["허용"]), 3)
+        self.assertGreaterEqual(len(forms["차단"]), 3)
+        for kind, examples in forms.items():
+            for example in examples:
+                with self.subTest(kind=kind, example=example):
+                    result = self.tool("pre-tool", "Bash", {"command": example}, **self.WATCHER)
+                    self.assertEqual(result.returncode == 0, kind == "허용", result.stderr)
 
     def test_task_plan_must_be_a_session_plan_and_have_an_approval_region(self) -> None:
         self.branch("A1")
@@ -722,6 +802,318 @@ class WorkBoardTests(unittest.TestCase):
         plan.write_text("<!-- asan-plan:approval:start:v1 -->\n \n<!-- asan-plan:approval:end:v1 -->\n")
         self.assertIn("승인 영역", self.event("user-prompt", prompt="C 진행").stdout)
         self.assertIn("작업 C: plan.md 승인 영역", self.edit(tree).stderr)
+
+    def second_task(self, name: str, tree: Path) -> Path:
+        """같은 worktree를 작업 위치로 둔 또 하나의 작업."""
+        plan = self.root / f".claude/logs/sessions/current/tasks/{name}/plan.md"
+        plan.parent.mkdir(parents=True, exist_ok=True)
+        plan.write_text(self.PLAN.format(goal=f"{name} 구현"))
+        (plan.parent / "exploration.md").write_text("탐색 결과\n")
+        self.runner("board-set", "--task", name, "--title", name, "--stage", "working", "--branch", "A1",
+                    "--worktree", str(tree), "--plan", str(plan))
+        return plan
+
+    def test_shared_worktree_uses_the_task_this_session_approved(self) -> None:
+        # 11월 해커톤-내-참가: 같은 worktree에 열린 작업이 둘이면 세션 루트 계획으로 판정해 승인한 작업도 막혔다.
+        tree, _ = self.task("A")
+        self.second_task("B", tree)
+        self.session_documents("plan.md", "exploration.md")
+        self.event("user-prompt", prompt="진행")
+        # 어느 계획인지 모르면 세션 계획 승인으로 넘기지 않고 후보와 해소 방법을 알린다.
+        ambiguous = self.edit(tree)
+        self.assertEqual(ambiguous.returncode, 2)
+        self.assertIn("A, B", ambiguous.stderr)
+        self.assertIn("<작업 ID> 진행", ambiguous.stderr)
+        self.event("user-prompt", prompt="B 진행")
+        self.assertEqual(self.edit(tree).returncode, 0, self.edit(tree).stderr)
+        # 판정한 작업의 문서를 확인한다.
+        exploration = self.root / ".claude/logs/sessions/current/tasks/B/exploration.md"
+        exploration.write_text("")
+        self.assertIn("tasks/B", self.edit(tree).stderr)
+        exploration.write_text("탐색 결과\n")
+        # 승인한 계획이 바뀌면 그 작업의 재승인을 요구한다.
+        plan = self.root / ".claude/logs/sessions/current/tasks/B/plan.md"
+        plan.write_text(self.PLAN.format(goal="범위 확대"))
+        self.assertIn("작업 B의 계획 승인", self.edit(tree).stderr)
+        self.event("user-prompt", prompt="A B 진행")
+        self.assertIn("A, B", self.edit(tree).stderr)
+        self.runner("board-set", "--task", "A", "--stage", "cancelled")
+        self.assertEqual(self.edit(tree).returncode, 0, self.edit(tree).stderr)
+
+    def test_default_checkout_is_not_filled_in_as_another_sessions_workspace(self) -> None:
+        # 11월 news-공지: board-set이 기본 checkout을 다른 세션 작업의 작업 위치로 자동 기록해 이 세션의 수정이 막혔다.
+        plan = self.root / ".claude/logs/sessions/current/tasks/A/plan.md"
+        plan.parent.mkdir(parents=True)
+        plan.write_text(self.PLAN.format(goal="구현"))
+        (plan.parent / "exploration.md").write_text("탐색 결과\n")
+        base = dict(self.env)
+        for letter in "ab":
+            record = self.repository / f"assignments/{letter * 32}/assignment.json"
+            record.parent.mkdir(parents=True)
+            record.write_text(json.dumps({"id": letter * 32, "host": "claude", "repository": str(self.root / ".git"),
+                                          "role": "orchest", "environment": {}}))
+        self.env = dict(base, ASAN_AGENT_POLICY_ASSIGNMENT="a" * 32)
+        recorded = self.runner("board-set", "--task", "A", "--title", "A", "--stage", "working", "--branch", "sy-main",
+                               "--plan", str(plan))
+        self.assertEqual(recorded["task"]["worktree"], "")
+        self.ready()
+        # 기록한 세션은 그 checkout에서 자기 작업의 계획 승인으로 판정받는다.
+        self.assertIn("작업 A의 계획 승인", self.edit(self.root).stderr)
+        self.event("user-prompt", prompt="A 진행")
+        self.assertEqual(self.edit(self.root).returncode, 0, self.edit(self.root).stderr)
+        # 다른 세션은 자기 세션 계획으로 판정받는다.
+        self.env = dict(base, ASAN_AGENT_POLICY_ASSIGNMENT="b" * 32)
+        other = {**self.GENERATOR, "session_id": "claude-other"}
+        self.env["ASAN_SESSION_DIR"] = ".claude/logs/sessions/other"
+        directory = self.root / ".claude/logs/sessions/other"
+        directory.mkdir()
+        (directory / "plan.md").write_text(self.PLAN.format(goal="다른 작업"))
+        (directory / "exploration.md").write_text("탐색 결과\n")
+        for tool, args in (("Skill", {"skill": "policy"}), ("Read", {"file_path": str(self.root / "src/app.ts")})):
+            self.tool("post-tool", tool, args, tool_response={"success": True}, session_id="claude-other")
+        self.assertNotIn("작업 A", self.edit(self.root, **other).stderr)
+        self.assertIn("사용자 구현 승인", self.edit(self.root, **other).stderr)
+        # 위치를 명시하면 종전대로 어느 세션에나 그 작업의 승인을 요구한다.
+        self.runner("board-set", "--task", "A", "--worktree", str(self.root))
+        self.assertIn("작업 A의 계획 승인", self.edit(self.root, **other).stderr)
+
+    def test_board_output_is_compact_and_keeps_full_merge_order(self) -> None:
+        # 11월 시민참여-피그마: board-set 79회가 577K자였다. 닫힌 작업과 누적 history가 매번 출력됐다.
+        tree = self.branch("A1", "src/a.ts")
+        self.branch("B1")
+        self.seed_relations(("sy-main", None), ("A1", "sy-main"), ("B1", "sy-main"))
+        self.runner("board-set", "--task", "A", "--title", "A", "--stage", "planning", "--branch", "A1",
+                    "--scope", *[f"src/a{index}.ts" for index in range(40)])
+        self.runner("board-set", "--task", "B", "--title", "B", "--stage", "working", "--branch", "B1")
+        for stage in ("working", "reviewing", "working", "reviewing"):
+            result = self.runner("board-set", "--task", "A", "--stage", stage)
+        self.assertNotIn("history", result["task"])
+        self.assertNotIn("scope", result["task"], "바꾸지 않은 항목은 다시 출력하지 않습니다.")
+        self.assertEqual((result["task"]["stage"], result["task"]["worktree"]), ("reviewing", str(tree)))
+        self.assertIn("scope", self.runner("board-set", "--task", "A", "--scope", "src/a.ts")["task"])
+        stored = json.loads((self.repository / "work-board/v1/board.json").read_text())["tasks"]["A"]
+        self.assertEqual(len([item for item in stored["history"] if "stage" in item]), 5, "기록 자체는 줄이지 않습니다.")
+        self.runner("board-set", "--task", "B", "--stage", "cancelled")
+        board = self.runner("board")
+        self.assertEqual([task["id"] for task in board["tasks"]], ["A"])
+        self.assertEqual(board["closed_tasks"], 1)
+        self.assertEqual([task["id"] for task in self.runner("board", "--all")["tasks"]], ["A", "B"])
+        only = self.runner("board", "--task", "B")
+        self.assertEqual([task["id"] for task in only["tasks"]], ["B"])
+        # 하나만 보더라도 병합 순서는 전체를 보여 준다.
+        self.assertEqual(only["merge_order"], board["merge_order"])
+        self.assertIn("A1 → sy-main", only["merge_order"])
+        self.assertIn("현황판에 없는 작업", self.runner("board", "--task", "none", ok=False))
+
+    def test_large_search_output_suggests_narrowing_the_next_search(self) -> None:
+        # 11월 세션들: 조사 에이전트 검색 60회가 243K자였다. 지시문만으로는 지켜지지 않았다.
+        large = {"stdout": "src/app.ts:1: value\n" * 1000, "stderr": "", "interrupted": False}
+        for name, data in (("Bash", {"command": "grep -rn value src"}), ("Bash", {"command": "git grep -n value"}),
+                           ("Grep", {"pattern": "value", "output_mode": "content"})):
+            notice = self.tool("post-tool", name, data, tool_response=large, **self.WATCHER).stdout
+            hint = json.loads(notice)["hookSpecificOutput"]
+            self.assertEqual(hint["hookEventName"], "PostToolUse")
+            self.assertIn("grep -l", hint["additionalContext"])
+            self.assertNotIn("head", hint["additionalContext"], "잘라 내면 전수 조사에서 호출부가 빠집니다.")
+        small = {"stdout": "src/app.ts\n", "stderr": "", "interrupted": False}
+        self.assertEqual(self.tool("post-tool", "Bash", {"command": "grep -rln value src"}, tool_response=small).stdout, "")
+        self.assertEqual(self.tool("post-tool", "Bash", {"command": "cat src/app.ts"}, tool_response=large).stdout, "")
+        self.assertEqual(self.tool("post-tool", "Bash", {"command": "grep -rn value src"}, tool_response=large,
+                                   hook_event_name="PostToolUseFailure").stdout, "")
+        self.env["ASAN_AGENT_POLICY_ROLE"] = "logic"
+        self.assertEqual(self.tool("post-tool", "Bash", {"command": "grep -rn value src"}, tool_response=large).stdout, "")
+
+    def test_scratchpad_of_this_session_accepts_structured_writes(self) -> None:
+        # 11월 세션들: scratchpad에 쓰는 것이 막혀 Swagger 내용을 계획 문서에 옮겨 적었다.
+        scratch = self.base / "tmp"
+        pad = scratch / f"claude-{os.getuid()}/-repo/claude-test/scratchpad"
+        pad.mkdir(parents=True)
+        self.env["CLAUDE_CODE_TMPDIR"] = str(scratch)
+        write = lambda path, **who: self.tool("pre-tool", "Write", {"file_path": str(path), "content": "x"}, **who)
+        for who in ({}, self.WATCHER):
+            result = write(pad / "probe/check.mjs", **who)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.runner("writes")["writes"], [])
+        # 다른 세션의 scratchpad, scratchpad 밖, 링크로 빠져나간 경로, 그 안의 다른 저장소는 종전대로 막는다.
+        (pad / "link").symlink_to(self.base)
+        other = scratch / f"claude-{os.getuid()}/-repo/other-session/scratchpad/a.txt"
+        (pad / "nested/.git").mkdir(parents=True)
+        subprocess.run(["git", "init", "-q", str(pad / "nested")], check=True)
+        for path in (other, pad.parent / "a.txt", pad, pad / "link/a.txt", pad / "nested/a.txt", scratch / "a.txt",
+                     self.base / "outside.txt"):
+            self.assertEqual(write(path).returncode, 2, path)
+        # 링크가 프로젝트를 가리키면 실제 대상(source)으로 판정한다.
+        (pad / "source").symlink_to(self.root / "src")
+        self.assertEqual(write(pad / "source/app.ts").returncode, 2)
+        # scratchpad의 스크립트 실행은 종전대로 쓰기 예약 대상이다.
+        self.assertEqual(self.event("pre-tool", f"python3 -I {pad / 'probe/check.py'}").returncode, 0)
+        self.assertEqual(len(self.runner("writes")["writes"]), 1)
+
+    def test_asset_import_copies_one_approved_new_file(self) -> None:
+        # 11월 맵-인원수: 이미지 반입 수단이 없어 사용자가 직접 복사할 때까지 build가 막혔다.
+        source = self.base / "download/map.png"
+        source.parent.mkdir()
+        source.write_bytes(b"\x89PNG\r\n" + bytes(range(256)))
+        runner = f"python3 -I {self.runtime / 'git_operations.py'}"
+        arguments = ["asset-import", "--from", str(source), "--to", "src/shared/assets/map.png"]
+        child = self.event("pre-tool", f"{runner} {' '.join(arguments)}", **self.GENERATOR)
+        self.assertIn("하위 에이전트는", child.stderr)
+        self.assertEqual(self.event("pre-tool", f"{runner} {' '.join(arguments)}").returncode, 0)
+        def prepare() -> str:
+            result = subprocess.run([sys.executable, "-I", str(self.runtime / "git_operations.py"), *arguments],
+                                    cwd=self.root, env=self.env, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return json.JSONDecoder().raw_decode(result.stdout)[0]["id"]
+        def execute(identifier: str, approve: bool = True):
+            if approve:
+                asked = self.event("pre-tool", f"{runner} execute {identifier}")
+                self.assertIn('"ask"', asked.stdout, asked.stderr)
+                self.assertIn("src/shared/assets/map.png", asked.stdout)
+            return subprocess.run([sys.executable, "-I", str(self.runtime / "git_operations.py"), "execute", identifier],
+                                  cwd=self.root, env=self.env, text=True, capture_output=True)
+        identifier = prepare()
+        self.assertFalse((self.root / "src/shared/assets").exists(), "승인 전에는 복사하지 않습니다.")
+        self.assertNotEqual(execute(identifier, approve=False).returncode, 0)
+        self.assertEqual(execute(identifier).returncode, 0)
+        self.assertEqual((self.root / "src/shared/assets/map.png").read_bytes(), source.read_bytes())
+        # 새 파일만, 허용한 확장자와 src·public 아래로만, 원본이 승인한 내용과 같을 때만 복사한다.
+        fail = lambda origin, to: self.runner("asset-import", "--from", str(origin), "--to", to, ok=False)
+        self.assertIn("이미 있는 파일", fail(source, "src/shared/assets/map.png"))
+        script = self.base / "download/run.ts"
+        script.write_text("export {};\n")
+        self.assertIn("확장자", fail(script, "src/run.ts"))
+        self.assertIn("확장자", fail(source, "src/shared/assets/map.webp"))
+        for target in (".claude/logs/sessions/current/map.png", ".git/map.png", "map.png", "../map.png", str(self.base / "map.png")):
+            self.assertIn("src/ 또는 public/", fail(source, target), target)
+        (self.base / "download/link.png").symlink_to(source)
+        self.assertIn("일반 파일", fail(self.base / "download/link.png", "src/link.png"))
+        self.assertIn("일반 파일", fail(self.base / "download/none.png", "src/none.png"))
+        arguments[-1] = "src/shared/assets/second.png"
+        identifier = prepare()
+        source.write_bytes(b"changed")
+        denied = self.event("pre-tool", f"{runner} execute {identifier}")
+        self.assertIn("승인 후", denied.stdout + denied.stderr)
+        self.assertFalse((self.root / "src/shared/assets/second.png").exists())
+        (self.base / "outside").mkdir()
+        (self.root / "src/out").symlink_to(self.base / "outside")
+        self.assertIn("src/ 또는 public/", fail(source, "src/out/map.png"))
+        mutation = self.event("pre-tool", f"cp {source} src/copy.png")
+        self.assertIn("asset-import", mutation.stderr)
+
+    def test_raw_git_denial_teaches_the_runner_form_before_the_command(self) -> None:
+        # 11월 시민참여-피그마: commit마다 raw Git을 먼저 실행해 40번 막혔다. 마지막 줄은 그대로 복사해 실행한다.
+        denied = self.event("pre-tool", "git branch X").stderr
+        self.assertIn("prepare --host", denied)
+        last = denied.strip().splitlines()[-1]
+        self.assertTrue(last.startswith("보호 실행: cd -- "), last)
+        self.assertRegex(last, r"execute [a-f0-9]{32}$")
+
+    def test_section_index_outside_the_approval_region_keeps_the_approval(self) -> None:
+        tree, plan = self.task("A")
+        self.event("user-prompt", prompt="A 진행")
+        self.assertEqual(self.edit(tree).returncode, 0)
+        template = (Path(__file__).resolve().parents[1] / "policy/common/templates/plan.template.md").read_text(encoding="utf-8")
+        end = template.index("<!-- asan-plan:approval:end:v1 -->")
+        self.assertGreater(template.index("## 절 색인"), end)
+        plan.write_text(plan.read_text() + "\n## 절 색인 (해시 제외)\n\n| 절 | 대상 |\n")
+        self.assertEqual(self.edit(tree).returncode, 0, self.edit(tree).stderr)
+
+    PLANNER = {"agent_id": "agent-p", "agent_type": "asan-agent-policy:planner"}
+
+    def test_figma_publisher_needs_the_user_to_connect_it_in_this_session(self) -> None:
+        call = lambda kind, **extra: self.tool("pre-tool", "Agent", {"subagent_type": f"asan-agent-policy:{kind}",
+                                                                     "description": "UI", "prompt": "구현"}, **extra)
+        denied = call("publisher-figma")
+        self.assertEqual(denied.returncode, 2)
+        self.assertIn("`피그마 연결`", denied.stderr)
+        self.assertEqual(call("publisher").returncode, 0)
+        self.assertIn("publisher-figma", self.event("user-prompt", prompt="피그마 연결").stdout)
+        self.assertEqual(call("publisher-figma").returncode, 0)
+        self.event("user-prompt", prompt="다음 화면도 진행")
+        self.assertEqual(call("publisher-figma").returncode, 0, "연결은 세션 동안 유지됩니다.")
+        # 다른 세션에는 이어지지 않는다.
+        self.assertEqual(call("publisher-figma", session_id="claude-other").returncode, 2)
+        self.assertIn("해제했습니다", self.event("user-prompt", prompt="피그마 연결 해제").stdout)
+        self.assertEqual(call("publisher-figma").returncode, 2)
+        # Figma Publisher도 구현 에이전트다.
+        self.ready()
+        figma = {"agent_id": "agent-f", "agent_type": "asan-agent-policy:publisher-figma"}
+        self.assertEqual(self.edit(self.root, **figma).returncode, 0, self.edit(self.root, **figma).stderr)
+        self.env["ASAN_AGENT_POLICY_ROLE"] = "logic"
+        self.assertEqual(call("publisher-figma").returncode, 0, "오케스트레이션 세션에만 적용합니다.")
+
+    def test_children_write_only_the_documents_of_their_role(self) -> None:
+        base = self.root / ".claude/logs/sessions/current"
+        write = lambda name, who: self.tool("pre-tool", "Write", {"file_path": str(base / name), "content": "x"}, **who)
+        cases = {"plan.md": {"PLANNER"}, "tasks/A/exploration.md": {"PLANNER"}, "implementation-log.md": {"GENERATOR"},
+                 "tasks/A/review-log.md": {"WATCHER"}, "progress.md": {"PLANNER", "GENERATOR", "WATCHER"},
+                 "tasks/A/unknown/notes.md": {"PLANNER", "GENERATOR", "WATCHER"}, "final-summary.md": set(), "handoff.md": set()}
+        for name, allowed in cases.items():
+            for who in ("PLANNER", "GENERATOR", "WATCHER"):
+                with self.subTest(name=name, who=who):
+                    result = write(name, getattr(self, who))
+                    self.assertEqual(result.returncode == 0, who in allowed, result.stderr)
+                    if who not in allowed:
+                        self.assertIn("progress.md", result.stderr)
+            self.assertEqual(write(name, {}).returncode, 0, "부모는 제한하지 않습니다.")
+
+    def test_approved_plan_region_is_locked_until_the_user_allows_edits(self) -> None:
+        # 11월 Planner의 plan.md 재작성 46회 중 45회가 승인 기준을 바꿨다. 진행 기록 한 줄로도 작업 승인이 무효가 됐다.
+        tree, plan = self.task("A")
+        change = lambda old, new, **who: self.tool("pre-tool", "Edit", {"file_path": str(plan), "old_string": old,
+                                                                         "new_string": new}, **(who or self.PLANNER))
+        # 승인 전에는 자유롭게 고친다.
+        self.assertEqual(change("구현", "구현 1").returncode, 0)
+        self.event("user-prompt", prompt="A 진행")
+        locked = change("구현", "범위 확대")
+        self.assertEqual(locked.returncode, 2)
+        self.assertIn("`A 계획 수정`", locked.stderr)
+        self.assertIn("progress.md", locked.stderr)
+        self.assertEqual(change("구현", "범위 확대", **{}).returncode, 2, "부모도 같습니다.")
+        # 승인 영역 밖은 고칠 수 있다. 결과로 판정하므로 같은 승인 영역을 다시 쓰는 Write도 허용한다.
+        self.assertEqual(change("## 진행\n", "## 진행\n- 1단계 완료\n").returncode, 0)
+        rewrite = lambda content: self.tool("pre-tool", "Write", {"file_path": str(plan), "content": content}, **self.PLANNER)
+        self.assertEqual(rewrite(plan.read_text() + "추가\n").returncode, 0)
+        self.assertEqual(rewrite(self.PLAN.format(goal="다른 목표")).returncode, 2)
+        self.assertEqual(rewrite("# 표식을 지운 계획\n").returncode, 2)
+        self.assertEqual(self.tool("pre-tool", "MultiEdit", {"file_path": str(plan), "edits": [
+            {"old_string": "## 진행", "new_string": "## 진행 상황"}, {"old_string": "구현", "new_string": "확대"}]},
+            **self.PLANNER).returncode, 2)
+        self.assertIn("작업 A의 계획을 고칠 수 있습니다", self.event("user-prompt", prompt="A 계획 수정").stdout)
+        self.assertEqual(change("구현", "범위 확대").returncode, 0)
+        plan.write_text(self.PLAN.format(goal="범위 확대"))
+        self.assertIn("작업 A의 계획 승인", self.edit(tree).stderr)
+        self.event("user-prompt", prompt="A 진행")
+        self.assertEqual(self.edit(tree).returncode, 0)
+        self.assertEqual(change("범위 확대", "다시 확대").returncode, 2, "다시 승인하면 다시 잠깁니다.")
+
+    def test_approved_session_plan_is_locked_too(self) -> None:
+        self.ready()
+        plan = self.root / ".claude/logs/sessions/current/plan.md"
+        change = lambda: self.tool("pre-tool", "Edit", {"file_path": str(plan), "old_string": "세션 작업",
+                                                        "new_string": "다른 작업"}, **self.PLANNER)
+        self.assertIn("`계획 수정`", change().stderr)
+        self.event("user-prompt", prompt="계획 수정")
+        self.assertEqual(change().returncode, 0, change().stderr)
+        self.event("user-prompt", prompt="진행")
+        self.assertEqual(change().returncode, 2)
+        # 표식이 없는 이전 계획은 종전대로 고칠 수 있다.
+        plan.write_text("# 이전 계획\n세션 작업\n")
+        self.event("user-prompt", prompt="진행")
+        self.assertEqual(change().returncode, 0, change().stderr)
+
+    def test_task_plan_without_approval_markers_is_not_registered(self) -> None:
+        self.branch("A1")
+        plan = self.root / ".claude/logs/sessions/current/tasks/A/plan.md"
+        plan.parent.mkdir(parents=True)
+        plan.write_text("# 계획\n## 목표\n구현\n## 진행\n")
+        self.assertIn("승인 영역 표식", self.runner("board-set", "--task", "A", "--title", "A", "--stage", "planning",
+                                               "--plan", str(plan), ok=False))
+        plan.write_text(self.PLAN.format(goal="구현"))
+        self.runner("board-set", "--task", "A", "--title", "A", "--stage", "planning", "--plan", str(plan))
+        # 이미 등록한 계획은 다시 지정해도 막지 않는다.
+        plan.write_text("# 계획\n")
+        self.runner("board-set", "--task", "A", "--plan", str(plan))
 
     def test_worktree_without_board_task_keeps_session_plan_approval(self) -> None:
         self.session_documents("plan.md", "exploration.md")
@@ -806,7 +1198,8 @@ class WorkBoardTests(unittest.TestCase):
         self.assertNotIn("[WORK_BOARD]", self.event("session-start").stdout)
         # 현황판·지문·판정 명령과 작업별 산출물 폴더도 오케스트레이션 세션 전용이다.
         runner = f"python3 -I {self.runtime / 'git_operations.py'}"
-        for action in ("board", "fingerprint", "board-set --task A --stage planning"):
+        for action in ("board", "fingerprint", "board-set --task A --stage planning",
+                       f"asset-import --from {self.base / 'a.png'} --to src/a.png"):
             self.assertIn("오케스트레이션(orchest) 세션 전용 명령입니다", self.event("pre-tool", f"{runner} {action}").stderr)
         self.assertEqual(self.event("pre-tool", f"{runner} graph").returncode, 0)
         nested = self.tool("pre-tool", "Write", {"file_path": str(self.root / ".claude/logs/sessions/current/tasks/A/plan.md"), "content": "x"})

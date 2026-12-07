@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
 import time
@@ -221,6 +222,75 @@ def prepare_write_recovery(root: Path, cwd: Path, identifier: str, reason: str) 
     return save(root, operation)
 
 
+ASSET_SUFFIXES = {".png": (b"\x89PNG",), ".jpg": (b"\xff\xd8\xff",), ".jpeg": (b"\xff\xd8\xff",), ".gif": (b"GIF8",),
+                  ".webp": (b"RIFF",), ".avif": (), ".ico": (b"\x00\x00\x01\x00",), ".svg": (), ".woff": (b"wOFF",),
+                  ".woff2": (b"wOF2",), ".ttf": (), ".otf": (b"OTTO",), ".mp3": (), ".mp4": (), ".webm": (), ".pdf": (b"%PDF",),
+                  ".glb": (b"glTF",), ".lottie": ()}
+ASSET_ROOTS = ("src", "public")
+
+
+def asset_content(source: Path) -> bytes:
+    if not source.is_absolute() or source.is_symlink() or not source.is_file():
+        raise RuntimeError(f"반입할 원본은 절대 경로의 일반 파일이어야 합니다: {source}")
+    return source.read_bytes()
+
+
+def asset_destination(root: Path, worktree: Path, raw: str) -> Path:
+    """worktree의 src·public 아래 새 파일만 허용한다. 중간 경로의 링크로 벗어날 수 없다."""
+    message = f"반입 위치는 현재 worktree의 src/ 또는 public/ 아래 상대 경로여야 합니다: {raw}"
+    relative = Path(raw)
+    if relative.is_absolute() or ".." in relative.parts or len(relative.parts) < 2 or relative.parts[0] not in ASSET_ROOTS:
+        raise RuntimeError(message)
+    target = worktree / relative
+    if target.resolve() != worktree.resolve() / relative or _loader.load("project_boundary").foreign_repository(root, target):
+        raise RuntimeError(message)
+    if target.is_symlink() or target.exists():
+        raise RuntimeError(f"이미 있는 파일입니다. 반입은 새 파일만 만듭니다: {raw}")
+    return target
+
+
+def prepare_asset_import(root: Path, cwd: Path, source_value: str, destination: str) -> dict:
+    worktree = _loader.load("tool_paths").git_top_level(cwd)
+    if worktree is None or not git.same_git_repository(root, worktree):
+        raise RuntimeError("반입할 worktree를 작업 위치로 두고 실행하세요.")
+    source = Path(source_value).expanduser()
+    content = asset_content(source)
+    asset_destination(root, worktree, destination)
+    suffix = Path(destination).suffix.lower()
+    if suffix not in ASSET_SUFFIXES or source.suffix.lower() != suffix:
+        raise RuntimeError("원본과 반입 위치의 확장자가 같고 다음 중 하나여야 합니다: " + ", ".join(sorted(ASSET_SUFFIXES)))
+    if ASSET_SUFFIXES[suffix] and not content.startswith(ASSET_SUFFIXES[suffix]):
+        raise RuntimeError(f"파일 내용이 {suffix} 형식이 아닙니다: {source}")
+    import hashlib
+    operation = base(root, cwd, "asset-import")
+    operation.update(source=str(source), worktree=str(worktree), destination=Path(destination).as_posix(), size=len(content),
+                     sha256=hashlib.sha256(content).hexdigest(), branch=git.current_branch(worktree))
+    operation["fingerprint"] = relations.digest(operation)
+    return save(root, operation)
+
+
+def validated_asset(root: Path, operation: dict) -> tuple[Path, bytes]:
+    import hashlib
+    content, worktree = asset_content(Path(operation["source"])), Path(operation["worktree"])
+    if hashlib.sha256(content).hexdigest() != operation["sha256"]:
+        raise RuntimeError("승인 후 반입할 원본의 내용이 달라졌습니다. 다시 준비하세요.")
+    if git.current_branch(worktree) != operation["branch"]:
+        raise RuntimeError("승인 후 반입할 worktree의 branch가 달라졌습니다. 다시 준비하세요.")
+    return asset_destination(root, worktree, operation["destination"]), content
+
+
+def apply_asset_import(root: Path, operation: dict) -> None:
+    assert_idle(root, [Path(operation["worktree"])])
+    target, content = validated_asset(root, operation)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("xb") as stream:
+        try:
+            stream.write(content)
+        except OSError:
+            target.unlink()  # 방금 만든 불완전한 파일만 지운다. 남기면 같은 승인 작업을 다시 실행할 수 없다.
+            raise
+
+
 def prepare_cleanup(root: Path, cwd: Path, source: str, target: str) -> dict:
     return _loader.load("post_merge_cleanup").prepare(root, cwd, source, target)
 
@@ -293,6 +363,8 @@ def validate(root: Path, operation: dict) -> None:
                 raise RuntimeError("승인 후 worktree 생성 경로가 변경되었습니다. 다시 준비하세요.")
         if relations.read(root) != operation["graph"] or any(relations.oid(root, ref) != head for ref, head in operation["refs"].items()):
             raise RuntimeError("승인 후 브랜치 관계 또는 commit이 변경되었습니다.")
+    elif operation["kind"] == "asset-import":
+        validated_asset(root, operation)
     elif operation["kind"] == "write-recovery":
         pending = state.read(relations.directory(root) / "writes" / (operation["write_id"] + ".json"))
         location = Path(operation["pending"]["worktree"])
@@ -510,6 +582,44 @@ def archive(root: Path, candidate: Path, operation: dict, *, mirror: bool = True
     return {"files": manifest, "changes": relations.content_snapshot(candidate, logs=True)}
 
 
+# 명령 하나의 제한 시간(초). 직렬 테스트도 끝나도록 넉넉히 두고, 끝나지 않는 프로세스만 정리한다.
+VERIFICATION_LIMIT = 1800
+
+
+def run_verification(value: str, cwd: Path, limit: float = VERIFICATION_LIMIT) -> dict:
+    """검증 명령과 그 자식 프로세스를 한 묶음으로 실행한다. 중단되거나 시간을 넘기면 묶음 전체를 끝낸다."""
+    process = subprocess.Popen(shlex.split(value), cwd=cwd, text=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, start_new_session=True)
+
+    def stop() -> None:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            process.kill()
+
+    def interrupted(number, _frame):
+        raise SystemExit(128 + number)
+
+    previous = {number: signal.signal(number, interrupted) for number in (signal.SIGTERM, signal.SIGHUP)}
+    try:
+        stdout, stderr = process.communicate(timeout=limit)
+        return {"command": value, "exit_code": process.returncode, "stdout": stdout, "stderr": stderr}
+    except subprocess.TimeoutExpired:
+        stop()
+        try:
+            stdout, stderr = process.communicate(timeout=10)
+        except subprocess.TimeoutExpired:  # 묶음을 벗어난 프로세스가 출력을 쥐고 있어도 기다리지 않는다.
+            stdout, stderr = "", "묶음을 벗어난 프로세스가 출력을 닫지 않았습니다. 실제 종료를 확인하세요."
+        return {"command": value, "exit_code": 124, "timed_out": True, "stdout": stdout,
+                "stderr": f"{stderr}\n검증 명령이 제한 시간 {limit:g}초를 넘겨 자식 프로세스까지 종료했습니다."}
+    except BaseException:
+        stop()
+        raise
+    finally:
+        for number, handler in previous.items():
+            signal.signal(number, handler)
+
+
 def verify_and_archive(root: Path, operation: dict) -> None:
     target = Path(operation["target_worktree"])
     event = {"session_id": operation["id"], "tool_call_id": "verification"}
@@ -529,9 +639,7 @@ def _verify_and_archive(root: Path, operation: dict) -> None:
     before = {"head": git.head(target), "changes": relations.content_snapshot(target)}
     operation["verification_results"] = []
     for command_value in operation["evidence"]["verification"]:
-        result = subprocess.run(shlex.split(command_value), cwd=target, text=True, capture_output=True)
-        operation["verification_results"].append({"command": command_value, "exit_code": result.returncode,
-            "stdout": result.stdout, "stderr": result.stderr})
+        operation["verification_results"].append(run_verification(command_value, target))
         save(root, operation)
     success = all(item["exit_code"] == 0 for item in operation["verification_results"])
     if (relations.oid(root, operation["evidence"]["target"]) != operation["result"] or
@@ -666,6 +774,9 @@ def _execute(root: Path, identifier: str, execution_cwd: Path | None = None) -> 
                 save(root, operation)
                 apply_relation(root, operation)
                 operation["stage"] = "done"
+            elif operation["kind"] == "asset-import":
+                apply_asset_import(root, operation)
+                operation["stage"] = "done"
             elif operation["kind"] == "write-recovery":
                 (relations.directory(root) / "writes" / (operation["write_id"] + ".json")).unlink()
                 operation["stage"] = "done"
@@ -731,7 +842,7 @@ def _recover(root: Path, identifier: str, execution_cwd: Path) -> dict:
 
 
 # 실행 기록을 출력하는 동작. review는 보고 틀과 함께 따로 요약한다.
-OPERATION_OUTPUT = frozenset({"prepare", "complete", "cleanup", "relation", "write-recovery", "execute", "recover", "show"})
+OPERATION_OUTPUT = frozenset({"prepare", "complete", "cleanup", "relation", "asset-import", "write-recovery", "execute", "recover", "show"})
 
 
 def main() -> None:
@@ -765,7 +876,13 @@ def main() -> None:
                                           help="요약 대신 저장한 실행 기록·review 근거 전체를 출력합니다.")
     commands.add_parser("graph")
     board = commands.add_parser("board", help="브랜치 관계·병합 순서·작업 단계를 조회합니다. 권한을 만들지 않습니다.")
-    board.add_argument("--check", nargs="+", metavar="PATH", help="공용 항목을 바꿀 때 영향받는 작업과 다른 worktree의 참조 후보")
+    selection = board.add_mutually_exclusive_group()
+    selection.add_argument("--task", help="이 작업만 자세히 조회합니다. 병합 순서는 전체를 보여 줍니다.")
+    selection.add_argument("--all", action="store_true", help="닫힌 작업까지 모두 조회합니다.")
+    selection.add_argument("--check", nargs="+", metavar="PATH", help="공용 항목을 바꿀 때 영향받는 작업과 다른 worktree의 참조 후보")
+    asset = commands.add_parser("asset-import", help="이미지·폰트 같은 바이너리 새 파일 하나를 승인받아 worktree로 복사합니다.")
+    asset.add_argument("--from", dest="origin", required=True, help="반입할 원본의 절대 경로")
+    asset.add_argument("--to", required=True, help="현재 worktree의 src/ 또는 public/ 아래 새 파일의 상대 경로")
     board_set = commands.add_parser("board-set", help="작업의 단계·범위·대기를 기록합니다. Git 결과 단계는 실제 상태로 확인합니다.")
     board_set.add_argument("--task", required=True)
     for name in ("title", "stage", "branch", "worktree", "plan", "wait-for"):
@@ -810,11 +927,13 @@ def main() -> None:
     elif args.action == "relation":
         result = prepare_relation(root, cwd, args.relation_action, args.name, args.parent, args.fork,
                                   args.purpose or "", args.new_name, args.worktree)
+    elif args.action == "asset-import":
+        result = prepare_asset_import(root, cwd, args.origin, args.to)
     elif args.action == "graph":
         result = relations.read(root)
     elif args.action == "board":
         board_module = _loader.load("work_board")
-        result = board_module.check(root, cwd, args.check) if args.check else board_module.view(root)
+        result = board_module.check(root, cwd, args.check) if args.check else board_module.view(root, args.task, everything=args.all)
         if not args.check:
             # 구현 에이전트를 부르기 전에 작업별 승인 기록을 확인한다. 이 조회는 승인을 만들지 않는다.
             opened = [task for task in result["tasks"] if not task.get("closed")]

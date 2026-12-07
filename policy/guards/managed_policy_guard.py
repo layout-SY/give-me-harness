@@ -479,6 +479,9 @@ def dispatch(mode: str, host: str, event: dict[str, Any]) -> None:
         record_post_tool(event, repository_root(event), host)
         if branch_guard.SHARED_GIT_ACCESS:
             load_runtime_module("git_operations").complete_write(repository_root(event), event, host)
+            notice = load_runtime_module("pipeline").search_notice(event, host)
+            if notice:
+                _event_protocol.emit_post_tool_context(notice)
         return
     if mode != "pre-tool":
         raise SystemExit("지원하지 않는 guard mode입니다.")

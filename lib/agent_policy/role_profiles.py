@@ -149,6 +149,7 @@ PIPELINE_ROLES: Final = tuple(ORCHESTRATION_CONTRACT.get("roles", ()))
 PIPELINE_CHILD_ROLES: Final = {
     "planner": "orchest",
     "publisher": "ui",
+    "publisher-figma": "ui",
     "generator": "logic",
     "refactorer": "logic",
     "watcher": "review",

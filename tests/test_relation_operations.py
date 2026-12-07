@@ -10,6 +10,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from dataclasses import replace
 from unittest.mock import patch
@@ -65,6 +66,32 @@ class RelationOperationTests(unittest.TestCase):
                  "tool_name": tool, "tool_input": data or {"command": command}, "prompt": prompt}
         return subprocess.run([sys.executable, "-I", str(self.runtime / "managed_policy_guard.py"), mode, host],
             input=json.dumps(event), cwd=self.root, env=self.env, text=True, capture_output=True)
+
+    def test_verification_that_does_not_finish_is_stopped_with_its_children(self):
+        # 11월 시민참여-필터바: 종료되지 않은 테스트 프로세스가 하루 넘게 남았다. 검증 실행에는 제한 시간이 없었다.
+        operations = self.module("git_operations")
+        marker, script = self.base / "child.pid", self.base / "hang.py"
+        script.write_text("import subprocess, sys, time, pathlib\n"
+                          "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)'])\n"
+                          f"pathlib.Path({str(marker)!r}).write_text(str(child.pid))\n"
+                          "print('started', flush=True)\ntime.sleep(120)\n")
+        result = operations.run_verification(shlex.join([sys.executable, str(script)]), self.root, limit=3)
+        self.assertEqual((result["exit_code"], result["timed_out"]), (124, True))
+        self.assertIn("started", result["stdout"])
+        self.assertIn("3초", result["stderr"])
+        pid = int(marker.read_text())
+        for _ in range(50):
+            alive = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], text=True, capture_output=True).stdout.strip()
+            if not alive or alive.startswith("Z"):
+                break
+            time.sleep(0.1)
+        self.assertTrue(not alive or alive.startswith("Z"), alive)
+        # 정상 종료와 실패의 결과는 종전과 같다.
+        ok = operations.run_verification("git --version", self.root)
+        self.assertEqual((ok["exit_code"], "timed_out" in ok), (0, False))
+        self.assertIn("git version", ok["stdout"])
+        self.assertNotEqual(operations.run_verification("git no-such-command", self.root)["exit_code"], 0)
+        self.assertGreaterEqual(operations.VERIFICATION_LIMIT, 1200)
 
     def seed_tree(self):
         nodes = {}
@@ -711,12 +738,10 @@ class RelationOperationTests(unittest.TestCase):
         with patch.dict(os.environ, self.env, clear=True):
             operation = self.completion(operations, cleanup=True)
             operations.grant(self.root, operation, "codex", {"session_id": "one"})
-            original = operations.subprocess.run
-            def failed_check(args, **kwargs):
-                if args == ["git", "diff", "--check"]:
-                    return subprocess.CompletedProcess(args, 1, "existing validation failure", "")
-                return original(args, **kwargs)
-            with patch.object(operations.subprocess, "run", side_effect=failed_check):
+            # 제한 시간을 넘긴 검증도 실패한 검증과 같다. 병합은 보존하고 정리를 보류한다.
+            failed = {"command": "git diff --check", "exit_code": 124, "timed_out": True,
+                      "stdout": "existing validation failure", "stderr": ""}
+            with patch.object(operations, "run_verification", return_value=failed):
                 result = operations.execute(self.root, operation["id"], self.root)
             self.assertEqual(result["stage"], "cleanup-deferred")
             self.assertEqual(self.git("rev-parse", "A"), tip)

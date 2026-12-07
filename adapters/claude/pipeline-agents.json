@@ -1,14 +1,20 @@
 {
   "planner": {
-    "tools": "Read, Grep, Glob, Bash, Write",
-    "extra": "## Claude Code 도구\n\n- `Write`는 자기 산출물(`plan.md`, `exploration.md`)을 작성할 때만 사용한다."
+    "tools": "Read, Grep, Glob, Bash, Edit, Write",
+    "extra": "## Claude Code 도구\n\n- `Write`와 `Edit`는 자기 산출물(`plan.md`, `exploration.md`, `progress.md`, `unknown/`)에만 사용한다. 처음 작성할 때는 `Write`, 고칠 때는 바뀌는 절만 `Edit`로 고친다.\n- 승인된 `plan.md`의 승인 영역은 고치지 않는다. 바꿔야 하면 수정안을 부모에게 반환한다."
   },
   "watcher": {
-    "tools": "Read, Grep, Glob, Bash, Write",
-    "extra": "## Claude Code 도구\n\n- `Write`는 자기 세션의 리뷰 문서를 작성할 때만 사용한다."
+    "tools": "Read, Grep, Glob, Bash, Edit, Write",
+    "extra": "## Claude Code 도구\n\n- `Write`와 `Edit`는 자기 리뷰 문서(`review-log.md`, `progress.md`, `unknown/`)에만 사용한다. 재검토 결과는 기존 절을 지우지 않고 `Edit`로 덧붙인다."
   },
   "publisher": {
+    "tools": "Read, Grep, Glob, Bash, Edit, Write, Skill",
+    "extra": "## Claude Code의 Figma 연결\n\n- 이 에이전트에는 Figma 도구가 없다. Figma 도구 정의만으로도 호출마다 약 17~19K 토큰이 들기 때문이다.\n- 디자인을 Figma와 대조해야 하는 항목이면 추측으로 화면을 만들지 않고, 그 항목과 필요한 Figma 노드·채널을 부모에게 반환한다. 부모는 사용자가 `피그마 연결`을 입력한 세션에서 `publisher-figma`에 그 항목을 맡긴다."
+  },
+  "publisher-figma": {
+    "base": "publisher",
+    "description": "Figma 디자인과 대조해야 하는 UI 항목을 구현합니다. 사용자가 이 세션에서 `피그마 연결`을 입력한 뒤에만 호출할 수 있습니다.",
     "tools": "Read, Grep, Glob, Bash, Edit, Write, Skill, mcp__TalkToFigma",
-    "extra": "## Claude Code의 Figma 연결\n\n- 중앙 launcher는 `orchest` 세션에도 TalkToFigma MCP를 제공한다. `project-ui` 스킬에는 `ui` 세션 기준으로 적혀 있지만 연결 확인·WebSocket·채널 참가 절차는 그대로 따른다.\n- 세션에 MCP가 연결되면 Figma 디자인을 읽어 UI 계약의 근거로 사용한다.\n- MCP 도구가 로드되지 않았거나 채널이 없으면 추측으로 화면을 만들지 않고 연결 단계와 필요한 채널을 부모에게 반환한다."
+    "extra": "## Claude Code의 Figma 연결\n\n- 중앙 launcher는 `orchest` 세션에도 TalkToFigma MCP를 제공한다. `project-ui` 스킬에는 `ui` 세션 기준으로 적혀 있지만 연결 확인·WebSocket·채널 참가 절차는 그대로 따른다.\n- 계획이 Figma 대조를 배정한 항목만 맡는다. 그 밖의 UI 항목은 Figma 없는 `publisher`가 맡는다.\n- 세션에 MCP가 연결되면 Figma 디자인을 읽어 UI 계약의 근거로 사용한다.\n- MCP 도구가 로드되지 않았거나 채널이 없으면 추측으로 화면을 만들지 않고 연결 단계와 필요한 채널을 부모에게 반환한다."
   }
 }

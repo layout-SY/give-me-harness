@@ -11,7 +11,8 @@
     "board-set",
     "board-wait",
     "fingerprint",
-    "verdict"
+    "verdict",
+    "asset-import"
   ],
   "work_board": {
     "access": "coordination-record-only",
@@ -50,6 +51,7 @@
   "pipeline": {
     "implementers": [
       "publisher",
+      "publisher-figma",
       "generator",
       "refactorer"
     ],
@@ -58,8 +60,23 @@
       "claude"
     ],
     "direct_edit_phrase": "직접 수정 승인",
+    "figma": {
+      "agent": "publisher-figma",
+      "phrase": "피그마 연결",
+      "cancel_phrase": "피그마 연결 해제"
+    },
     "direct_edit_scope": "until-next-user-prompt",
     "commit": "watcher-pass-for-current-fingerprint",
+    "artifact_writers": {
+      "planner": ["plan.md", "exploration.md", "progress.md", "unknown/"],
+      "publisher": ["implementation-log.md", "progress.md", "unknown/"],
+      "publisher-figma": ["implementation-log.md", "progress.md", "unknown/"],
+      "generator": ["implementation-log.md", "progress.md", "unknown/"],
+      "refactorer": ["implementation-log.md", "progress.md", "unknown/"],
+      "watcher": ["review-log.md", "progress.md", "unknown/"],
+      "evaluator": ["evaluation-log.md", "progress.md", "unknown/"]
+    },
+    "plan_edit_phrase": "계획 수정",
     "documents": {
       "source": [
         "plan.md",

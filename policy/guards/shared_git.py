@@ -268,7 +268,7 @@ def git_denial(event: dict, root: Path, host: str, command: str, cwd: Path) -> s
     return None
 
 
-PIPELINE_RUNNER_ACTIONS = frozenset({"board", "board-set", "board-wait", "fingerprint", "verdict"})
+PIPELINE_RUNNER_ACTIONS = frozenset({"board", "board-set", "board-wait", "fingerprint", "verdict", "asset-import"})
 CHILD_RUNNER_ACTIONS = frozenset({"show", "graph", "writes", "board", "board-wait", "fingerprint", "verdict"})
 CHILD_GIT_DENIAL = ("하위 에이전트는 Git 변경과 현황판 갱신을 실행하지 않습니다. 필요한 명령·작업 위치·대상·영향을 "
                     "부모에게 반환하세요. 부모가 사용자 승인 후 실행합니다. Git 조회는 가능합니다.")
@@ -323,11 +323,36 @@ def child_agent(event: dict) -> str:
     return value if isinstance(value, str) else ""
 
 
+def session_scratchpad(event: dict, host: str, raw: str, cwd: Path) -> bool:
+    """host가 이 세션에 준 임시 폴더 안의 파일인지. 링크를 따라간 실제 대상으로 판정한다."""
+    session = event.get("session_id")
+    if host != "claude" or not isinstance(session, str) or not re.fullmatch(r"[0-9A-Za-z-]+", session):
+        return False
+    try:
+        candidate = Path(raw).expanduser()
+        target = (candidate if candidate.is_absolute() else cwd / candidate).resolve()
+        base = Path(os.environ.get("CLAUDE_CODE_TMPDIR") or "/tmp").resolve() / f"claude-{os.getuid()}"
+        parts = target.relative_to(base).parts
+    except (OSError, RuntimeError, ValueError):
+        return False
+    # <임시 폴더>/claude-<uid>/<프로젝트>/<세션>/scratchpad/<파일>
+    if len(parts) < 4 or parts[1] != session or parts[2] != "scratchpad":
+        return False
+    probe = target.parent
+    while not probe.exists() and probe != probe.parent:
+        probe = probe.parent
+    return branch.git_common_directory(probe) is None
+
+
 def pre_tool(event: dict, root: Path, host: str) -> None:
     tool = paths.normalized_tool_name(event)
     data = event.get("tool_input") or {}
     command = str(data.get("command") or "")
     shell = tool in config.SHELL_TOOLS
+    denial = _loader.load("pipeline").agent_call_denial(event, root, host)
+    if denial:
+        protocol.emit_denial(host, denial)
+        return
     event_cwd = Path(str(event.get("cwd") or root))
     cwd = paths.shell_working_directory(event_cwd, data)
     operations = _loader.load("git_operations")
@@ -412,6 +437,9 @@ def pre_tool(event: dict, root: Path, host: str) -> None:
                     message += "\n".join(f"{key}: {operation['report'][key]}" for key in operations.review.REPORT_FIELDS)
                 elif operation["kind"] == "relation":
                     message += f"\n관계 변경: {operation['action']} {operation['name']} → {operation.get('parent') or operation.get('new_name') or ''}"
+                elif operation["kind"] == "asset-import":
+                    message += (f"\n파일 반입: {operation['source']}\n→ {operation['worktree']}/{operation['destination']} "
+                                f"({operation['size']:,} bytes, SHA-256 {operation['sha256']})\n새 파일만 복사하며 기존 파일을 덮어쓰지 않습니다.")
                 elif operation["kind"] == "write-recovery":
                     message += f"\n결과 미확인 도구 정리: {operation['write_id']}\n종료 확인 근거: {operation['reason']}"
                 elif operation["kind"] == "cleanup":
@@ -437,7 +465,7 @@ def pre_tool(event: dict, root: Path, host: str) -> None:
                 else:
                     protocol.emit_operation_approval(host, message + "\n명령 실행 승인으로 답하세요. 구현 승인은 별개입니다.")
                 return
-            if invocation[0] not in {"prepare", "review", "complete", "cleanup", "relation", "show", "graph", "writes", "write-recovery",
+            if invocation[0] not in {"prepare", "review", "complete", "cleanup", "relation", "asset-import", "show", "graph", "writes", "write-recovery",
                                      "board", "board-set", "board-wait", "fingerprint", "verdict"}:
                 protocol.emit_denial(host, "지원하지 않는 보호 실행기 동작입니다.")
             return
@@ -460,6 +488,8 @@ def pre_tool(event: dict, root: Path, host: str) -> None:
     raw_targets = paths.structured_targets(data) if tool in config.STRUCTURED_MUTATION_TOOLS else []
     if tool in {"apply_patch", "patch"}:
         raw_targets.extend(paths.patch_targets(command))
+    if raw_targets and all(session_scratchpad(event, host, raw, cwd) for raw in raw_targets):
+        return  # 저장소 밖 임시 파일이다. source·산출물 검사와 쓰기 예약의 대상이 아니다.
     for raw in raw_targets:
         context = paths.repository_target(root, raw, cwd)
         if context is None:
@@ -467,14 +497,18 @@ def pre_tool(event: dict, root: Path, host: str) -> None:
             return
         denial = protected_path(*context, host, event, selecting=True)
         if not denial and context[1].startswith(artifacts.artifact_sessions_prefix(host)):
-            denial = artifacts.artifact_layout_denial(*context, host)
+            denial = (artifacts.artifact_layout_denial(*context, host)
+                      or _loader.load("pipeline").artifact_write_denial(event, host, *context)
+                      or approval.plan_lock_denial(event, context[0], host, context[0] / context[1]))
         if denial:
             protocol.emit_denial(host, denial)
             return
         contexts.append(context)
     if shell:
         if paths.has_non_git_shell_mutation(command):
-            protocol.emit_denial(host, "파일 변경은 대상이 명확한 Edit/Write/apply_patch 도구를 사용하세요.")
+            protocol.emit_denial(host, "파일 변경은 대상이 명확한 Edit/Write/apply_patch 도구를 사용하세요."
+                + (" 이미지·폰트 같은 바이너리 반입은 보호 실행기의 `asset-import --from <원본> --to <src 또는 public 아래 새 파일>`로 준비해 승인받습니다."
+                   if _loader.load("pipeline").active() else ""))
             return
         for raw in paths.shell_redirect_targets(command):
             target = paths.resolved_shell_target(root, data, raw)
@@ -528,14 +562,18 @@ def pre_tool(event: dict, root: Path, host: str) -> None:
         operation = operations.prepare_git(root, cwd, command, host, event)
         # PreToolUse cannot hold a lock across native execution. Route through
         # the bundled runner instead of claiming this check closes that race.
-        protocol.emit_denial(host, "Git 변경은 승인 후 실제 실행 직전에 재검사하는 보호 실행기를 사용하세요.\n"
+        # 마지막 줄은 그대로 복사해 실행한다. 안내는 그 앞에 둔다.
+        protocol.emit_denial(host, "Git 변경은 승인 후 실제 실행 직전에 재검사하는 보호 실행기를 사용하세요. "
+            f"다음부터는 raw Git을 먼저 실행하지 말고 보호 실행기의 `prepare --host {host} --command '<git 명령>'`으로 준비합니다."
+            + (" 작업 branch·worktree는 부모 관계까지 함께 기록하는 `relation --action create`로 만드세요."
+               if any(item.arguments[:2] == ("worktree", "add") for item in branch.git_invocations(root, command, cwd) or ()) else "") + "\n"
             + "작업 위치: " + str(cwd) + "\n보호 실행: " + operations.command(operation))
         return
     artifacts.reserve_binding(event, root, host)
     if contexts:
         operations.reserve_write(root, event, host, [target for target, _ in contexts])
     elif shell and not branch._git_commands(command):
-        reads = {"cat", "head", "tail", "sed", "rg", "grep", "ls", "pwd", "find", "wc", "which", "type", "ps", "file",
+        reads = {"cd", "cat", "head", "tail", "sed", "rg", "grep", "ls", "pwd", "find", "wc", "which", "type", "ps", "file",
                  "shasum", "sha1sum", "sha256sum", "sha512sum", "md5", "md5sum", "od", "cmp", "stat"}
         commands = branch.shell_command_contexts(command, cwd) or ()
         if any(Path(words[0]).name not in reads and not _xxd_reads(words) for _, words in commands):

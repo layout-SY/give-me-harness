@@ -296,10 +296,13 @@ def _runtime_root(host: str, policy_root: Path) -> Path:
 CLAUDE_PIPELINE_AGENTS: Final = CENTRAL_ROOT / "adapters/claude/pipeline-agents.json"
 
 
-def _pipeline_agent(relative: str, content: str, host: str) -> str:
-    """adapter의 형식(이름·설명)에 공통 원본의 역할 본문과 계약을 넣은 파이프라인용 정의."""
-    name = Path(relative).stem
-    body = agent_contracts()[name]
+def _pipeline_agent(relative: str, content: str, host: str, variant: str | None = None) -> str:
+    """adapter의 형식(이름·설명)에 공통 원본의 역할 본문과 계약을 넣은 파이프라인용 정의.
+
+    variant는 같은 역할 본문에 도구만 다른 Claude 전용 정의다(예: Figma 도구가 있는 publisher-figma).
+    """
+    name = variant or Path(relative).stem
+    body = agent_contracts()[Path(relative).stem]
     if relative.endswith(".toml"):
         legacy = tomllib.loads(content)
         return "".join(f"{key} = {json.dumps(legacy[key], ensure_ascii=False)}\n" for key in ("name", "description")) \
@@ -310,6 +313,9 @@ def _pipeline_agent(relative: str, content: str, host: str) -> str:
     header, extra = front.group(0), ""
     if host == "claude":
         override = read_json(CLAUDE_PIPELINE_AGENTS).get(name) or {}
+        if variant:
+            header = re.sub(r"(?m)^name: .*$", "name: " + variant, header, count=1)
+            header = re.sub(r"(?m)^description: .*$", "description: " + override["description"], header, count=1)
         if override.get("tools"):
             header, count = re.subn(r"(?m)^tools: .*$", "tools: " + override["tools"], header)
             if count != 1:
@@ -324,6 +330,7 @@ def _bind_agent(
     host: str,
     role: str | None,
     policy_root: Path,
+    variant: str | None = None,
 ) -> bytes:
     """파이프라인 세션에서만 host가 읽는 자식 정의를 계약 본문과 번들 경로로 만든다.
 
@@ -332,8 +339,8 @@ def _bind_agent(
     """
     if role not in PIPELINE_ROLES:
         return rendered[relative]
-    text = _pipeline_agent(relative, rendered[relative].decode("utf-8"), host)
-    text = text.replace("{{SESSION_BINDING}}", _session_binding(role, Path(relative).stem, rendered))
+    text = _pipeline_agent(relative, rendered[relative].decode("utf-8"), host, variant)
+    text = text.replace("{{SESSION_BINDING}}", _session_binding(role, variant or Path(relative).stem, rendered))
     text = text.replace(".agent-policy/runtime/", f"{_runtime_root(host, policy_root)}/")
     text = text.replace(".agent-policy/common/", f"{policy_root}/.agent-policy/common/")
     return text.encode("utf-8")
@@ -381,7 +388,7 @@ def _injection_preamble(
 상세 계약은 `.agent-policy/common/skills/policy/task-role-routing/references/orchestration.md`에 있다. 이 세션의 부모는 조율만 한다. source를 직접 수정하지 않고 아래 순서대로 하위 에이전트를 호출한다. 한 단계의 문서가 없으면 다음 단계가 훅에서 막힌다. 문서 위치는 세션 산출물 폴더이며, 현황판에 계획을 등록한 작업은 `tasks/<작업 ID>/`다.
 
 1. **Planner(1차)**를 호출해 계획에 필요한 만큼만 조사하고 `plan.md`를 작성하게 한다. 계획에는 작업 branch·worktree와 작업 항목별 변경 종류·담당 하위 에이전트가 있어야 한다. 사용자 승인을 받고 승인된 branch·worktree를 만든다.
-2. **Planner(2차)**를 작업 worktree 절대 경로와 함께 호출한다. Planner는 `cd <worktree>`로 작업 위치를 옮긴 뒤 스킬과 대상 코드를 읽고 `exploration.md`를 작성한다. source 수정을 허용하는 근거는 그 worktree 안에서 읽은 것만 인정된다. 계획과 다른 사실이 나오면 계획을 고쳐 다시 승인받는다. 계획을 세운 worktree에서 그대로 구현하는 작업은 1차와 2차를 한 번에 할 수 있다.
+2. **Planner(2차)**를 작업 worktree 절대 경로와 함께 호출한다. Planner는 `cd <worktree> && …` 형태로 그 worktree에서 스킬과 대상 코드를 읽고 `exploration.md`를 작성한다. source 수정을 허용하는 근거는 그 worktree 안에서 읽은 것만 인정된다. 계획과 다른 사실이 나오면 계획을 고쳐 다시 승인받는다. 계획을 세운 worktree에서 그대로 구현하는 작업은 1차와 2차를 한 번에 할 수 있다.
 3. 계획의 배정대로 **Publisher**(UI·스타일), **Generator**(로직), **Refactorer**(로직의 구조 정리)를 호출한다. 각 에이전트는 `implementation-log.md`에 변경과 검증을 기록한다.
 4. 포맷과 lint·test·build를 마친 뒤 **Watcher**를 호출한다. Watcher는 `review-log.md`를 작성하고 `{runner} verdict --result PASS|FAIL --start <시작 지문>`으로 판정을 기록한다. FAIL이면 수정 요구를 해당 구현 에이전트에 전달하고 다시 검토받는다.
 5. 미커밋 상태로 사용자에게 알린다. 커밋은 현재 내용과 일치하는 Watcher PASS가 있어야 준비된다. 검토 뒤에 포맷하거나 수정하면 다시 검토받는다.
@@ -389,20 +396,34 @@ def _injection_preamble(
 
 - 호스트가 하위 에이전트 호출을 식별하면({', '.join(pipeline.get('child_identifying_hosts', ()))}) 부모와 Planner·Watcher의 source 쓰기를 guard가 거부한다. 그렇지 않은 호스트에서도 같은 계약을 지킨다.
 - 사용자가 `{pipeline.get('direct_edit_phrase', '')}`을 입력한 경우에만 그 응답 동안 부모가 source를 직접 수정할 수 있다. 다음 사용자 입력에서 다시 막힌다. 이 예외를 먼저 요청하거나 전제로 계획하지 않는다.
+- Figma 디자인과 대조해야 하는 UI 항목은 `publisher-figma`에 맡긴다. Figma 도구 정의 때문에 호출마다 약 17~19K 토큰이 들므로 사용자가 이 세션에서 `{(pipeline.get('figma') or {}).get('phrase', '')}`을 입력한 뒤에만 호출할 수 있다. 입력 전이거나 대조가 필요 없는 항목은 Figma 없는 `publisher`에 맡긴다. Claude Code 세션에만 해당한다.
+- 계획과 진행 상황을 나눈다. 작업 계획의 `plan.md`에는 승인 영역 표식이 있어야 현황판에 등록된다. 이 세션이 승인한 계획의 승인 영역은 사용자가 `<작업 ID> {pipeline.get('plan_edit_phrase', '')}`(세션 계획은 `{pipeline.get('plan_edit_phrase', '')}`)을 입력하기 전에는 guard가 막는다. 고친 뒤에는 다시 승인받는다. 단계·완료 항목·막힌 점은 같은 폴더의 `progress.md`에 적는다.
+- 하위 에이전트는 자기 역할의 세션 문서만 쓴다. Planner는 `plan.md`·`exploration.md`, 구현 에이전트는 `implementation-log.md`, Watcher는 `review-log.md`를 쓰고 `progress.md`와 `unknown/`은 모두 쓴다. `final-summary.md`·`handoff.md`는 부모가 쓴다.
 - 작은 수정이라도 하위 에이전트 호출을 생략하지 않는다. 생략이 필요해 보이면 이유와 방안을 사용자에게 제시하고 선택을 받는다.
 
 ### 하위 에이전트 호출 비용
 
 차단되거나 중단된 하위 호출과 큰 컨텍스트의 재개는 비용을 그대로 버린다. 상세는 위 계약 문서의 같은 제목 절에 있다.
 
-- worktree를 만들었거나 그 worktree에 commit한 직후에는 부모가 그 worktree에서 근거를 먼저 기록한다. `cd <worktree>`를 단독으로 실행하고 해당 `SKILL.md` 하나와 대상 source 파일 하나의 앞부분을 각각 읽은 뒤 하위 에이전트를 호출한다.
+- worktree를 만들었거나 그 worktree에 commit한 직후에는 부모가 그 worktree에서 근거를 먼저 기록한다. `cd <worktree> && sed -n 1,40p <SKILL.md> && sed -n 1,40p <대상 source>` 한 명령으로 해당 `SKILL.md` 하나와 대상 source 파일 하나의 앞부분을 읽은 뒤 하위 에이전트를 호출한다. `;`·`|`·`||`를 섞으면 근거가 되지 않는다.
 - 추적 중인 파일의 삭제는 계획에 부모의 Git 작업으로 넣는다. 구현 에이전트가 참조를 정리하면 부모가 보호 실행기로 `git rm -- <경로>`를 승인받아 실행한다. 셸 `rm`은 모든 호출에서 막힌다.
 - 지시문에 `plan.md`·`exploration.md`의 내용을 다시 풀어 쓰지 않고 경로와 절 번호로 가리킨다.
 - 테스트 실패 수정처럼 입력이 작은 후속 작업은 이전 하위 에이전트를 재개하지 않고 실패 목록과 대상 경로만 담아 새 하위 에이전트를 호출한다.
+- 구현이 크면 계획의 구현 묶음마다 새 Generator·Publisher를 호출한다. 묶음 하나가 약 60응답을 넘지 않게 나누고, 앞 묶음의 결과는 `implementation-log.md`의 절로 가리킨다. 같은 worktree의 묶음은 순차로 진행한다. 한 묶음으로 끝나는 작은 작업은 나누지 않는다.
+- 서로 독립인 Read·Grep·Glob은 한 응답에 5~8개씩 묶는다. Bash는 묶지 않는다. 검색은 `grep -l`로 파일 목록부터 좁힌다.
 - Planner 2차의 수정안과 질문은 한 번에 받아 사용자 결정을 모은 뒤 계획을 한 번만 갱신한다.
 - 부모가 lint·test·build를 실행했으면 실행한 명령, 검증 결과와 그때의 지문을 Watcher에 전달한다.
 - host가 사용 한도 임박을 알렸거나 직전 하위 에이전트가 한도로 중단됐으면 새 하위 에이전트를 호출하지 않는다. 현재 단계를 현황판과 문서에 남기고 사용자에게 알린다.
 - 하위 에이전트의 보고에서 결과·변경 경로·검증·질문·Git 요청만 남기고, 큰 명령 출력은 파일로 남겨 필요한 부분만 읽는다.
+
+### Git 변경의 명령 형태
+
+raw Git 변경을 먼저 실행하면 매번 막힌 뒤 같은 작업을 다시 준비하게 된다. 처음부터 다음 형태로 준비하고, 출력 마지막 줄의 명령을 그대로 실행해 승인받는다.
+
+- 작업 branch·worktree 생성: `{runner} relation --action create --name <branch> --parent <직접 부모> --fork <부모의 현재 commit> --purpose <목적>`. 부모가 등록되지 않았으면 `relation --action register`로 부모를 먼저 등록한다. raw `git worktree add`는 부모 관계를 남기지 않아 병합 전에 따로 등록해야 한다.
+- stage·commit: 작업 worktree에서 `{runner} prepare --host {host} --command 'git add -- <경로> && git commit -m "<메시지>"'`
+- 완료: `{runner} review --source <branch> --target <직접 부모> --strategy <ff-only|merge> --verify-command '<명령>' --cleanup` → 보고 틀을 채워 `{runner} complete --review <ID> --report-json '<JSON>'` → `{runner} execute <ID>`
+- 이미지·폰트 같은 바이너리 새 파일 반입: 작업 worktree에서 `{runner} asset-import --from <원본 절대 경로> --to <src 또는 public 아래 상대 경로>`. 부모만 실행하며 덮어쓰지 않는다. 반입은 Watcher 검토 전에 한다.
 
 ### 토큰 사용량 분석
 
@@ -411,10 +432,10 @@ def _injection_preamble(
 
 ### 현황판과 하위 에이전트 호출
 
-- 작업 현황판(브랜치·워크트리 관계, 병합 순서, 작업 단계) 조회: `{runner} board`. 공용 항목의 영향 범위 확인: `{runner} board --check <경로>`. 단계·범위 갱신: `{runner} board-set --task <작업 ID> --stage <단계>`. 선행 작업 대기: `{runner} board-wait --task <작업 ID>`. 대기는 기본으로 선행 작업의 커밋에서 풀린다. 병합 후 이어가야 하면 `{runner} board-set --task <작업 ID> --wait-for <선행 ID> --until merged --into <병합 대상 branch>`로 등록한다. 검토 지문: `{runner} fingerprint`. 현황판은 쓰기 권한이나 소유권을 만들지 않는다.
+- 작업 현황판(브랜치·워크트리 관계, 병합 순서, 작업 단계) 조회: `{runner} board`(열린 작업), `{runner} board --task <작업 ID>`(한 작업), `{runner} board --all`(닫힌 작업 포함). 공용 항목의 영향 범위 확인: `{runner} board --check <경로>`. 단계·범위 갱신: `{runner} board-set --task <작업 ID> --stage <단계>`. 선행 작업 대기: `{runner} board-wait --task <작업 ID>`. 대기는 기본으로 선행 작업의 커밋에서 풀린다. 병합 후 이어가야 하면 `{runner} board-set --task <작업 ID> --wait-for <선행 ID> --until merged --into <병합 대상 branch>`로 등록한다. 검토 지문: `{runner} fingerprint`. 현황판은 쓰기 권한이나 소유권을 만들지 않는다.
 - `review`·`complete`·`execute`·`show`는 요약만 출력한다. 충돌 여부는 `text_preview`, 미처리 형제는 `pending_siblings`, 실행 명령은 마지막 줄에 있다. 전체 근거는 `{runner} show <ID> --detail`로 필요할 때만 본다.
 - 대기가 풀리면 안내된 변경 파일만 다시 조사해 계획을 갱신한다. 이미 조사한 내용은 다시 조사하지 않으며 구현은 갱신한 계획의 승인 후 진행한다.
-- 여러 작업을 함께 진행하면 작업마다 `{artifact_root}/<세션>/tasks/<작업 ID>/plan.md`를 작성해 `{runner} board-set --task <작업 ID> --plan <경로>`로 등록한다. 등록된 worktree의 source 변경은 사용자의 `<작업 ID> 진행` 승인이 있어야 하며(여러 작업은 `<ID> <ID> 진행` 또는 한 줄에 하나씩), 일반 `진행`은 작업 계획을 승인하지 않는다. 승인을 요청할 때 작업 ID와 계획을 구분해 제시한다. 계획을 고친 뒤나 구현 에이전트를 호출하기 전에 `{runner} board`의 작업별 `approval.status`가 `approved`인지 확인한다.
+- 여러 작업을 함께 진행하면 작업마다 `{artifact_root}/<세션>/tasks/<작업 ID>/plan.md`를 작성해 `{runner} board-set --task <작업 ID> --plan <경로>`로 등록한다. 등록된 worktree의 source 변경은 사용자의 `<작업 ID> 진행` 승인이 있어야 하며(여러 작업은 `<ID> <ID> 진행` 또는 한 줄에 하나씩), 일반 `진행`은 작업 계획을 승인하지 않는다. 같은 worktree를 쓰는 열린 작업이 둘 이상이면 이 세션이 승인한 작업 하나로 판정하고, 정할 수 없으면 막는다. 기본 checkout은 자동으로 작업 위치가 되지 않으므로 다른 세션과 구분해 쓸 때는 작업마다 worktree를 만든다. 승인을 요청할 때 작업 ID와 계획을 구분해 제시한다. 계획을 고친 뒤나 구현 에이전트를 호출하기 전에 `{runner} board`의 작업별 `approval.status`가 `approved`인지 확인한다.
 - 하위 에이전트를 호출할 때 작업 ID, 작업 worktree 절대 경로, 작업 범위, 확정된 결정과 산출물 위치를 지시에 포함한다. 하위 에이전트가 반환한 미확정 질문은 사용자에게 묻고 답변을 해당 작업자에게 전달한다. Git 변경은 하위 에이전트가 요청만 반환하고 부모가 사용자 승인 후 실행한다.
 
 """
@@ -604,6 +625,11 @@ def _render_claude_files(
         elif relative.startswith(".claude/agents/"):
             files["plugin/agents/" + relative.removeprefix(".claude/agents/")] = _bind_agent(
                 relative, rendered, "claude", role, bundle_root / "policy")
+            if role in PIPELINE_ROLES:
+                for variant, override in read_json(CLAUDE_PIPELINE_AGENTS).items():
+                    if override.get("base") == Path(relative).stem:
+                        files[f"plugin/agents/{variant}.md"] = _bind_agent(
+                            relative, rendered, "claude", role, bundle_root / "policy", variant)
 
     for relative, content in rendered.items():
         if relative.startswith(".agent-policy/runtime/"):
