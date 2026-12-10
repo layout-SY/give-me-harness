@@ -44,6 +44,9 @@
       }
     },
     "ec": {
+      "model": {
+        "forms": "src/features/ec/model/forms.ts"
+      },
       "ui": {
         "EcPages-test": "src/features/ec/ui/EcPages.test.tsx",
         "cart": {
@@ -51,6 +54,8 @@
           "ec-cart-css": "src/features/ec/ui/cart/ec-cart.css"
         },
         "checkout": {
+          "EcCheckoutPage": "src/features/ec/ui/checkout/EcCheckoutPage.tsx",
+          "EcCheckoutPage-test": "src/features/ec/ui/checkout/EcCheckoutPage.test.tsx",
           "ec-checkout-css": "src/features/ec/ui/checkout/ec-checkout.css"
         },
         "market": {
@@ -133,7 +138,11 @@
     "ec": {
       "model": {
         "presentation": "src/pages/ec/model/presentation.ts",
+        "useEcCheckoutController": "src/pages/ec/model/useEcCheckoutController.ts",
         "useEcControllers-test": "src/pages/ec/model/useEcControllers.test.tsx"
+      },
+      "ui": {
+        "EcRoutes": "src/pages/ec/ui/EcRoutes.tsx"
       }
     },
     "manage": {
@@ -164,6 +173,18 @@
       "accordion": {
         "accordion": "src/shared/ui/accordion/accordion.tsx",
         "accordion-css": "src/shared/ui/accordion/accordion.css"
+      },
+      "address-search": {
+        "address-search-css": "src/shared/ui/address-search/address-search.css",
+        "address-search-popup": "src/shared/ui/address-search/address-search-popup.tsx",
+        "address-search-popup-test": "src/shared/ui/address-search/address-search-popup.test.tsx",
+        "address-search-types": "src/shared/ui/address-search/address-search.types.ts",
+        "dir": "src/shared/ui/address-search/",
+        "index": "src/shared/ui/address-search/index.ts",
+        "to-address-search-result": "src/shared/ui/address-search/to-address-search-result.ts",
+        "to-address-search-result-test": "src/shared/ui/address-search/to-address-search-result.test.ts",
+        "use-address-search-popup": "src/shared/ui/address-search/use-address-search-popup.ts",
+        "use-address-search-popup-test": "src/shared/ui/address-search/use-address-search-popup.test.ts"
       },
       "chip-group": {
         "chip-group": "src/shared/ui/chip-group/chip-group.tsx",

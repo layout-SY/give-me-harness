@@ -5,7 +5,7 @@ description: {{PROJECT_NAME}}의 공용 로딩 스피너 Loading(HeroUI Spinner 
 
 # Loading
 
-2026-12-08 `sy-main` `4f123ca`(회의 입장 로딩 오버레이 병합, `label` 추가)에서 확인했다. 사용 전 현재 worktree의 파일·계약을 다시 확인한다. admin-ui의 같은 이름 문서는 `isOverlay` prop을 가진 다른 계약이다.
+2026-12-08 `sy-main` `4f123ca`(회의 입장 로딩 오버레이 병합, `label` 추가)에서 확인했고, 2026-12-10 `e25d6b1`에서 Loading 파일이 그대로이고 주소 검색 팝업이 사용처로 더해진 것을 확인했다. 사용 전 현재 worktree의 파일·계약을 다시 확인한다. admin-ui의 같은 이름 문서는 `isOverlay` prop을 가진 다른 계약이다.
 
 ## 대상
 
@@ -15,7 +15,7 @@ description: {{PROJECT_NAME}}의 공용 로딩 스피너 Loading(HeroUI Spinner 
 - `{{PATH:common:shared.ui.loading.index}}`
 - `{{PATH:user-ui:shared.ui.loading.loading-test}}`
 - 의존: `@heroui/react` `Spinner`(선언 `^3.2.3`, 설치본 3.2.3). HeroUI 쪽 계약은 공통 HeroUI 라이브러리 문서의 user-ui `Spinner(Loading)` 절도 함께 본다.
-- 사용처: `4f123ca` 기준 29개 파일(EC·시민참여·문의·해커톤·ACP·회의 예약·회의 입장). `label`을 쓰는 곳은 `{{PATH:user-ui:features.meeting.ui.room.DeviceCheckView}}` 하나다.
+- 사용처: `e25d6b1` 기준 30개 파일(EC·시민참여·문의·해커톤·ACP·회의 예약·회의 입장·주소 검색 팝업). `label`을 쓰는 곳은 `{{PATH:user-ui:features.meeting.ui.room.DeviceCheckView}}` 하나다.
 
 ## 공개 import
 
@@ -24,7 +24,7 @@ import Loading from "~/shared/ui/loading";
 ```
 
 - index가 `loading.css`·`loading.custom.css`를 import한다. 새 코드는 index 경로로 가져온다.
-- `~/shared/ui/loading/loading`을 직접 import하면 CSS를 받지 않는다. `4f123ca` 기준 회의 예약 4곳(page `MeetingEntryRoute.tsx`·`MeetingReserveRoute.tsx`, feature `MeetingReservationDetailPage.tsx`·`MeetingReservationListPage.tsx`)이 직접 import한다. 같은 번들의 다른 모듈이 index를 불러오지 않으면 스타일이 빠질 수 있다(화면 영향은 확인하지 않았다). 정리는 별도 작업이다.
+- `~/shared/ui/loading/loading`을 직접 import하면 CSS를 받지 않는다. `e25d6b1` 기준 회의 예약 4곳(page `MeetingEntryRoute.tsx`·`MeetingReserveRoute.tsx`, feature `MeetingReservationDetailPage.tsx`·`MeetingReservationListPage.tsx`)이 직접 import한다. 같은 번들의 다른 모듈이 index를 불러오지 않으면 스타일이 빠질 수 있다(화면 영향은 확인하지 않았다). 정리는 별도 작업이다.
 
 ```sh
 git grep -n 'shared/ui/loading/loading"' -- src
@@ -66,6 +66,6 @@ git grep -n 'shared/ui/loading/loading"' -- src
 ## 함께 고칠 테스트
 
 - `{{PATH:user-ui:shared.ui.loading.loading-test}}`(jsdom 3건): label 없음(루트 class 정확히 `loading-component`, 자식 1개, 스피너 `aria-label="Loading"`), 공백 label, label 있음(수정자 class, 문구 `role="status"`, 스피너 `aria-hidden`).
-- label 없는 DOM(`.loading-component` 또는 `.loading-component [role='status']`)을 확인하는 회귀 테스트: `{{PATH:user-ui:features.hackathon.ui.dir}}`의 `HackathonApplyPage`·`HackathonDetailPage`·`HackathonMainPage`·`HackathonResultPage`·`HackathonSubmitPage`·`MySubmissionPage` `.test.tsx` 6곳, `{{PATH:user-ui:features.acp.ui.innovation.InnovationView-test}}`, `{{PATH:user-ui:features.acp.ui.smart-pole.SmartPoleView-test}}`, `{{PATH:user-ui:pages.meeting-reservation.ui.MeetingEntryRoute-test}}`.
+- label 없는 DOM(`.loading-component` 또는 `.loading-component [role='status']`)을 확인하는 회귀 테스트: `{{PATH:user-ui:features.hackathon.ui.dir}}`의 `HackathonApplyPage`·`HackathonDetailPage`·`HackathonMainPage`·`HackathonResultPage`·`HackathonSubmitPage`·`MySubmissionPage` `.test.tsx` 6곳, `{{PATH:user-ui:features.acp.ui.innovation.InnovationView-test}}`, `{{PATH:user-ui:features.acp.ui.smart-pole.SmartPoleView-test}}`, `{{PATH:user-ui:pages.meeting-reservation.ui.MeetingEntryRoute-test}}`, `{{PATH:user-ui:shared.ui.address-search.address-search-popup-test}}`(준비 전 로딩 표시).
 - label 사용처: `{{PATH:user-ui:features.meeting.ui.room.DeviceCheckView-test}}`(오버레이 문구·status·스피너 `aria-hidden`).
 - 흰 스피너와 dim 대비, 모션 감소 시 회전 정지는 화면에서 확인한다.

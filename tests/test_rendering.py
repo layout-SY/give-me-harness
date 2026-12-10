@@ -434,6 +434,24 @@ class RenderingTests(unittest.TestCase):
             self.assertIn("| `loading/loading.tsx` |", heroui)
             self.assertNotIn("](../../components/loading", heroui)
 
+    def test_user_ui_address_search_overlay_and_common_postcode_library_are_registered(self) -> None:
+        # 12-10: 주소 검색 팝업은 user-ui overlay, react-daum-postcode는 embla처럼 공통 libraries의 user-ui 절에 둔다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        component = ".agents/skills/reference/components/address-search/SKILL.md"
+        self.assertIn(component, user)
+        self.assertNotIn(component, admin)
+        self.assertIn("src/shared/ui/address-search/address-search-popup.tsx", user[component].decode())
+        library = ".agents/skills/reference/libraries/react-daum-postcode/SKILL.md"
+        for rendered in (user, admin):
+            self.assertIn(library, rendered)
+            index = rendered[".agents/skills/reference/libraries/SKILL.md"].decode()
+            self.assertIn("](react-daum-postcode/SKILL.md)", index)
+            # 공통 문서는 admin-ui에도 렌더되므로 user-ui 전용 overlay 문서로 링크하지 않는다.
+            self.assertNotIn("](../../components/address-search", rendered[library].decode())
+        # sy-main에 병합되지 않은 새 창 hook 파일을 경로로 등록하지 않는다.
+        self.assertNotIn("use-address-search.ts", user[component].decode())
+
     def test_project_overlay_is_rendered_with_project_metadata(self) -> None:
         # 공통 reference의 라이브러리·컴포넌트도 하위 폴더를 사용한다.
         # 디렉터리 깊이가 아닌 실제 프로젝트 overlay 원본을 검증한다.
