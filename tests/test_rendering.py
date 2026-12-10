@@ -416,6 +416,24 @@ class RenderingTests(unittest.TestCase):
         # heroui 문서는 admin-ui에도 렌더되므로 user-ui 전용 문서로 링크하지 않는다.
         self.assertNotIn("](../../components/chip-group", heroui)
 
+    def test_user_ui_loading_overlay_keeps_admin_ui_loading_contract_separate(self) -> None:
+        # 12-08: user-ui Loading의 label 계약은 user-ui overlay에 두고, 같은 이름의 admin-ui 문서(isOverlay)와 섞지 않는다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        entry = ".agents/skills/reference/components/loading/SKILL.md"
+        user_loading = user[entry].decode()
+        admin_loading = admin[entry].decode()
+        self.assertIn("loading-component--labeled", user_loading)
+        self.assertIn("src/shared/ui/loading/loading.test.tsx", user_loading)
+        self.assertNotIn("isOverlay`", user_loading.split("## 대상")[1])
+        self.assertIn("isOverlay", admin_loading)
+        self.assertNotIn("loading-component--labeled", admin_loading)
+        for rendered in (user, admin):
+            heroui = rendered[".agents/skills/reference/libraries/heroui/SKILL.md"].decode()
+            self.assertIn("### Spinner(Loading)", heroui)
+            self.assertIn("| `loading/loading.tsx` |", heroui)
+            self.assertNotIn("](../../components/loading", heroui)
+
     def test_project_overlay_is_rendered_with_project_metadata(self) -> None:
         # 공통 reference의 라이브러리·컴포넌트도 하위 폴더를 사용한다.
         # 디렉터리 깊이가 아닌 실제 프로젝트 overlay 원본을 검증한다.

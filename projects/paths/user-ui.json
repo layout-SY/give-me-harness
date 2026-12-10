@@ -13,6 +13,14 @@
     "acp": {
       "api": {
         "acp-api": "src/features/acp/api/acp.api.ts"
+      },
+      "ui": {
+        "innovation": {
+          "InnovationView-test": "src/features/acp/ui/innovation/InnovationView.test.tsx"
+        },
+        "smart-pole": {
+          "SmartPoleView-test": "src/features/acp/ui/smart-pole/SmartPoleView.test.tsx"
+        }
       }
     },
     "auth": {
@@ -89,6 +97,14 @@
       "dir": "src/features/meeting/",
       "hook": {
         "dir": "src/features/meeting/hook/"
+      },
+      "ui": {
+        "meeting-css": "src/features/meeting/ui/meeting.css",
+        "room": {
+          "DeviceCheckView": "src/features/meeting/ui/room/DeviceCheckView.tsx",
+          "DeviceCheckView-test": "src/features/meeting/ui/room/DeviceCheckView.test.tsx",
+          "meeting-room-css": "src/features/meeting/ui/room/meeting-room.css"
+        }
       }
     },
     "withdraw": {
@@ -126,6 +142,11 @@
       },
       "ui": {
         "InquiryRoutes": "src/pages/manage/ui/InquiryRoutes.tsx"
+      }
+    },
+    "meeting-reservation": {
+      "ui": {
+        "MeetingEntryRoute-test": "src/pages/meeting-reservation/ui/MeetingEntryRoute.test.tsx"
       }
     },
     "withdraw": {
@@ -170,6 +191,9 @@
       },
       "load-error": {
         "load-error-css": "src/shared/ui/load-error/load-error.css"
+      },
+      "loading": {
+        "loading-test": "src/shared/ui/loading/loading.test.tsx"
       },
       "quantity-stepper": {
         "quantity-stepper": "src/shared/ui/quantity-stepper/quantity-stepper.tsx",

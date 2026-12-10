@@ -124,7 +124,7 @@ picker 루트와 닫힘:
 
 ### 확인 범위
 
-2026-10-23 사용자 프로젝트 `sy-main` `fe49b87`을 확인했다. 선언은 `@heroui/react ^3.2.3`, package-lock.json과 설치본은 `@heroui/react`·`@heroui/styles` 모두 **3.2.3**이다. `{{PATH:user-ui:index-css}}`에서 `@heroui/react/styles`를 import한다. 화면(feature·page·app)은 HeroUI를 직접 import하지 않는다. `{{PATH:common:shared.ui.dir}}`의 어댑터가 HeroUI를 감싼다. 이 문서는 `button`·`icon-button`(`fe49b87`)과 `text-area`(2026-10-27 `5db3f5b`) 어댑터를 확인했다. 2026-11-10 `sy-main` `ce0f151`에서 `drawer`(`1935f32`), `text-input`, `dropdown` 어댑터와 `icon-button`의 입력 매핑을 확인했다(버전 동일). 2026-11-19 `sy-main` `44531e1`에서 EC 어댑터 `accordion`·`quantity-stepper`·`chip-group`(`b52a5bc` 이후 변경 없음)을 확인했다(버전 동일). 2026-11-30 `sy-main` `ab84302`에서 `chip-group`의 휠 변환·스크롤바 변경(`65da877`)을 확인했다(버전 동일). `44531e1`의 `choice-card-group`은 HeroUI가 아니라 `react-aria-components`(선언 `^1.20.0`, 설치본 1.20.0)의 `RadioGroup`·`Radio`를 직접 감싸므로 이 문서의 계약 대상이 아니다. 그 밖의 어댑터(`date-picker`, `date-range-picker`, `toggle-switch`, `tabs`, `pagination` 등)는 실제 파일을 읽고 판단한다.
+2026-10-23 사용자 프로젝트 `sy-main` `fe49b87`을 확인했다. 선언은 `@heroui/react ^3.2.3`, package-lock.json과 설치본은 `@heroui/react`·`@heroui/styles` 모두 **3.2.3**이다. `{{PATH:user-ui:index-css}}`에서 `@heroui/react/styles`를 import한다. 화면(feature·page·app)은 HeroUI를 직접 import하지 않는다. `{{PATH:common:shared.ui.dir}}`의 어댑터가 HeroUI를 감싼다. 이 문서는 `button`·`icon-button`(`fe49b87`)과 `text-area`(2026-10-27 `5db3f5b`) 어댑터를 확인했다. 2026-11-10 `sy-main` `ce0f151`에서 `drawer`(`1935f32`), `text-input`, `dropdown` 어댑터와 `icon-button`의 입력 매핑을 확인했다(버전 동일). 2026-11-19 `sy-main` `44531e1`에서 EC 어댑터 `accordion`·`quantity-stepper`·`chip-group`(`b52a5bc` 이후 변경 없음)을 확인했다(버전 동일). 2026-11-30 `sy-main` `ab84302`에서 `chip-group`의 휠 변환·스크롤바 변경(`65da877`)을 확인했다(버전 동일). 2026-12-08 `sy-main` `4f123ca`에서 `loading` 어댑터(`Spinner`)와 선택 prop `label`을 확인했다(버전 동일). `44531e1`의 `choice-card-group`은 HeroUI가 아니라 `react-aria-components`(선언 `^1.20.0`, 설치본 1.20.0)의 `RadioGroup`·`Radio`를 직접 감싸므로 이 문서의 계약 대상이 아니다. 그 밖의 어댑터(`date-picker`, `date-range-picker`, `toggle-switch`, `tabs`, `pagination` 등)는 실제 파일을 읽고 판단한다.
 
 ### 어댑터 계약
 
@@ -140,6 +140,7 @@ picker 루트와 닫힘:
 | `accordion/accordion.tsx` | `items`(`{ id, title, content }`) → `Accordion.Item id`·`Trigger`·`Body`; `allowsMultipleExpanded`(기본 false) 그대로 전달; `variant`(`divided`/`card`, 기본 divided) → 루트 class `shared-accordion--<variant>`, `card`면 `hideSeparator`; `marker?` → 제목 앞 `aria-hidden` 표식. 비제어형. 아래 `### Accordion` 참조 |
 | `quantity-stepper/quantity-stepper.tsx` | HeroUI `NumberField`. `value`·`label`(→ `aria-label`)·`onChange` 필수; `min`(기본 1) → `minValue`; `max?` → `maxValue`(없으면 상한 없음); `disabled` → `isDisabled`; `formatOptions={{ maximumFractionDigits: 0 }}`. 유한한 숫자만 `onChange`로 전달. 아래 `### QuantityStepper` 참조 |
 | `chip-group/chip-group.tsx` | HeroUI `TagGroup`·`Tag`, `selectionMode="single"`·`disallowEmptySelection`. `value`(`TValue \| null`) → `selectedKeys`; `onChange(value)`는 현재 값과 다른 항목을 골랐을 때만; `disabled` → 모든 항목 `disabledKeys`; `layout`(`scroll`/`wrap`, 기본 scroll) → class. 아래 `### ChipGroup` 참조 |
+| `loading/loading.tsx` | `Spinner size="lg" color="accent"`를 `.loading-component`(absolute 전체 채움·가운데·`pointer-events: none`, z-index 900)로 감싼다. `label?`이 비어 있지 않으면 루트에 `loading-component--labeled`, `Spinner`에 `aria-hidden="true"`, 아래 `<p class="loading-component__label" role="status">`. 없으면 이전과 같은 DOM. admin-ui의 `isOverlay` 계약과 다르다. 아래 `### Spinner(Loading)` 참조 |
 
 ```tsx
 import Button from "~/shared/ui/button/button";
@@ -259,6 +260,15 @@ import TextInput from "~/shared/ui/text-input/text-input";
 - `chip-group.css`(layer 밖): `scroll`은 한 줄 `overflow-x: auto`이고 스크롤바는 터치·비마우스 환경에서 숨기고 마우스 환경(`(hover: hover) and (pointer: fine)`)에서 6px(Firefox는 `thin`)로 보인다. `wrap`은 줄바꿈이다. 칩은 최소 높이 40px·둥근 테두리, `[data-selected]`는 `--accent` 배경·흰 글자, `[data-disabled]`는 opacity 0.45, `[data-focus-visible]`는 outline이다. HeroUI `size`·`variant`를 넘기지 않아 기본 `tag--md`·`tag--default` class 위를 덮는다.
 - `scroll` 배치는 목록이 넘칠 때 `TagGroup.List`의 `ref`에 등록한 네이티브 `wheel` 리스너(`passive: false`)로 세로 휠을 가로 스크롤로 바꾼다. `ctrl`·`shift`·가로 우세 입력과 스크롤 끝은 브라우저 기본 동작에 맡긴다.
 
+### Spinner(Loading)
+
+2026-12-08 `sy-main` `4f123ca`의 `{{PATH:common:shared.ui.loading.loading}}`·`{{PATH:common:shared.ui.loading.loading-css}}`, 설치본 `@heroui/react` 3.2.3 `dist/components/spinner/spinner.js`, `@heroui/styles` 3.2.3 `dist/components/spinner.css`를 확인했다. 공용 계약·사용 예시·테스트는 user-ui의 컴포넌트 참고 문서 `component-loading`에 있다(admin-ui의 같은 이름 문서는 `isOverlay` 계약이다).
+
+- 공개 import는 `~/shared/ui/loading`(default)이다. index가 `loading.css`·`loading.custom.css`를 import하므로 `~/shared/ui/loading/loading` 직접 import는 CSS를 받지 않는다.
+- `Spinner` 루트는 `<span role="status" aria-label="Loading" data-slot="spinner">`이고 안의 svg는 `aria-hidden`이다. 나머지 props를 기본값 뒤에 펼치므로 `aria-hidden`·`aria-label`을 덮을 수 있다. 어댑터는 `label`이 있을 때만 `aria-hidden="true"`를 넘겨 문구 요소가 status를 맡게 한다.
+- 스타일: `.spinner`는 `inline-flex size-6 animate-spin-fast motion-reduce:animate-none`(모션 감소 시 회전 정지), `.spinner--lg`는 `size-8`(32px)이다. 색 변형은 `accent`(`color: var(--accent)`)·`current`(`inherit`)·`danger`·`success`·`warning`이다. 어댑터는 `accent`로 고정하므로 색은 사용하는 쪽 범위의 `--accent` 재정의로 바꾼다(`.ec-app`, 회의 입장 오버레이 `.meeting-room__entering-overlay`의 `--accent: var(--text-on-dark)`).
+- 회전 애니메이션은 spinner span에 걸린다. 공용 `Popup`의 닫힘 처리(`completeAfterAnimation`)는 dialog 요소 자신의 `getAnimations()`만 보므로 안의 스피너가 닫힘을 늦추지 않는다.
+
 ### 적용되지 않는 선택자
 
 `ce0f151` 기준 `.heroui-button`을 대상으로 한 다음 규칙은 적용되지 않는다. 정리는 별도 작업이며 정리 후 이 목록을 갱신한다. `screen.css`의 앱바 규칙은 `7c22acb`에서 `.cp-app-bar .button`으로 고쳐져 목록에서 뺐다.
@@ -278,4 +288,4 @@ import TextInput from "~/shared/ui/text-input/text-input";
 
 ### 변경·검증
 
-버전 갱신 시 생성 클래스 이름, 크기 utility, layer 순서와 disabled·pending·접근 가능한 이름을 확인한다. 크기 덮어쓰기는 640px·768px 경계 양쪽 화면에서 확인하며 빌드 통과만으로 화면 검증을 완료 처리하지 않는다. Drawer는 ESC·배경 클릭·닫기 버튼 닫힘, 포커스 복귀, z-index와 셸 정렬을 함께 확인한다. TextInput은 `InputGroup` slot 이름과 `data-invalid` 표시를 확인한다. Accordion·QuantityStepper에는 전용 jsdom 테스트가 없다(`44531e1`, `ab84302`에서도 같다). ChipGroup의 휠 변환·같은 값 재선택 무시는 `chip-group.test.tsx`(`ab84302`)가 검사한다. NaN 무시, 같은 값 재선택 무시, 펼침 계약을 바꿀 때는 테스트를 먼저 더한다. 펼침 전환, indicator 크기, 칩 가로 스크롤, 수량 버튼 disabled 표시는 화면에서 확인한다.
+버전 갱신 시 생성 클래스 이름, 크기 utility, layer 순서와 disabled·pending·접근 가능한 이름을 확인한다. 크기 덮어쓰기는 640px·768px 경계 양쪽 화면에서 확인하며 빌드 통과만으로 화면 검증을 완료 처리하지 않는다. Drawer는 ESC·배경 클릭·닫기 버튼 닫힘, 포커스 복귀, z-index와 셸 정렬을 함께 확인한다. TextInput은 `InputGroup` slot 이름과 `data-invalid` 표시를 확인한다. Accordion·QuantityStepper에는 전용 jsdom 테스트가 없다(`44531e1`, `ab84302`에서도 같다). ChipGroup의 휠 변환·같은 값 재선택 무시는 `chip-group.test.tsx`(`ab84302`)가 검사한다. Spinner(Loading)는 `loading.test.tsx`(`4f123ca`)가 label 없음·공백·있음의 DOM·`role`·`aria-hidden`을 검사하고, `.loading-component [role='status']`를 찾는 기존 화면 테스트(해커톤 6곳, ACP 2곳, `MeetingEntryRoute.test.tsx`)가 label 없는 DOM을 확인한다. 버전 갱신 때 `Spinner`의 `role`·`aria-label` 기본값, props 펼침 순서, `motion-reduce` 처리, 색 변형 이름을 확인한다. NaN 무시, 같은 값 재선택 무시, 펼침 계약을 바꿀 때는 테스트를 먼저 더한다. 펼침 전환, indicator 크기, 칩 가로 스크롤, 수량 버튼 disabled 표시는 화면에서 확인한다.
