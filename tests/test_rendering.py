@@ -452,6 +452,25 @@ class RenderingTests(unittest.TestCase):
         # sy-main에 병합되지 않은 새 창 hook 파일을 경로로 등록하지 않는다.
         self.assertNotIn("use-address-search.ts", user[component].decode())
 
+    def test_admin_ui_response_validation_exception_is_documented_with_its_helper(self) -> None:
+        # 12-10: admin-ui 운영 빌드의 응답 검증 완화는 공통 전송 계약의 admin-ui 예외 절과 utils helper 문서로 남긴다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        helper = ".agents/skills/reference/utils/response-schema-parse/SKILL.md"
+        transport = ".agents/skills/recipe/api-authoring/references/transport-contracts.md"
+        for rendered in (user, admin):
+            self.assertIn(helper, rendered)
+            self.assertIn("](response-schema-parse/SKILL.md)", rendered[".agents/skills/reference/utils/SKILL.md"].decode())
+            contract = rendered[transport].decode()
+            self.assertIn("### 응답 검증의 환경 예외(admin-ui)", contract)
+            self.assertIn("user-ui에는 이 예외와 helper가 없다", contract)
+            self.assertIn("](../../../reference/utils/response-schema-parse/SKILL.md)", contract)
+            for entry in (".agents/skills/recipe/api-authoring/SKILL.md", ".agents/skills/recipe/data-dto/SKILL.md"):
+                self.assertIn("응답 검증의 환경 예외(admin-ui)", rendered[entry].decode())
+            self.assertIn("parseResponseSchema", rendered[".agents/skills/policy/review-checklist/SKILL.md"].decode())
+        self.assertIn("src/shared/api/common/api-result/response-schema.parse.ts", admin[helper].decode())
+        self.assertIn("src/entities/auth/api/auth.dto.ts", admin[helper].decode())
+
     def test_project_overlay_is_rendered_with_project_metadata(self) -> None:
         # 공통 reference의 라이브러리·컴포넌트도 하위 폴더를 사용한다.
         # 디렉터리 깊이가 아닌 실제 프로젝트 overlay 원본을 검증한다.

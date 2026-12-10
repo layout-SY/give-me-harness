@@ -18,7 +18,25 @@
   "entities": {
     "auth": {
       "api": {
+        "auth-dto": "src/entities/auth/api/auth.dto.ts",
         "dir": "src/entities/auth/api/"
+      }
+    },
+    "ec-seller": {
+      "api": {
+        "ec-seller-dto": "src/entities/ec-seller/api/ec-seller.dto.ts"
+      }
+    },
+    "event": {
+      "api": {
+        "roulette-coupon": {
+          "roulette-coupon-parser": "src/entities/event/api/roulette-coupon/roulette-coupon.parser.ts"
+        }
+      }
+    },
+    "hackathon": {
+      "api": {
+        "hackathon-parser": "src/entities/hackathon/api/hackathon.parser.ts"
       }
     },
     "users": {
@@ -193,6 +211,9 @@
   "shared": {
     "api": {
       "common": {
+        "api-result": {
+          "response-schema-parse": "src/shared/api/common/api-result/response-schema.parse.ts"
+        },
         "response-dto": "src/shared/api/common/response.dto.ts"
       }
     },
@@ -295,6 +316,7 @@
     }
   },
   "tests": {
+    "api-result-parse-test": "tests/api-result-parse.test.mjs",
     "array-move-util-test": "tests/array-move-util.test.mjs",
     "auth-login-flow-test": "tests/auth-login-flow.test.mjs",
     "auth-route-guard-test": "tests/auth-route-guard.test.mjs",
@@ -310,7 +332,9 @@
     "image-preview-modal-view-test": "tests/image-preview-modal-view.test.mjs",
     "item-list-batch-selection-test": "tests/item-list-batch-selection.test.mjs",
     "kst-date-util-test": "tests/kst-date-util.test.mjs",
+    "logic-api-contract-test": "tests/logic-api-contract.test.mjs",
     "npc-controller-test": "tests/npc-controller.test.mjs",
+    "response-schema-parse-test": "tests/response-schema-parse.test.mjs",
     "table-selection-adapter-test": "tests/table-selection-adapter.test.mjs",
     "thumbnail-view-test": "tests/thumbnail-view.test.mjs",
     "tutorial-controller-test": "tests/tutorial-controller.test.mjs",

@@ -6,6 +6,7 @@ description: 화면 표시와 값 변환에 쓰는 공용 유틸 함수의 프�
 # 공용 유틸 참고 자료
 
 - [날짜 표시 포맷](date-format/SKILL.md): 서버 응답의 날짜·일시를 화면에 표시할 때 쓰는 user-ui·admin-ui의 공용 포맷 함수와 형식.
+- [응답 schema 검증](response-schema-parse/SKILL.md): admin-ui의 API 응답 parser가 `schema.parse` 대신 쓰는 검증 helper. 개발 모드·테스트는 엄격, 운영 빌드는 실패해도 받은 값을 넘긴다. user-ui에는 없다.
 
 현재 작업에서 쓸 유틸의 하위 스킬을 찾고, 문서의 적용 프로젝트·경로·형식을 실제 코드와 대조한다. 공통 카탈로그에 있다는 사실만으로 모든 소비자 프로젝트에 같은 함수와 규칙이 있다고 가정하지 않는다.
 

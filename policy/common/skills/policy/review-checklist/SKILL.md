@@ -13,4 +13,6 @@ description: 구현 정확성, 재사용, 요청 데이터, 성능 및 근거를
 
 UI·API 연결은 [controller 계약](../../recipe/api-authoring/references/ui-controller.md)에 따라 UI 없는 controller와 양방향 매핑, 선행 구현·계약 제공자·적용 방향을 확인한다. UI 선행에서 UI 항목과 controller·DTO가 불일치한 경우 사용자 질문·답변과 실제 반영 근거가 있어야 한다. 근거 없이 UI 변경·필드 누락·임의 기본값·강제 변환으로 차이를 숨겼거나 controller에 렌더링 구현을 넣었다면 해당 연결을 FAIL로 보고한다.
 
+admin-ui에서 API 응답 parser를 추가·수정했으면 [전송 계약](../../recipe/api-authoring/references/transport-contracts.md)의 "응답 검증의 환경 예외"에 따라 응답 schema 검증이 [`parseResponseSchema`](../../reference/utils/response-schema-parse/SKILL.md)를 쓰는지, 요청 query·payload·ID·폼 검증, 로그인 응답, 업무 실패 data `safeParse`에는 쓰지 않았는지 확인한다. ESLint로 막지 않으므로 이 점검과 helper 문서의 정적 점검 결과가 근거다. user-ui에는 이 helper와 예외가 없다.
+
 새 서비스 개념·API·요청/응답 필드·ID 매핑·기본값·업무 흐름에는 현재 프로젝트의 확인된 계약 또는 해당 결정을 확정한 사용자 답변이 있는지 확인한다. 재사용 자산이 없거나 부족했던 항목에도 확장·공용화·신규 작성 방식의 사용자 확인 근거가 있어야 한다. 근거 없이 채운 계약과 재사용 결정을 발견하면 해당 변경을 FAIL로 보고하고 질문으로 되돌린다. 자체 mock·fixture·타입 검사·빌드·테스트 통과를 서비스 계약의 근거로 인정하지 않는다.
