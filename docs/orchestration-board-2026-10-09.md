@@ -238,3 +238,42 @@ fingerprint
 - `tests/test_orchestration.py`: 자식 정의의 계약·경로(3개 호스트), `generate` 프로필, 부모 프롬프트, 현황판 등록·단계 검증·대기 해제·상호 대기 거부·조회·공용 항목 확인, 검토 지문, 하위 에이전트 Git 거부
 - `tests/test_injection.py`: Codex 실행 규칙의 허용 동작 목록
 - 전체 결과는 세션 산출물 `final-summary.md`에 기록한다.
+
+## 보강: 대기 조건·출력 요약·작업 판정 변경 (2026-12-11, 중앙 정책 세션)
+
+위 본문은 2026-10 기준이다. 이후 커밋 `e58e05d`(2026-11-19)와 `6631e53`(2026-12-07)로 바뀐 동작을 여기에 모은다. 원인과 결정은 [병합 대기와 실행기 출력 요약](board-wait-merge-and-runner-summary-2026-11-19.md), [반복 개선 B1~B15](orchestration-repeated-improvements-2026-12-04.md)에 있다.
+
+### 본문 중 바뀐 부분
+
+| 본문 위치 | 지금 동작 |
+|---|---|
+| 대기와 재계획 2번 "`committed`가 되면 대기가 풀린다" | 기본은 같다. `--until merged --into <branch>`를 주면 선행 작업이 커밋 이후 단계이고 그 HEAD가 지정 branch에 실제로 포함될 때 풀린다. 현황판 단계를 `merged`로 바꾸지 않아도 된다 |
+| 현황판 사용 `board` "관계·병합 순서·작업 단계·실제 Git 상태 조회" | 기본은 열린 작업만 보여 주고 닫힌 작업은 개수(`closed_tasks`)로 센다. 병합 순서는 항상 전체다 |
+| `board-set` 출력 | history 없이 작업 요약만 돌려준다 |
+| 한 세션의 여러 작업 "둘 이상이면 세션 계획으로 판정한다" | 이 세션이 승인한 작업이 하나면 그 작업으로 판정한다. 그래도 모호하면 세션 계획으로 넘기지 않고 후보와 해소 방법을 알리며 막는다 |
+| `board-set`의 작업 위치 | branch가 checkout된 기본 checkout을 작업 위치로 자동 기록하지 않는다 |
+| 작업 계획 등록 `board-set --plan` | 승인 영역 표식이 없는 `plan.md`는 등록하지 않는다 |
+
+### 추가된 명령
+
+```text
+board --task <ID>                                     이 작업만 자세히. 병합 순서는 전체
+board --all                                           닫힌 작업까지 모두
+board-set --task <ID> --wait-for <선행 ID> --until merged --into sy-main
+show <ID> --detail                                    review·completion 등의 전체 기록
+asset-import --from <원본 절대 경로> --to <src/ 또는 public/ 아래 새 파일>
+```
+
+- `review`·`complete`·`execute`·`show`의 기본 출력은 요약이다. 저장 근거·digest·fingerprint는 그대로다.
+- `asset-import`는 오케스트레이션 세션 전용이고 사용자 승인이 필요하다. 새 파일만, 허용 확장자만 받는다.
+- 병합 검증 명령은 30분이 넘으면 하위 프로세스까지 종료되고 실패로 기록된다. 병합은 유지되고 정리만 미뤄지며 `recover`로 다시 검증한다.
+
+### 세션 문서와 사용자 입력
+
+| 항목 | 동작 |
+|---|---|
+| 계획 잠금 | 이 세션이 승인한 `plan.md`의 승인 영역은 guard가 막는다. `<작업 ID> 계획 수정`(세션 계획은 `계획 수정`)을 입력하면 풀리고, 다시 승인하면 잠긴다 |
+| 진행 기록 | 단계·완료 항목·막힌 점은 `progress.md`에 덧붙인다. 승인에 영향이 없다 |
+| 역할별 문서 | `plan.md`·`exploration.md`는 Planner, `implementation-log.md`는 구현 에이전트, `review-log.md`는 Watcher, `evaluation-log.md`는 Evaluator가 쓴다. `progress.md`·`unknown/`은 모두 쓴다. Claude Code에서만 강제된다 |
+| Figma | 기본 `publisher`에는 Figma 도구가 없다. `피그마 연결`을 입력하면 그 세션에서 `publisher-figma`를 쓸 수 있고 `피그마 연결 해제`나 세션 종료까지 유지된다 |
+| scratchpad | 이 세션의 host scratchpad 아래 Write/Edit는 허용된다 |
