@@ -10,6 +10,8 @@ description: {{PROJECT_NAME}}의 공용 이미지 파일 선택(src/shared/ui/im
 
 2026-11-26 `sy-main` `a59e70a`(아이템 폼 정리 `f6c5d1a` 병합 뒤)에서 확인했다. 사용 전 현재 worktree의 파일·계약을 다시 확인한다.
 
+2026-12-14 `sy-main` `a6a8359`(EC 카테고리 아이콘 안내 제거 `ec-category-icon-guide` 병합 `2c8e9a1` 포함)에서 import 파일 수, EC 카테고리 폼 행, 이미지 accept 구절만 다시 확인해 고쳤다. 공용 자산 source와 공개 계약은 바뀌지 않았고 다른 사용처 행은 다시 검증하지 않았다.
+
 ## 대상
 
 - `{{PATH:admin-ui:shared.ui.image-file-input.image-file-input}}`(default export `ImageFileInput`, 타입 `ImageFileInputProps`·`ImageFileInputRenderProps`)
@@ -90,19 +92,19 @@ import ImageUploadGuide from "~/shared/ui/image-file-input/image-upload-guide";
 
 ## 사용처(확인 시점)
 
-`ImageFileInput` 8개 파일, `ImageUploadGuide` 5개 파일이 import한다. 사용 전 `git grep -l "image-file-input/image-file-input\|image-file-input/image-upload-guide" -- src`로 다시 센다.
+`ImageFileInput` 8개 파일, `ImageUploadGuide` 4개 파일이 import한다. 사용 전 `git grep -l "image-file-input/image-file-input\|image-file-input/image-upload-guide" -- src`로 다시 센다.
 
 | 화면 | ImageFileInput | 안내 |
 | --- | --- | --- |
 | billboard 상세(`{{PATH:admin-ui:pages.billboard.ui.billboard-detail-view}}`) | `id={BILLBOARD_FILE_INPUT_ID}`(label `htmlFor`), `accept={replace.accept}`, `disabled`, `ariaDescribedBy` | 기존 안내 문단 자리, `id` 유지, `guides={[BILLBOARD_IMAGE_GUIDE]}` |
 | 이벤트 설정(`{{PATH:admin-ui:widgets.event-admin.ui.event-config-list}}`, 출석·룰렛 상세 `event-attendance-detail-view`·`event-roulette-detail-view`가 `EventConfigList`로 사용) | accept 생략, 카드마다 `disabled`, `ariaLabel={`${configKey} 이미지 파일 선택`}` | 없음(`ImageUploadGuide` 호출을 지웠다). 설명은 `SectionCard` `description`이 맡는다 |
-| EC 카테고리 폼(`{{PATH:admin-ui:pages.ec-admin-category.ui.ec-admin-category-form-dialog}}`) | `id={`${fieldId}-icon`}`, `accept={ICON_ACCEPT}`(SVG 포함 예외), `disabled` | `.ec-upload-box__text` 안, `guides={ICON_GUIDES}`(3줄) |
+| EC 카테고리 폼(`{{PATH:admin-ui:pages.ec-admin-category.ui.ec-admin-category-form-dialog}}`) | `id={`${fieldId}-icon`}`(label `htmlFor`), accept 생략(공용 기본값 JPG·PNG), `disabled` | 없음(`ImageUploadGuide` 호출을 지웠다). 형식·용량·규격 위반은 `EcField` `error`로만 알린다 |
 | ec-settings 로고(`{{PATH:admin-ui:pages.ec-settings.ui.ec-settings-profile-view}}`) | `id`, `accept={EC_SETTINGS_LOGO_ACCEPT}` | 버튼 아래 hint, `guides={[EC_SETTINGS_LOGO_GUIDE]}` |
 | ec-product 상품 이미지(`{{PATH:admin-ui:pages.ec-product.ui.ec-product-form-view}}`) | `multiple`, `accept={imageAccept}`, `ariaLabel="상품 이미지 파일 선택"` | 칸 목록 아래 hint, `guides={[EC_PRODUCT_IMAGE_GUIDE]}` |
 | ec-seller-apply 로고(`{{PATH:admin-ui:pages.ec-seller-apply.ui.ec-seller-apply-view}}`) | `id={`${fieldId}-brand-logo`}`, `accept={EC_SELLER_APPLY_LOGO_ACCEPT}`, `disabled` 없음 | `.ec-upload-box__text` 안, `guides={[EC_SELLER_APPLY_LOGO_GUIDE]}`만 |
 | image-manager `ImageSlotAdd`(tile, item)·`ImageSlotRow`(list, tutorial·npc) | `accept`(배열), `disabled`, `ariaLabel="이미지 파일 선택"`·`"이미지 N 파일 선택"` | 없음(`ImageManager`·`ImageSlotList`의 호출을 지웠다). 화면 안내는 각 화면이 둔다. image-manager 문서([`image-manager`](../image-manager/SKILL.md)) 참고 |
 
-- 이미지 accept: ec-product·ec-settings·ec-seller-apply config는 `toAcceptAttribute(IMAGE_ACCEPT_DEFAULT)`로 문자열을 만든다. image-manager는 배열 `IMAGE_ACCEPT_DEFAULT`를 그대로 넘기고(`ImageManager`·`ImageSlotList`·`useImageUpload` 기본값), 문자열 변환은 `ImageFileInput`이 한다. 이벤트 설정은 accept를 생략해 기본값을 쓴다. billboard entities의 accept 계약과 카테고리의 SVG 허용은 화면 예외로 유지한다.
+- 이미지 accept: ec-product·ec-settings·ec-seller-apply config는 `toAcceptAttribute(IMAGE_ACCEPT_DEFAULT)`로 문자열을 만든다. image-manager는 배열 `IMAGE_ACCEPT_DEFAULT`를 그대로 넘기고(`ImageManager`·`ImageSlotList`·`useImageUpload` 기본값), 문자열 변환은 `ImageFileInput`이 한다. 이벤트 설정과 EC 카테고리 폼은 accept를 생략해 기본값을 쓴다. billboard entities의 accept 계약은 화면 예외로 유지한다.
 - 이미지가 아닌 file input(영상 `video-editor-view.tsx`, CSV `roulette-coupon-upload-modal.tsx`)은 대상이 아니다.
 
 ## 사용 기준

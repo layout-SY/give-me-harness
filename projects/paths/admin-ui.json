@@ -108,14 +108,23 @@
         "use-ec-admin-inquiry-controllers": "src/pages/ec-admin-inquiry/hook/use-ec-admin-inquiry-controllers.ts"
       }
     },
+    "ec-admin-order": {
+      "ui": {
+        "ec-admin-order-detail-view": "src/pages/ec-admin-order/ui/ec-admin-order-detail-view.tsx"
+      }
+    },
     "ec-admin-review": {
       "hook": {
         "use-ec-admin-review-controllers": "src/pages/ec-admin-review/hook/use-ec-admin-review-controllers.ts"
+      },
+      "ui": {
+        "ec-admin-review-detail-view": "src/pages/ec-admin-review/ui/ec-admin-review-detail-view.tsx"
       }
     },
     "ec-all-glob": "src/pages/ec-*",
     "ec-dashboard": {
       "ui": {
+        "ec-dashboard-css": "src/pages/ec-dashboard/ui/ec-dashboard.css",
         "ec-dashboard-view": "src/pages/ec-dashboard/ui/ec-dashboard-view.tsx"
       }
     },
@@ -123,11 +132,18 @@
       "dir": "src/pages/ec-inquiry/",
       "hook": {
         "use-ec-inquiry-controllers": "src/pages/ec-inquiry/hook/use-ec-inquiry-controllers.ts"
+      },
+      "ui": {
+        "ec-inquiry-detail-view": "src/pages/ec-inquiry/ui/ec-inquiry-detail-view.tsx",
+        "ec-inquiry-list-columns": "src/pages/ec-inquiry/ui/ec-inquiry-list-columns.tsx"
       }
     },
     "ec-order": {
       "hook": {
         "use-ec-order-controllers": "src/pages/ec-order/hook/use-ec-order-controllers.ts"
+      },
+      "ui": {
+        "ec-order-detail-view": "src/pages/ec-order/ui/ec-order-detail-view.tsx"
       }
     },
     "ec-product": {
@@ -323,7 +339,9 @@
     "auth-session-test": "tests/auth-session.test.mjs",
     "date-picker-value-test": "tests/date-picker-value.test.mjs",
     "dialog-result-test": "tests/dialog-result.test.mjs",
+    "ec-admin-api-test": "tests/ec-admin-api.test.mjs",
     "ec-admin-controllers-test": "tests/ec-admin-controllers.test.mjs",
+    "ec-boundary-test": "tests/ec-boundary.test.mjs",
     "ec-seller-api-test": "tests/ec-seller-api.test.mjs",
     "hackathon-event-editor-view-test": "tests/hackathon-event-editor-view.test.mjs",
     "image-file-input-view-test": "tests/image-file-input-view.test.mjs",
@@ -354,12 +372,14 @@
     },
     "ec": {
       "dir": "src/widgets/ec/",
+      "index": "src/widgets/ec/index.ts",
       "model": {
         "ec-common-types": "src/widgets/ec/model/ec-common.types.ts"
       },
       "ui": {
         "dir": "src/widgets/ec/ui/",
         "ec-chart-placeholder": "src/widgets/ec/ui/ec-chart-placeholder.tsx",
+        "ec-css": "src/widgets/ec/ui/ec.css",
         "ec-select": "src/widgets/ec/ui/ec-select.tsx",
         "ec-table-cells": "src/widgets/ec/ui/ec-table-cells.tsx",
         "ec-trend-caption": "src/widgets/ec/ui/ec-trend-caption.tsx"

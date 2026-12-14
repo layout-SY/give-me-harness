@@ -471,6 +471,27 @@ class RenderingTests(unittest.TestCase):
         self.assertIn("src/shared/api/common/api-result/response-schema.parse.ts", admin[helper].decode())
         self.assertIn("src/entities/auth/api/auth.dto.ts", admin[helper].decode())
 
+    def test_admin_ui_ec_inline_tag_overlay_and_image_file_input_category_row_are_current(self) -> None:
+        # 12-14: 관리자-개선-9건 인계. EC 인라인 태그는 admin-ui overlay에 새로 두고,
+        # EC 카테고리 폼이 안내 목록과 SVG 예외를 지운 것을 image-file-input 문서에 반영한다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        tag = ".agents/skills/reference/components/ec-inline-tag/SKILL.md"
+        self.assertIn(tag, admin)
+        self.assertNotIn(tag, user)
+        text = admin[tag].decode()
+        self.assertIn("name: component-ec-inline-tag", text)
+        self.assertIn("asan-metaverse-admin-ui", text)
+        self.assertIn("`src/widgets/ec/ui/ec.css`", text)
+        self.assertIn("`flex-shrink: 0`", text)
+        self.assertIn("`white-space: nowrap`", text)
+        self.assertNotIn("세션 초안", text)
+        image = admin[".agents/skills/reference/components/image-file-input/SKILL.md"].decode()
+        self.assertIn("`ImageUploadGuide` 4개 파일", image)
+        self.assertIn("accept 생략(공용 기본값 JPG·PNG)", image)
+        self.assertNotIn("ICON_GUIDES", image)
+        self.assertNotIn("카테고리의 SVG 허용", image)
+
     def test_project_overlay_is_rendered_with_project_metadata(self) -> None:
         # 공통 reference의 라이브러리·컴포넌트도 하위 폴더를 사용한다.
         # 디렉터리 깊이가 아닌 실제 프로젝트 overlay 원본을 검증한다.
