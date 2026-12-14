@@ -40,8 +40,31 @@
       }
     },
     "citizen-participation": {
+      "api": {
+        "discussion": {
+          "discussion-api-test": "src/features/citizen-participation/api/discussion/discussion.api.test.ts",
+          "discussion-parser": "src/features/citizen-participation/api/discussion/discussion.parser.ts"
+        },
+        "http": {
+          "citizenParticipation-parser": "src/features/citizen-participation/api/http/citizenParticipation.parser.ts",
+          "voteComments-api-test": "src/features/citizen-participation/api/http/voteComments.api.test.ts"
+        },
+        "notice": {
+          "notice-api-test": "src/features/citizen-participation/api/notice/notice.api.test.ts"
+        }
+      },
       "hook": {
-        "useCitizenReport": "src/features/citizen-participation/hook/useCitizenReport.ts"
+        "useCitizenParticipationMutations": "src/features/citizen-participation/hook/useCitizenParticipationMutations.ts",
+        "useCitizenParticipationMutations-test": "src/features/citizen-participation/hook/useCitizenParticipationMutations.test.tsx",
+        "useCitizenReport": "src/features/citizen-participation/hook/useCitizenReport.ts",
+        "useVoteCommentMutations-test": "src/features/citizen-participation/hook/useVoteCommentMutations.test.tsx"
+      },
+      "mocks": {
+        "handlers-test": "src/features/citizen-participation/mocks/handlers.test.ts",
+        "voteComments-handlers-test": "src/features/citizen-participation/mocks/voteComments.handlers.test.ts"
+      },
+      "model": {
+        "citizenParticipation-test": "src/features/citizen-participation/model/citizenParticipation.test.ts"
       },
       "ui": {
         "dir": "src/features/citizen-participation/ui/",
@@ -93,6 +116,7 @@
         "useHackathonApplyController": "src/features/hackathon/hook/useHackathonApplyController.ts"
       },
       "model": {
+        "hackathonApply-types": "src/features/hackathon/model/hackathonApply.types.ts",
         "hackathonRules": "src/features/hackathon/model/hackathonRules.ts"
       },
       "ui": {
@@ -109,11 +133,20 @@
       }
     },
     "meeting-reservation": {
+      "api": {
+        "meetingReservation-api-test": "src/features/meeting-reservation/api/meetingReservation.api.test.ts",
+        "meetingReservation-parser-test": "src/features/meeting-reservation/api/meetingReservation.parser.test.ts",
+        "meetingReservationRead-parser": "src/features/meeting-reservation/api/meetingReservationRead.parser.ts"
+      },
       "hook": {
         "useMeetingReservation": "src/features/meeting-reservation/hook/useMeetingReservation.ts"
       },
+      "mocks": {
+        "reservationRead-test": "src/features/meeting-reservation/mocks/reservationRead.test.ts"
+      },
       "ui": {
         "dir": "src/features/meeting-reservation/ui/",
+        "MeetingReservationDetailPage-test": "src/features/meeting-reservation/ui/MeetingReservationDetailPage.test.tsx",
         "ReserveCompletePopup": "src/features/meeting-reservation/ui/ReserveCompletePopup.tsx",
         "layout": {
           "meeting-reservation-css": "src/features/meeting-reservation/ui/layout/meeting-reservation.css"
@@ -125,8 +158,14 @@
     },
     "meeting": {
       "dir": "src/features/meeting/",
+      "api": {
+        "rooms": {
+          "meetingRoom-api-test": "src/features/meeting/api/rooms/meetingRoom.api.test.ts"
+        }
+      },
       "hook": {
-        "dir": "src/features/meeting/hook/"
+        "dir": "src/features/meeting/hook/",
+        "useMeetingEntry-test": "src/features/meeting/hook/useMeetingEntry.test.tsx"
       },
       "ui": {
         "meeting-css": "src/features/meeting/ui/meeting.css",
@@ -134,6 +173,7 @@
           "DeviceCheckView": "src/features/meeting/ui/room/DeviceCheckView.tsx",
           "DeviceCheckView-test": "src/features/meeting/ui/room/DeviceCheckView.test.tsx",
           "MeetingExitConfirmPopup": "src/features/meeting/ui/room/MeetingExitConfirmPopup.tsx",
+          "MeetingRoomView-test": "src/features/meeting/ui/room/MeetingRoomView.test.tsx",
           "meeting-room-css": "src/features/meeting/ui/room/meeting-room.css"
         }
       }
@@ -158,10 +198,13 @@
     "citizen-participation": {
       "model": {
         "presentation": "src/pages/citizen-participation/model/presentation.ts",
-        "useDiscussionDetailController": "src/pages/citizen-participation/model/useDiscussionDetailController.ts"
+        "presentation-test": "src/pages/citizen-participation/model/presentation.test.ts",
+        "useDiscussionDetailController": "src/pages/citizen-participation/model/useDiscussionDetailController.ts",
+        "useDiscussionDetailController-test": "src/pages/citizen-participation/model/useDiscussionDetailController.test.tsx"
       },
       "ui": {
-        "CitizenCommentRoutes-test": "src/pages/citizen-participation/ui/CitizenCommentRoutes.test.tsx"
+        "CitizenCommentRoutes-test": "src/pages/citizen-participation/ui/CitizenCommentRoutes.test.tsx",
+        "CitizenResultRoutes-test": "src/pages/citizen-participation/ui/CitizenResultRoutes.test.tsx"
       }
     },
     "ec": {
@@ -177,6 +220,8 @@
     },
     "manage": {
       "model": {
+        "noticePresentation": "src/pages/manage/model/noticePresentation.ts",
+        "noticePresentation-test": "src/pages/manage/model/noticePresentation.test.ts",
         "presentation": "src/pages/manage/model/presentation.ts"
       },
       "ui": {
@@ -185,7 +230,9 @@
     },
     "meeting-reservation": {
       "ui": {
-        "MeetingEntryRoute-test": "src/pages/meeting-reservation/ui/MeetingEntryRoute.test.tsx"
+        "MeetingEntryRoute": "src/pages/meeting-reservation/ui/MeetingEntryRoute.tsx",
+        "MeetingEntryRoute-test": "src/pages/meeting-reservation/ui/MeetingEntryRoute.test.tsx",
+        "MeetingReservationRoutes-test": "src/pages/meeting-reservation/ui/MeetingReservationRoutes.test.tsx"
       }
     },
     "withdraw": {
@@ -198,6 +245,12 @@
       "citizenCardRoutes": "src/shared/config/citizenCardRoutes.ts",
       "policyRoutes": "src/shared/config/policyRoutes.ts",
       "withdrawRoutes": "src/shared/config/withdrawRoutes.ts"
+    },
+    "lib": {
+      "utils": {
+        "author-name-util": "src/shared/lib/utils/author-name.util.ts",
+        "author-name-util-test": "src/shared/lib/utils/author-name.util.test.ts"
+      }
     },
     "ui": {
       "accordion": {
@@ -215,6 +268,9 @@
         "to-address-search-result-test": "src/shared/ui/address-search/to-address-search-result.test.ts",
         "use-address-search-popup": "src/shared/ui/address-search/use-address-search-popup.ts",
         "use-address-search-popup-test": "src/shared/ui/address-search/use-address-search-popup.test.ts"
+      },
+      "author": {
+        "author-badge-test": "src/shared/ui/author/author-badge.test.tsx"
       },
       "chip-group": {
         "chip-group": "src/shared/ui/chip-group/chip-group.tsx",
@@ -274,6 +330,9 @@
       },
       "search-state-bar": {
         "searchStateBar-css": "src/shared/ui/search-state-bar/searchStateBar.css"
+      },
+      "status": {
+        "status-badge-test": "src/shared/ui/status/status-badge.test.tsx"
       },
       "table": {
         "hooks": {

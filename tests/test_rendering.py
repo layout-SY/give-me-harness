@@ -521,6 +521,28 @@ class RenderingTests(unittest.TestCase):
             hooks = rendered[".agents/skills/reference/custom-hooks/SKILL.md"].decode()
             self.assertIn("user-ui의 `useDialog` 계약", hooks)
 
+    def test_user_ui_author_name_util_and_author_badge_overlay_are_registered(self) -> None:
+        # 12-14: 공용-모달-모서리-폭 author-contract 인계. 공용 helper는 response-schema-parse처럼 공통 utils에
+        # 적용 프로젝트를 밝혀 두고, user-ui AuthorBadge는 admin-ui overlay와 같은 author 폴더의 user-ui overlay에 둔다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        util = ".agents/skills/reference/utils/author-name/SKILL.md"
+        for rendered in (user, admin):
+            self.assertIn(util, rendered)
+            self.assertIn("](author-name/SKILL.md)", rendered[".agents/skills/reference/utils/SKILL.md"].decode())
+            text = rendered[util].decode()
+            self.assertIn("`src/shared/lib/utils/author-name.util.ts`", text)
+            self.assertIn("admin-ui에는 이 파일이 없으므로", text)
+            # 공통 문서는 admin-ui에도 렌더되므로 user-ui 전용 overlay 문서로 링크하지 않는다.
+            self.assertNotIn("](../../components/author", text)
+        badge = ".agents/skills/reference/components/author/SKILL.md"
+        user_badge = user[badge].decode()
+        self.assertIn("UNIDENTIFIED_AUTHOR_NAME", user_badge)
+        self.assertIn("미존재 계정", user_badge)
+        self.assertNotIn("세션 초안", user_badge)
+        # admin-ui는 자기 overlay의 AuthorBadge 문서를 그대로 받는다.
+        self.assertNotIn("UNIDENTIFIED_AUTHOR_NAME", admin[badge].decode())
+
     def test_project_overlay_is_rendered_with_project_metadata(self) -> None:
         # 공통 reference의 라이브러리·컴포넌트도 하위 폴더를 사용한다.
         # 디렉터리 깊이가 아닌 실제 프로젝트 overlay 원본을 검증한다.
