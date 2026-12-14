@@ -492,6 +492,35 @@ class RenderingTests(unittest.TestCase):
         self.assertNotIn("ICON_GUIDES", image)
         self.assertNotIn("카테고리의 SVG 허용", image)
 
+    def test_user_ui_popup_dialog_overlays_and_address_search_width_follow_modal_shape(self) -> None:
+        # 12-14: 공용-모달-모서리-폭 modal-shape 인계. user-ui Popup·Dialog는 user-ui overlay에 두고,
+        # 주소 검색·우편번호 문서는 직접 입력 보조 버튼 제거(d9206b3)와 팝업 폭 327px(2ef9973)를 반영한다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        popup = ".agents/skills/reference/components/popup/SKILL.md"
+        dialog = ".agents/skills/reference/components/dialog/SKILL.md"
+        user_popup, user_dialog = user[popup].decode(), user[dialog].decode()
+        self.assertIn("`src/shared/ui/popup/parts/popup-parts.tsx`", user_popup)
+        self.assertIn("calc(min(var(--app-mobile-max), 100%) - 2 * var(--space-6))", user_popup)
+        self.assertIn("calc(min(var(--app-mobile-max), 100%) - 2 * var(--space-6))", user_dialog)
+        self.assertIn("`src/App.tsx`", user_dialog)
+        for text in (user_popup, user_dialog):
+            self.assertNotIn("세션 초안", text)
+        # admin-ui는 자기 overlay의 Popup·Dialog 문서를 그대로 받는다.
+        self.assertNotIn("popup-parts", admin[popup].decode())
+        self.assertNotIn("--app-mobile-max", admin[dialog].decode())
+        search = user[".agents/skills/reference/components/address-search/SKILL.md"].decode()
+        self.assertIn("375px 화면에서 327px", search)
+        for stale in ("343px", "setIsAddressSearchRequested", "setIsManualAddressInput"):
+            self.assertNotIn(stale, search)
+        for rendered in (user, admin):
+            postcode = rendered[".agents/skills/reference/libraries/react-daum-postcode/SKILL.md"].decode()
+            self.assertIn("embed 폭 327px(320px 화면 272px)", postcode)
+            self.assertNotIn("343px", postcode)
+            self.assertNotIn("(EC 결제는 \"직접 입력\" 보조 버튼)", postcode)
+            hooks = rendered[".agents/skills/reference/custom-hooks/SKILL.md"].decode()
+            self.assertIn("user-ui의 `useDialog` 계약", hooks)
+
     def test_project_overlay_is_rendered_with_project_metadata(self) -> None:
         # 공통 reference의 라이브러리·컴포넌트도 하위 폴더를 사용한다.
         # 디렉터리 깊이가 아닌 실제 프로젝트 overlay 원본을 검증한다.

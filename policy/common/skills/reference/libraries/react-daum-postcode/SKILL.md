@@ -113,9 +113,9 @@ const EMBED_STYLE: CSSProperties = { width: "100%", height: "100%" };
 
 - 환경: 4.0.0 `KakaoPostcodeEmbed`는 `defaultProps`·`createRef`를 쓰는 class 컴포넌트다(React 19는 class 컴포넌트의 `defaultProps`를 계속 지원). `KakaoPostcodeEmbed.d.ts`는 전역 `JSX`를 참조하지만 `skipLibCheck: true`라 선언 파일 오류는 넘어가고 JSX 사용부는 `tsc -b`에서 검사된다. 공식 가이드는 커스텀 브라우저·웹뷰 동작을 보장하지 않는다.
 - 외부 도메인: `t1.kakaocdn.net`(스크립트), `postcode.map.kakao.com`(embed iframe 검색 화면), `t1.daumcdn.net`. CSP를 도입하면 `script-src`와 `frame-src`에 필요하다(`e25d6b1` 기준 CSP 없음).
-- 감지 범위: `loadPostcode` 거부만 어댑터 `onError`로 알린다. 스크립트는 받았지만 iframe 화면이 뜨지 않는 경우(도메인 차단·WebView 제한)와 embed 초기화 예외는 감지하지 못한다. 소비처는 수동 입력 경로를 둔다(EC 결제는 "직접 입력" 보조 버튼).
+- 감지 범위: `loadPostcode` 거부만 어댑터 `onError`로 알린다. 스크립트는 받았지만 iframe 화면이 뜨지 않는 경우(도메인 차단·WebView 제한)와 embed 초기화 예외는 감지하지 못한다. 소비처는 수동 입력 경로를 둔다(EC 결제는 우편번호·기본 주소 입력을 항상 직접 입력할 수 있어 팝업을 닫고 바로 입력한다. `d9206b3`에서 "직접 입력" 보조 버튼을 없앴다).
 - ESC: 포커스가 공급자 iframe 안이면 키 이벤트가 부모 문서로 오지 않아 ESC로 닫히지 않을 수 있다. 보이는 닫기 버튼과 배경 클릭으로 닫는다.
-- 크기: 공급자 최소 폭(`minWidth`) 기본값은 설치본 타입에 없어 확인하지 못했다. 375px 화면에서 embed 폭 343px의 가로 스크롤, 모바일 키보드의 검색창 가림, 닫힘 150ms 빈 프레임은 화면 확인 대상이다.
+- 크기: 공급자 최소 폭(`minWidth`) 기본값은 설치본 타입에 없어 확인하지 못했다. 375px 화면에서 embed 폭 327px(320px 화면 272px)의 가로 스크롤, 모바일 키보드의 검색창 가림, 닫힘 150ms 빈 프레임은 화면 확인 대상이다.
 - 운영: 앱 WebView의 외부 iframe 표시, 외부 도메인 접근, 개인정보(검색어 외부 전송)·CSP 확인은 `e25d6b1` 병합 때까지 하지 않았다.
 - 테스트: `{{PATH:user-ui:shared.ui.address-search.use-address-search-popup-test}}`는 `vi.mock("react-daum-postcode", () => ({ loadPostcode }))`로 로더를, `{{PATH:user-ui:shared.ui.address-search.address-search-popup-test}}`는 `KakaoPostcodeEmbed`를 props 기록 stub으로 대체한다. `{{PATH:user-ui:shared.ui.address-search.to-address-search-result-test}}`는 sample6 규칙을 검사한다. jsdom은 외부 스크립트·iframe을 실행하지 않으므로 실제 검색 화면 표시·선택·차단 동작은 브라우저에서 확인한다.
 - 새 checkout이나 worktree에서는 `npm install`로 lockfile의 4.0.0을 받아야 lint·test·build가 통과한다.
@@ -125,3 +125,4 @@ const EMBED_STYLE: CSSProperties = { width: "100%", height: "100%" };
 
 - 세션 초안: user-ui `ec-address-search`(2026-12-07)의 `unknown/ui-library-skills/react-daum-postcode/SKILL.md`.
 - 2026-12-10 `sy-main` `e25d6b1` 코드와 설치본 4.0.0에 대조해 등록했다. 초안의 작업 중 검증 기록(worktree 지문·건수)과 tarball·registry 조회 기록은 넣지 않았다. 새 창 hook 상세는 병합되지 않은 구현이라 제외 항목으로만 남겼다.
+- 2026-12-14 `sy-main` `7189328`에서 user-ui 작업 `ec-address-direct-input`(`d9206b3`, 직접 입력 보조 버튼 제거)과 `modal-shape`(`2ef9973`, 공용 `Popup` 폭 `calc(min(var(--app-mobile-max), 100%) - 2 * var(--space-6))`)의 갱신 초안을 반영했다. 패키지 사용 방식·어댑터 계약·설치 버전(4.0.0)은 바뀌지 않았다.

@@ -5,7 +5,9 @@ description: {{PROJECT_NAME}}의 공용 주소 검색 팝업 AddressSearchPopup(
 
 # 주소 검색 팝업(AddressSearchPopup)
 
-2026-12-10 `sy-main` `e25d6b1`(EC 결제 주소 검색 `a8bb1fc` 병합)에서 확인했다. 사용 전 현재 worktree의 파일·계약을 다시 확인한다. 패키지 쪽 계약은 공통 라이브러리 문서 `reference-ui-library-react-daum-postcode`를 함께 본다.
+2026-12-10 `sy-main` `e25d6b1`(EC 결제 주소 검색 `a8bb1fc` 병합)에서 확인했다. 사용 전 현재 worktree의 파일·계약을 다시 확인한다.
+
+2026-12-14 `sy-main` `7189328`에서 결제 화면의 사용 방식(직접 입력 보조 버튼 제거 `d9206b3`)과 팝업 폭(공용 `Popup` 폭 변경 `2ef9973`)을 다시 확인해 고쳤다. 어댑터 코드·공개 계약은 `a8bb1fc` 그대로이고, `2ef9973`은 `address-search.css` 주석의 폭 수치만 바꿨다. 패키지 쪽 계약은 공통 라이브러리 문서 `reference-ui-library-react-daum-postcode`를 함께 본다.
 
 ## 대상
 
@@ -58,7 +60,7 @@ import type { AddressSearchPopupProps } from "~/shared/ui/address-search";
 
 - DOM: `dialog.custom-popup.address-search-popup[aria-labelledby=<제목 id>]` > `div.address-search-popup__content`(ref) > `div.address-search-popup__header`(`PopupHeading` 제목 "주소 검색" + `IconButton className="ghost" aria-label="주소 검색 닫기"`, 아이콘 `close.icon`, `onClick={onClose}`) + `div.address-search-popup__frame`(로딩 `.loading-component` 또는 embed).
 - 접근성: dialog 이름은 제목 "주소 검색"(`useId` 제목 id를 `aria-labelledby`로 연결). 닫기 버튼 접근 이름 "주소 검색 닫기", 44px. 공급자 iframe 안의 접근성은 공급자 소관이다.
-- 크기(`address-search.css`): 팝업 폭은 공용 `Popup` 규칙을 따른다(375px 화면에서 343px). 머리 행은 60px(닫기 버튼 44px + 위아래 8px), 제목 시작 여백 20px(`--space-5`). 프레임은 좌우 여백 없이 팝업 폭 전체, 높이 `min(480px, calc(100vh - 8rem))` 뒤 `@supports (height: 100svh)`로 `100svh` 값으로 덮는다. `overflow: hidden`, 위쪽 1px 구분선(`--border`), `position: relative`(공용 `Loading`의 기준). 팝업 자체에는 세로 스크롤이 생기지 않고 스크롤은 검색 화면(iframe) 안에서만 일어나게 한 값이다. `:root` 토큰만 쓴다.
+- 크기(`address-search.css`): 팝업 폭은 공용 `Popup` 규칙을 따른다(375px 화면에서 327px, 320px 화면에서 272px). 프레임 아래 모서리는 공용 `Popup`의 `border-radius: 8px`와 modal dialog 기본 `overflow`로 잘린다(별도 규칙 없음). 머리 행은 60px(닫기 버튼 44px + 위아래 8px), 제목 시작 여백 20px(`--space-5`). 프레임은 좌우 여백 없이 팝업 폭 전체, 높이 `min(480px, calc(100vh - 8rem))` 뒤 `@supports (height: 100svh)`로 `100svh` 값으로 덮는다. `overflow: hidden`, 위쪽 1px 구분선(`--border`), `position: relative`(공용 `Loading`의 기준). 팝업 자체에는 세로 스크롤이 생기지 않고 스크롤은 검색 화면(iframe) 안에서만 일어나게 한 값이다. `:root` 토큰만 쓴다.
 - embed 옵션: `onComplete={handlePostcodeComplete}`와 `style={EMBED_STYLE}`(`{ width: "100%", height: "100%" }`, 패키지 기본 인라인 높이 400px을 덮어 프레임을 채움) 두 개만 넘긴다. `autoClose`(패키지 기본 true)·`scriptUrl`·`defaultQuery`·`theme`·`errorMessage`·`onClose`·`onResize`·`onSearch`는 지정하지 않는다.
 - 렌더 시점: 검색 화면은 `open`이고 스크립트가 준비된 동안에만 렌더하고, 닫으면 unmount해 다음에 열 때 새로 시작한다. 그래서 닫힘 애니메이션 150ms 동안 프레임은 비어 보인다.
 - 스크립트 요청 시점: 화면 mount 때가 아니라 처음 `open`이 true가 될 때다. 패키지 로더가 모듈 전역 Promise를 캐시하므로 요청은 한 번이고, 같은 컴포넌트 인스턴스는 한 번 준비된 뒤 다음 열림부터 로딩 없이 바로 검색 화면을 그린다.
@@ -77,7 +79,7 @@ import type { AddressSearchPopupProps } from "~/shared/ui/address-search";
 - 팝업 밖 input으로 옮기는 포커스(선택 뒤 상세 주소, 실패 뒤 우편번호)는 `onComplete`·`onError` 안이 아니라 `onClosed`에서 한다. 열린 modal dialog 밖은 inert라 바로 `focus()`하면 실패하고, dialog를 닫을 때 브라우저가 열기 전 포커스("주소 검색" 버튼)로 되돌리기 때문이다. 대상은 `useRef`에 두고 이벤트 handler 안에서만 읽고 쓴다. 선택 없이 닫으면 대상을 두지 않고 브라우저 기본 복귀를 그대로 둔다.
 - `onComplete`는 지난 렌더의 값에 의존하지 않게 상태 setter·ref·안정된 함수만 쓴다(위 "`onComplete` 묶임").
 - `onError` 처리는 여러 번 불려도 결과가 같게 만든다(캐시된 실패).
-- 감지하지 못하는 실패에 대비해 수동 입력 같은 대체 경로를 둔다(EC 결제는 "검색 창이 열리지 않나요?" + "직접 입력" 보조 버튼. 팝업을 닫은 뒤 화면에서 누른다).
+- 감지하지 못하는 실패에 대비해 수동 입력 같은 대체 경로를 둔다(EC 결제는 우편번호·기본 주소 입력이 처음부터 편집 가능해 팝업을 닫고 바로 입력한다. 2026-12-10 `d9206b3`에서 "검색 창이 열리지 않나요?" + "직접 입력" 보조 버튼과 안내를 없앴다).
 - 결과를 도메인 값으로 바꾸는 규칙(어느 주소를 쓸지, 참고항목 괄호)은 소비처 도메인에 둔다(EC는 `toEcShippingAddress`).
 - 타입만 필요한 model·controller는 `import type`으로 가져온다. 값 import가 없으면 그 테스트에서 패키지가 로드되지 않는다.
 
@@ -88,7 +90,7 @@ import type { AddressSearchPopupProps } from "~/shared/ui/address-search";
 - 타입 사용: `{{PATH:user-ui:features.ec.model.forms}}`(`toEcShippingAddress`), `{{PATH:user-ui:pages.ec.model.useEcCheckoutController}}`(`onAddressSelect`), `{{PATH:user-ui:pages.ec.model.useEcControllers-test}}`. 연결: `{{PATH:user-ui:pages.ec.ui.EcRoutes}}`(`onAddressSelect={controller.onAddressSelect}`).
 
 ```tsx
-// View(EcCheckoutPage 발췌): 열림 상태·닫힌 뒤 포커스·직접 입력 전환은 View가, 폼 반영은 controller(onAddressSelect)가 맡는다.
+// View(EcCheckoutPage 발췌): 열림 상태·닫힌 뒤 포커스는 View가, 폼 반영은 controller(onAddressSelect)가 맡는다.
 import { AddressSearchPopup, type AddressSearchResult } from "~/shared/ui/address-search";
 
 const [isAddressSearchOpen, setIsAddressSearchOpen] = useState(false);
@@ -96,18 +98,15 @@ const [isAddressSearchOpen, setIsAddressSearchOpen] = useState(false);
 const focusAfterAddressSearchRef = useRef<string | null>(null);
 
 const handleAddressSearch = () => {
-  setIsAddressSearchRequested(true); // "검색 창이 열리지 않나요?" + "직접 입력" 보조 버튼 표시
   setIsAddressSearchOpen(true);
 };
 const handleAddressComplete = (result: AddressSearchResult) => {
-  setIsAddressSearchRequested(false);
   onAddressSelect?.(result);
   focusAfterAddressSearchRef.current = "ec-checkout-address-detail";
   setIsAddressSearchOpen(false);
 };
-// 여러 번 불려도 결과가 같다.
+// 검색 서비스를 불러오지 못하면 안내 없이 팝업을 닫고, 닫힌 뒤 우편번호로 포커스해 바로 입력하게 한다. 여러 번 불려도 결과가 같다.
 const handleAddressSearchError = () => {
-  setIsManualAddressInput(true);
   focusAfterAddressSearchRef.current = "ec-checkout-zip";
   setIsAddressSearchOpen(false);
 };

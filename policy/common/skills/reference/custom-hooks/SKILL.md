@@ -25,7 +25,7 @@ description: 재사용 가능한 대상 훅을 탐색하고 분리 전에 공용
 - user-ui `sy-main` `ce0f151`: `useApi`, `useFetchAdapter`, 게시/구독이 모두 있습니다. 미팅 RTC 훅(`{{PATH:user-ui:features.meeting.hook.dir}}`, `agora/` 포함)도 있습니다.
 - admin-ui `sy-main` `c30f265`: `useApi`와 게시/구독은 있습니다. `useFetchAdapter`는 `cd08d5e`에서 삭제되어 없으므로 admin-ui 재사용 후보로 쓰지 않습니다. `{{PATH:user-ui:features.meeting.dir}}`은 `d641bef`에서 제거되어 미팅 RTC 훅 확인은 해당하지 않습니다.
 
-admin-ui에서만 확인한 공용 훅입니다. user-ui에도 `{{PATH:common:shared.ui.dialog.hook}}`가 있지만 계약은 대조하지 않았으므로 아래 계약을 user-ui에 적용하지 않습니다.
+admin-ui에서만 확인한 공용 훅입니다. user-ui에도 `{{PATH:common:shared.ui.dialog.hook}}`가 있지만 계약은 대조하지 않았으므로 아래 계약을 user-ui에 적용하지 않습니다. user-ui의 `useDialog` 계약(`alert`·`confirm`, `result` 없음)은 user-ui의 `reference/components` 아래 dialog 문서(`component-dialog`, 2026-12-14 `sy-main` `7189328` 확인)를 봅니다.
 
 | 자산 | 경로 | 계약 |
 | --- | --- | --- |

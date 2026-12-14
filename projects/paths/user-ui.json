@@ -1,10 +1,15 @@
 {
+  "App": "src/App.tsx",
   "app": {
     "layout": {
       "AppMenuDrawer": "src/app/layout/AppMenuDrawer.tsx",
       "UserAppShellView": "src/app/layout/UserAppShellView.tsx",
       "appMenu": "src/app/layout/appMenu.ts",
       "appMenu-test": "src/app/layout/appMenu.test.ts"
+    },
+    "providers": {
+      "ApiErrorDialogBridge": "src/app/providers/ApiErrorDialogBridge.tsx",
+      "ApiErrorDialogBridge-test": "src/app/providers/ApiErrorDialogBridge.test.tsx"
     },
     "routing": "src/app/routing.ts",
     "routing-test": "src/app/routing.test.ts"
@@ -24,11 +29,20 @@
       }
     },
     "auth": {
+      "hook": {
+        "useAppLogout": "src/features/auth/hook/useAppLogout.ts"
+      },
+      "testing": {
+        "SignUpTestPage": "src/features/auth/testing/SignUpTestPage.tsx"
+      },
       "ui": {
         "SignUpPage": "src/features/auth/ui/SignUpPage.tsx"
       }
     },
     "citizen-participation": {
+      "hook": {
+        "useCitizenReport": "src/features/citizen-participation/hook/useCitizenReport.ts"
+      },
       "ui": {
         "dir": "src/features/citizen-participation/ui/",
         "main": {
@@ -39,6 +53,7 @@
           "citizen-parts-css": "src/features/citizen-participation/ui/parts/citizen-parts.css"
         },
         "report": {
+          "ReportPopup": "src/features/citizen-participation/ui/report/ReportPopup.tsx",
           "citizen-report-css": "src/features/citizen-participation/ui/report/citizen-report.css"
         }
       }
@@ -74,11 +89,16 @@
       }
     },
     "hackathon": {
+      "hook": {
+        "useHackathonApplyController": "src/features/hackathon/hook/useHackathonApplyController.ts"
+      },
       "model": {
         "hackathonRules": "src/features/hackathon/model/hackathonRules.ts"
       },
       "ui": {
         "dir": "src/features/hackathon/ui/",
+        "SubmitConfirmPopup": "src/features/hackathon/ui/SubmitConfirmPopup.tsx",
+        "SubmitConfirmPopup-test": "src/features/hackathon/ui/SubmitConfirmPopup.test.tsx",
         "hackathon-css": "src/features/hackathon/ui/hackathon.css"
       }
     },
@@ -89,7 +109,12 @@
       }
     },
     "meeting-reservation": {
+      "hook": {
+        "useMeetingReservation": "src/features/meeting-reservation/hook/useMeetingReservation.ts"
+      },
       "ui": {
+        "dir": "src/features/meeting-reservation/ui/",
+        "ReserveCompletePopup": "src/features/meeting-reservation/ui/ReserveCompletePopup.tsx",
         "layout": {
           "meeting-reservation-css": "src/features/meeting-reservation/ui/layout/meeting-reservation.css"
         },
@@ -108,6 +133,7 @@
         "room": {
           "DeviceCheckView": "src/features/meeting/ui/room/DeviceCheckView.tsx",
           "DeviceCheckView-test": "src/features/meeting/ui/room/DeviceCheckView.test.tsx",
+          "MeetingExitConfirmPopup": "src/features/meeting/ui/room/MeetingExitConfirmPopup.tsx",
           "meeting-room-css": "src/features/meeting/ui/room/meeting-room.css"
         }
       }
@@ -115,6 +141,9 @@
     "withdraw": {
       "api": {
         "withdraw-api": "src/features/withdraw/api/withdraw.api.ts"
+      },
+      "hook": {
+        "useWithdrawController": "src/features/withdraw/hook/useWithdrawController.ts"
       }
     }
   },
@@ -139,7 +168,8 @@
       "model": {
         "presentation": "src/pages/ec/model/presentation.ts",
         "useEcCheckoutController": "src/pages/ec/model/useEcCheckoutController.ts",
-        "useEcControllers-test": "src/pages/ec/model/useEcControllers.test.tsx"
+        "useEcControllers-test": "src/pages/ec/model/useEcControllers.test.tsx",
+        "useEcSupportControllers": "src/pages/ec/model/useEcSupportControllers.ts"
       },
       "ui": {
         "EcRoutes": "src/pages/ec/ui/EcRoutes.tsx"
@@ -191,6 +221,9 @@
         "chip-group-css": "src/shared/ui/chip-group/chip-group.css",
         "chip-group-test": "src/shared/ui/chip-group/chip-group.test.tsx"
       },
+      "dialog": {
+        "dialog-test": "src/shared/ui/dialog/dialog.test.tsx"
+      },
       "drawer": {
         "drawer": "src/shared/ui/drawer/drawer.tsx",
         "drawer-css": "src/shared/ui/drawer/drawer.css",
@@ -210,15 +243,30 @@
         "image-gallery-modal": "src/shared/ui/image-gallery-modal/image-gallery-modal.tsx",
         "image-gallery-modal-test": "src/shared/ui/image-gallery-modal/image-gallery-modal.test.tsx"
       },
+      "image-upload": {
+        "image-upload": "src/shared/ui/image-upload/image-upload.tsx"
+      },
       "load-error": {
         "load-error-css": "src/shared/ui/load-error/load-error.css"
       },
       "loading": {
         "loading-test": "src/shared/ui/loading/loading.test.tsx"
       },
+      "notice-popup": {
+        "notice-popup": "src/shared/ui/notice-popup/notice-popup.tsx",
+        "notice-popup-test": "src/shared/ui/notice-popup/notice-popup.test.tsx"
+      },
+      "popup": {
+        "parts": {
+          "popup-parts": "src/shared/ui/popup/parts/popup-parts.tsx"
+        }
+      },
       "quantity-stepper": {
         "quantity-stepper": "src/shared/ui/quantity-stepper/quantity-stepper.tsx",
         "quantity-stepper-css": "src/shared/ui/quantity-stepper/quantity-stepper.css"
+      },
+      "reason-prompt": {
+        "reason-prompt-host-test": "src/shared/ui/reason-prompt/reason-prompt-host.test.tsx"
       },
       "screen": {
         "screen-css": "src/shared/ui/screen/screen.css",
