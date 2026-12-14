@@ -330,7 +330,8 @@ class ChildContractTests(unittest.TestCase):
         for host in ("codex", "claude", "opencode"):
             with self.subTest(host=host):
                 policy, _, _ = self.child_definitions(host)
-                for name in ("SKILL.md", "references/report.md", "scripts/token_usage.py"):
+                for name in ("SKILL.md", "references/report.md", "scripts/token_usage.py", "scripts/attribution.py",
+                             "scripts/policy_reads.py"):
                     self.assertTrue((policy / skill / name).is_file(), name)
                 launch = prepare_injection(self.project, host, "orchest", build_root=self.root / "build",
                     state_root=self.root / "state", source_codex_home=self.source_codex_home)
@@ -757,16 +758,20 @@ class WorkBoardTests(unittest.TestCase):
             subprocess.run(["git", "init", "-q", str(bundle)], check=True)
             directory = bundle / ".agent-policy/common/skills/policy/token-usage/scripts"
             directory.mkdir(parents=True, exist_ok=True)
-            for name in ("token_usage.py", "other.py"):
+            for name in ("token_usage.py", "attribution.py", "policy_reads.py", "other.py"):
                 (directory / name).write_text("print('ok')\n")
             return directory
 
         current, other = scripts(self.base / "bundle"), scripts(self.base / "other-bundle")
-        allowed = self.event("pre-tool", f"python3 -I {current / 'token_usage.py'} claude sessions --project {self.root}")
-        self.assertEqual(allowed.returncode, 0, allowed.stderr)
-        self.assertNotIn("deny", allowed.stdout)
+        # 12-14 중앙: 작업별 귀속(attribution.py)·문서 사용 계량(policy_reads.py)도 같은 형태로만 실행한다.
+        for name in ("token_usage.py", "attribution.py", "policy_reads.py"):
+            allowed = self.event("pre-tool", f"python3 -I {current / name} --help")
+            self.assertEqual(allowed.returncode, 0, allowed.stderr)
+            self.assertNotIn("deny", allowed.stdout, name)
         for command in (f"python3 -I {current / 'other.py'}", f"python3 {current / 'token_usage.py'} claude sessions",
-                        f"python3 -I {other / 'token_usage.py'} claude sessions"):
+                        f"python3 {current / 'attribution.py'} --help",
+                        f"python3 -I {other / 'token_usage.py'} claude sessions",
+                        f"python3 -I {other / 'policy_reads.py'} --help"):
             denied = self.event("pre-tool", command)
             self.assertIn("다른 Git 저장소의 명령 대상", denied.stdout + denied.stderr, command)
 

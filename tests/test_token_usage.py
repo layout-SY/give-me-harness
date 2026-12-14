@@ -9,7 +9,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "policy/common/skills/policy/token-usage/scripts/token_usage.py"
+SCRIPTS = Path(__file__).resolve().parents[1] / "policy/common/skills/policy/token-usage/scripts"
+SCRIPT = SCRIPTS / "token_usage.py"
+ATTRIBUTION = SCRIPTS / "attribution.py"
+POLICY_READS = SCRIPTS / "policy_reads.py"
 
 
 def assistant(ts: str, message: str, usage: dict, *blocks: dict) -> list[dict]:
@@ -118,6 +121,57 @@ class ClaudeTokenUsageTests(unittest.TestCase):
         self.assertEqual(summary["by_task"]["B"]["agent_count"], 1)
         self.assertGreater(summary["by_task"]["A"]["parent"], 0)
 
+    def run_helper(self, script: Path, *args: str) -> dict:
+        out = self.base / f"{script.stem}.json"
+        result = subprocess.run([sys.executable, "-I", str(script), "--session", self.session,
+                                 "--project-dir", str(self.home / "projects/-consumer"), *args, "--out", str(out)],
+                                text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(out.read_text(encoding="utf-8"))
+
+    def test_attribution_splits_each_task_into_cost_items_that_add_up_to_the_summary(self) -> None:
+        # 12-14 중앙: 11-02 기준의 작업별 비용 항목·도구 종류 표는 귀속 스크립트로 만든다. 임시 폴더에만 있어 세 번 사라졌다.
+        tasks = self.base / "tasks.json"
+        tasks.write_text(json.dumps({"tasks": [{"id": "A", "label": "조사", "start": "2026-10-10T09:00:00+09:00"},
+                                               {"id": "B", "label": "구현", "start": "2026-10-10T09:00:08+09:00"}]}))
+        data = self.run_helper(ATTRIBUTION, "--until", "2026-10-10T00:30:00Z", "--tasks", str(tasks))
+        self.assertTrue(data["verification"]["match"], data["verification"])
+        summary = self.run_script("summary", "--session", self.session, "--until", "2026-10-10T00:30:00Z", "--tasks", str(tasks))
+        self.assertAlmostEqual(data["totals"]["total"], summary["total"]["cost"], delta=1)
+        rows = {row["id"]: row for row in data["tasks"]}
+        for row in rows.values():
+            self.assertAlmostEqual(sum(row["parent_detail"]["groups"].values()), row["parent"], delta=1)
+        self.assertIn("Read 소스 코드", [item["type"] for item in rows["A"]["parent_detail"]["tool_types"]])
+        # B는 A의 컨텍스트를 이어받고, 10분 뒤 재개한 하위 에이전트가 컨텍스트를 다시 기록했다.
+        self.assertGreater(rows["B"]["parent_detail"]["groups"]["이전 작업에서 넘어온 컨텍스트"], 0)
+        self.assertGreater(rows["B"]["rewrite_agents"], 20000)
+        self.assertEqual([item["type"] for item in rows["B"]["agent_tool_types"]], ["Bash 검색"])
+
+    def test_policy_reads_counts_bundle_documents_and_lists_unread_ones(self) -> None:
+        bundles = self.base / "central/state/bundles"
+        common = bundles / "admin-ui/b1/policy/.agent-policy/common"
+        for name in ("skills/policy/git-branch-strategy/SKILL.md", "skills/reference/components/table/SKILL.md"):
+            (common / name).parent.mkdir(parents=True, exist_ok=True)
+            (common / name).write_text("# 문서\n", encoding="utf-8")
+        read = common / "skills/policy/git-branch-strategy/SKILL.md"
+        rows = [*assistant("2026-10-10T00:00:30Z", "p1", usage(1, 100, 0, 10),
+                           {"type": "tool_use", "id": "p-t1", "name": "Read", "input": {"file_path": str(read)}}),
+                {"type": "user", "timestamp": "2026-10-10T00:00:31Z",
+                 "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "p-t1", "content": "규칙" * 50}]}}]
+        with self.transcript.open("a", encoding="utf-8") as handle:
+            handle.write("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows))
+        data = self.run_helper(POLICY_READS, "--until", "2026-10-10T00:30:00Z", "--bundles-root", str(bundles))
+        [entry] = [doc for doc in data["docs"] if doc["doc"].endswith("git-branch-strategy/SKILL.md")]
+        self.assertEqual((entry["read_full"], entry["category"]), (1, "정책(policy)"))
+        self.assertEqual(data["meta"]["catalog_bundle"], "b1")
+        self.assertEqual(sum(data["unread"].values(), []), ["skills/reference/components/table/SKILL.md"])
+
+    def test_analysis_scripts_carry_no_machine_specific_paths(self) -> None:
+        # 번들로 소비자 세션에 렌더되므로 작성자 컴퓨터의 절대 경로를 두지 않는다.
+        for script in (SCRIPT, ATTRIBUTION, POLICY_READS):
+            text = script.read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"/Users/|/private/tmp/|/home/[a-z]", script.name)
+
     def test_request_blob_copies_are_not_counted_as_inputs(self) -> None:
         # Claude Code 2.1.304 이후 transcript는 시각 없는 요청 사본 행을 함께 기록한다.
         blob = {"type": "api-request-blob", "sessionId": self.session, "hash": "h",
@@ -214,6 +268,19 @@ class ClaudeTokenUsageTests(unittest.TestCase):
         other.mkdir()
         subprocess.run(["git", "init", "-q"], cwd=other, check=True)
         self.assertEqual(self.run_script("sessions", "--project", str(other)), [])
+
+
+class TokenUsageReportStructureTests(unittest.TestCase):
+    def test_report_requires_the_task_level_detail_of_the_11_02_analysis(self) -> None:
+        # 12-14 중앙: 11-02 수준의 작업별 표가 분석 지시문에만 있어, 지시문을 줄이자 11-30 이후 보고서 19개가 요약형이 됐다.
+        report = (SCRIPTS.parent / "references/report.md").read_text(encoding="utf-8")
+        for required in ("## 10. 작업 단위 분석", "### 10.3 작업별 상세", "| 부모 비용 항목 |", "| 부모 도구 종류 |",
+                         "| 하위 에이전트 도구 종류(합계) |", "## 11. 정책·참고 문서 사용 분석", "### 11.5 반영 판정"):
+            self.assertIn(required, report)
+        skill = (SCRIPTS.parent / "SKILL.md").read_text(encoding="utf-8")
+        for required in ("attribution.py --session", "policy_reads.py --session", "**절 단위로 나눠 쓴다.**",
+                         "다른 세션의 보고서를 형식 예시로 대신하지 않는다", "## 중앙 정책 세션의 사후 분석"):
+            self.assertIn(required, skill)
 
 
 def lines(rows: list[dict]) -> str:

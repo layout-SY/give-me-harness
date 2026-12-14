@@ -55,9 +55,13 @@ def bundle_scripts() -> frozenset[Path]:
         value = json.loads(contract.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return frozenset()
-    script = (value.get("token_analysis") or {}).get("script") if isinstance(value, dict) else None
-    path = contract.parents[1] / "skills" / script if isinstance(script, str) and script else None
-    return frozenset({path.resolve()}) if path and path.is_file() and not path.is_symlink() else frozenset()
+    scripts = (value.get("token_analysis") or {}).get("scripts") if isinstance(value, dict) else None
+    allowed = set()
+    for script in scripts if isinstance(scripts, list) else ():
+        path = contract.parents[1] / "skills" / script if isinstance(script, str) and script else None
+        if path and path.is_file() and not path.is_symlink():
+            allowed.add(path.resolve())
+    return frozenset(allowed)
 
 
 def bundle_script(words: tuple[str, ...], index: int, target: Path) -> bool:
