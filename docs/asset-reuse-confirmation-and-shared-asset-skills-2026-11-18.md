@@ -145,7 +145,7 @@
   - `policy/guards`와 `lib`에는 `ui-asset-plan`·`shared-asset-skills`를 검사하는 코드가 없다. 여전히 문서 규칙만이다.
 - 적용 흔적
   - 중앙 로그 사본에서 `unknown/shared-asset-skills/` 폴더 17개를 찾았다(예: admin-ui `메뉴-권한-필터`, `item-id-auto-assign`, user-ui `회원탈퇴-페이지`).
-  - [토큰 분석 문서](token-usage-central-session-2026-11-02.md) 13절: "`ui-asset-plan.md`의 '승인과 변경' 기록이 빠져 Watcher FAIL이 났다(이미지 3회 재검토 0.91M, 메뉴-권한 0.38M, 내활동 1회)." 4.1의 기록 의무가 Watcher 재검토 비용으로 이어진 사례다.
+  - [토큰 분석 문서](token-usage-sessions-and-policy-reads-2026-11-30.md) 13절: "`ui-asset-plan.md`의 '승인과 변경' 기록이 빠져 Watcher FAIL이 났다(이미지 3회 재검토 0.91M, 메뉴-권한 0.38M, 내활동 1회)." 4.1의 기록 의무가 Watcher 재검토 비용으로 이어진 사례다.
 
 ## 8. 확인하지 못한 것
 
