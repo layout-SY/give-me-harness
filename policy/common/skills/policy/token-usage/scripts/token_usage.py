@@ -8,7 +8,9 @@
 
 사용법: python3 -I token_usage.py <host> <명령> [옵션]
   host: claude | codex | opencode
-  명령: sessions | overview | parent | agents | inputs | prompts | versions | docs | summary
+  명령: sessions | overview | parent | agents | inputs | prompts | versions | docs | summary | verification
+  verification: 검증 실행(lint·test·build·format·install)과 그 대기·폴링, 캐시 유지 시간을 넘긴 대기 뒤 재기록을
+  역할·에이전트별로 센다. 모델별 토큰 합계(usage_by_model)는 단가 환산에 쓴다.
   sessions 외에는 --session <native session ID>가 필요하다. 옵션은 --help로 확인한다.
 """
 from __future__ import annotations
@@ -30,8 +32,23 @@ KST = timezone(timedelta(hours=9))
 RESUME_GAP = 240  # 초. 하위 에이전트에서 이보다 긴 공백 뒤의 응답을 재개로 본다.
 REWRITE_RATIO = 0.8  # 재개 응답의 캐시 신규가 컨텍스트의 이 비율 이상이면 전체 재기록으로 본다.
 LARGE_REWRITE = 40_000  # 부모에서 이보다 큰 캐시 신규는 만료·압축 재기록 후보로 보고한다.
-VERIFY = ("node --test", "run lint", "run build", "run test", "formatting", "prettier", "npm ci", "npm install",
-          "tsc", "vitest", "eslint")
+VERIFY = ("node --test", "run lint", "run build", "run test", "npm test", "unittest", "formatting", "prettier", "npm ci",
+          "npm install", "tsc", "vitest", "eslint")
+# verification 명령의 검증 종류. 앞에서부터 처음 맞는 종류로 센다. `cat tsconfig.json` 같은 읽기는 세지 않는다.
+_START = r"(?:^|[\s;&|(])(?:npx\s+)?"
+VERIFY_KINDS = (
+    ("test", re.compile(r"node --test|npm (?:run )?test\b|" + _START + r"vitest\b|-m unittest\b")),
+    ("lint", re.compile(r"npm run lint\b|" + _START + r"eslint(?:\s|$)")),
+    ("build", re.compile(r"npm run build\b|" + _START + r"tsc(?:\s|$)")),
+    ("format", re.compile(r"formatting\.py|" + _START + r"prettier(?:\s|$)")),
+    ("install", re.compile(r"npm (?:ci|install)\b")),
+)
+# 검증 실행을 기다리며 결과를 확인하는 호출. 같은 에이전트가 검증을 실행한 뒤에만 센다.
+POLL = re.compile(r"(?:^|[\s;&|(])(?:sleep|tail|wait)\b")
+POLL_TOOLS = {"bashoutput", "taskoutput", "monitor"}
+# 캐시 유지 시간(초). 하위 에이전트 응답은 5분(ephemeral_5m), 부모는 1시간으로 기록된다.
+AGENT_CACHE_TTL = 300
+PARENT_CACHE_TTL = 3600
 SEARCH = re.compile(r"(?:^|[\s;&|(])(?:grep|rg|git\s+grep|ls-files|find)\b")
 FILES_ONLY = re.compile(r"\s-(?:[a-zA-Z]*l[a-zA-Z]*|c|-count|-files-with-matches)\b")
 
@@ -686,6 +703,81 @@ def agent_profile(agent: Agent, session_directory: str) -> dict:
     }
 
 
+def verify_kind(command: str) -> str:
+    return next((kind for kind, pattern in VERIFY_KINDS if pattern.search(command)), "")
+
+
+def background_notice(text: str) -> bool:
+    """백그라운드 명령의 완료 알림. 부모가 받는 하위 에이전트 종료 알림(`<summary>Agent …`)은 검증 대기가 아니다."""
+    return "Background command" in text or ("<task-notification>" in text and "<summary>Agent" not in text)
+
+
+def verification_profile(transcript: Transcript, ttl: int) -> dict:
+    """검증 실행과 그 대기에 든 비용. 검증·폴링 응답과 캐시 유지 시간을 넘긴 대기 뒤 응답의 전체 비용을 센다.
+
+    대기는 두 모양이다. 검증 명령이 응답 안에서 오래 돈 경우(바로 다음 응답까지의 간격)와, 검증을 백그라운드로
+    넘긴 뒤 멈췄다가 작업 완료 알림으로 다시 시작한 경우다. 사용 한도·사용자 재개처럼 알림이 아닌 입력으로 이어진
+    공백은 검증 대기로 세지 않는다.
+    """
+    responses = transcript.responses
+    notices = sorted(ts for ts, _, kind, text in transcript.inputs if kind == "notice" and background_notice(text))
+    kinds, background, polls, waits, wait_seconds, recache = collections.Counter(), 0, 0, 0, 0.0, 0
+    counted, waited, verified = set(), set(), False
+
+    def wait(index: int, gap: float) -> None:
+        nonlocal waits, wait_seconds, recache
+        waits += 1
+        wait_seconds += gap
+        recache += responses[index].cc
+        waited.add(index)
+        counted.add(index)
+
+    for index, item in enumerate(responses):
+        if verified and index and index not in waited:
+            previous = responses[index - 1]
+            gap = (parse_ts(item.ts) - parse_ts(previous.ts)).total_seconds()
+            if gap > ttl and any(instant(previous.ts) < instant(ts) <= instant(item.ts) for ts in notices):
+                wait(index, gap)
+        is_verify = is_poll = False
+        for _, name, data in item.tools:
+            command = str(data.get("command") or data.get("cmd") or "")
+            kind = verify_kind(command) if (name or "").lower() in {"bash", "shell", "exec_command"} else ""
+            if kind:
+                kinds[kind] += 1
+                background += 1 if data.get("run_in_background") else 0
+                is_verify = verified = True
+            elif verified and ((name or "").lower() in POLL_TOOLS or POLL.search(command)):
+                polls += 1
+                is_poll = True
+        if is_verify or is_poll:
+            counted.add(index)
+        if is_verify and index + 1 < len(responses) and index + 1 not in waited:
+            gap = (parse_ts(responses[index + 1].ts) - parse_ts(item.ts)).total_seconds()
+            if gap > ttl:
+                wait(index + 1, gap)
+    part = [responses[index] for index in sorted(counted)]
+    by_model = collections.defaultdict(lambda: collections.Counter())
+    for item in part:
+        by_model[item.model].update({"responses": 1, "in": item.inp, "cc": item.cc, "cr": item.cr, "out": round(item.out)})
+    return {"calls": dict(kinds), "background": background, "polls": polls, "waits_over_ttl": waits,
+            "wait_minutes": round(wait_seconds / 60), "recache_tokens": recache, "responses": len(part),
+            "cost": round(cost(total(part))), "usage_by_model": {model: dict(values) for model, values in by_model.items()}}
+
+
+def merge_verification(rows) -> dict:
+    merged = {"calls": collections.Counter(), "background": 0, "polls": 0, "waits_over_ttl": 0, "wait_minutes": 0,
+              "recache_tokens": 0, "responses": 0, "cost": 0, "usage_by_model": collections.defaultdict(collections.Counter)}
+    for row in rows:
+        merged["calls"].update(row["calls"])
+        for key in ("background", "polls", "waits_over_ttl", "wait_minutes", "recache_tokens", "responses", "cost"):
+            merged[key] += row[key]
+        for model, values in row["usage_by_model"].items():
+            merged["usage_by_model"][model].update(values)
+    merged["calls"] = dict(merged["calls"])
+    merged["usage_by_model"] = {model: dict(values) for model, values in merged["usage_by_model"].items()}
+    return merged
+
+
 def parent_profile(transcript: Transcript, tasks: list, session_directory: str) -> dict:
     responses, results = transcript.responses, transcript.results
     real = [(ts, chars, text) for ts, chars, kind, text in transcript.inputs if kind == "user"]
@@ -785,7 +877,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("host", choices=sorted(HOSTS))
     parser.add_argument("command", choices=("sessions", "overview", "parent", "agents", "inputs", "prompts", "versions",
-                                            "docs", "summary"))
+                                            "docs", "summary", "verification"))
     parser.add_argument("--project", default=os.getcwd(), help="sessions: 프로젝트 기본 checkout 또는 worktree 경로")
     parser.add_argument("--session", help="native session ID")
     parser.add_argument("--until", default="", help="이 시각(ISO, 시간대 포함) 이후는 집계하지 않는다. 분석 시작 시각을 넣는다")
@@ -858,6 +950,21 @@ def main() -> None:
                                             "models": dict(collections.Counter(item.model for item in agent.transcript.responses))}
                          for agent in agents},
               "calls_by_task": calls_by_period(agents, tasks, overrides)})
+    elif args.command == "verification":
+        rows = []
+        for agent in agents:
+            profile = verification_profile(agent.transcript, AGENT_CACHE_TTL)
+            if profile["calls"] or profile["polls"]:
+                rows.append({"id": agent.identifier, "role": agent.kind.rsplit(":", 1)[-1], "task": agent_task(agent, tasks, overrides),
+                             "models": dict(collections.Counter(item.model for item in agent.transcript.responses)), **profile})
+        roles = collections.OrderedDict()
+        for row in rows:
+            roles.setdefault(row["role"], []).append(row)
+        by_role = {role: {"agents": len(items), **merge_verification(items)} for role, items in roles.items()}
+        parent_row = verification_profile(parent, PARENT_CACHE_TTL)
+        emit({"cache_ttl_seconds": {"agents": AGENT_CACHE_TTL, "parent": PARENT_CACHE_TTL},
+              "parent": parent_row, "by_role": by_role, "agents": rows,
+              "total": merge_verification([parent_row, *rows])})
     else:  # summary
         parent_usage = total(parent.responses)
         agent_usage = total(response for agent in agents for response in agent.transcript.responses)

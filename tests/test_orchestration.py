@@ -17,7 +17,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
-from agent_policy.core import ProjectConfig, load_project, render_project
+from agent_policy.core import PolicyError, ProjectConfig, load_project, render_project
 from agent_policy.injection import prepare_injection
 from agent_policy.role_profiles import role_document_paths, role_profile
 
@@ -244,6 +244,48 @@ class ChildContractTests(unittest.TestCase):
         generate = prepare_injection(self.project, "claude", "generate", build_root=self.root / "build",
             state_root=self.root / "state", source_codex_home=self.source_codex_home)
         self.assertNotIn("--mcp-config", generate.command)
+
+    def test_claude_orchest_hands_full_verification_to_a_small_model_test_runner(self) -> None:
+        # 12-11 분석: 하위 에이전트 캐시는 5분이라 구현 에이전트가 끝나지 않는 전체 테스트를 기다리면 큰 컨텍스트를
+        # 다시 기록했다(9개 세션 하위 검증 관련 11.84M). 전체 검증은 작은 모델의 test-runner가 맡는다.
+        launch = lambda host="claude", role="orchest", **extra: prepare_injection(self.project, host, role,
+            build_root=self.root / "build", state_root=self.root / "state", source_codex_home=self.source_codex_home, **extra)
+        header = lambda text: text.split("---\n", 2)[1]
+        claude = launch()
+        runner = (claude.bundle_root / "plugin/agents/test-runner.md").read_text(encoding="utf-8")
+        for line in ("name: test-runner\n", "tools: Read, Bash, Edit, Write\n", "model: haiku\n", "effort: low\n"):
+            self.assertIn(line, header(runner))
+        self.assertIn("# Test Runner 역할 계약", runner)
+        self.assertIn("검증 명령만 실행한다", runner)
+        for rule in CORE_RULES:
+            self.assertIn(rule, runner)
+        self.assertNotIn("{{SESSION_BINDING}}", runner)
+        # 구현 에이전트는 부모 모델을 그대로 쓰고, 전체 검증을 넘기라는 지시를 받는다.
+        for name in ("generator", "publisher", "refactorer", "watcher"):
+            text = (claude.bundle_root / f"plugin/agents/{name}.md").read_text(encoding="utf-8")
+            self.assertNotIn("model:", header(text), name)
+            if name != "watcher":
+                self.assertIn("`test-runner`에 맡긴다고 알린 경우", text, name)
+        self.assertIn("전체 lint·test·build는 `test-runner`에 맡긴다", claude.system_prompt.read_text(encoding="utf-8"))
+        # 모델은 launcher 인자로만 바뀌고, 바뀌면 번들도 달라진다.
+        inherit = launch(runner_model="inherit")
+        self.assertNotIn("model:", header((inherit.bundle_root / "plugin/agents/test-runner.md").read_text(encoding="utf-8")))
+        sonnet = launch(runner_model="sonnet")
+        self.assertIn("model: sonnet\n", (sonnet.bundle_root / "plugin/agents/test-runner.md").read_text(encoding="utf-8"))
+        self.assertEqual(len({claude.bundle_root, inherit.bundle_root, sonnet.bundle_root}), 3)
+        with self.assertRaises(PolicyError):
+            launch(runner_model="haiku; rm -rf /")
+        # Codex·OpenCode와 다른 역할 세션에는 이 역할과 지시가 없다.
+        for host in ("codex", "opencode"):
+            other = launch(host)
+            self.assertNotIn("test-runner", other.system_prompt.read_text(encoding="utf-8"), host)
+            agents = {"codex": Path(other.environment.get("CODEX_HOME", "")) / "agents",
+                      "opencode": other.bundle_root / "opencode-home/agents"}[host]
+            self.assertFalse(any("test-runner" in path.name for path in agents.iterdir()), host)
+            with self.assertRaises(PolicyError):
+                launch(host, runner_model="haiku")
+        for role in ("logic", "ui", "generate"):
+            self.assertFalse((launch(role=role).bundle_root / "plugin/agents/test-runner.md").exists(), role)
 
     def test_orchest_session_offers_planning_implementation_and_review_children(self) -> None:
         profile = role_profile("orchest")
@@ -631,6 +673,7 @@ class WorkBoardTests(unittest.TestCase):
 
     GENERATOR = {"agent_id": "agent-g", "agent_type": "asan-agent-policy:generator"}
     WATCHER = {"agent_id": "agent-w", "agent_type": "asan-agent-policy:watcher"}
+    TEST_RUNNER = {"agent_id": "agent-t", "agent_type": "asan-agent-policy:test-runner"}
 
     def edit(self, tree: Path, **who):
         # 통합 구현 세션의 구현은 하위 에이전트가 한다. 기본값은 Generator의 호출이다.
@@ -1050,17 +1093,22 @@ class WorkBoardTests(unittest.TestCase):
     def test_children_write_only_the_documents_of_their_role(self) -> None:
         base = self.root / ".claude/logs/sessions/current"
         write = lambda name, who: self.tool("pre-tool", "Write", {"file_path": str(base / name), "content": "x"}, **who)
+        everyone = {"PLANNER", "GENERATOR", "WATCHER", "TEST_RUNNER"}
         cases = {"plan.md": {"PLANNER"}, "tasks/A/exploration.md": {"PLANNER"}, "implementation-log.md": {"GENERATOR"},
-                 "tasks/A/review-log.md": {"WATCHER"}, "progress.md": {"PLANNER", "GENERATOR", "WATCHER"},
-                 "tasks/A/unknown/notes.md": {"PLANNER", "GENERATOR", "WATCHER"}, "final-summary.md": set(), "handoff.md": set()}
+                 "tasks/A/review-log.md": {"WATCHER"}, "progress.md": everyone,
+                 "tasks/A/unknown/notes.md": everyone, "final-summary.md": set(), "handoff.md": set()}
         for name, allowed in cases.items():
-            for who in ("PLANNER", "GENERATOR", "WATCHER"):
+            for who in sorted(everyone):
                 with self.subTest(name=name, who=who):
                     result = write(name, getattr(self, who))
                     self.assertEqual(result.returncode == 0, who in allowed, result.stderr)
                     if who not in allowed:
                         self.assertIn("progress.md", result.stderr)
             self.assertEqual(write(name, {}).returncode, 0, "부모는 제한하지 않습니다.")
+        # test-runner는 검증만 실행하고 source를 고치지 않는다.
+        denied = self.edit(self.root, **self.TEST_RUNNER)
+        self.assertEqual(denied.returncode, 2, denied.stderr)
+        self.assertIn("source를 수정하지 않습니다", denied.stderr)
 
     def test_approved_plan_region_is_locked_until_the_user_allows_edits(self) -> None:
         # 11월 Planner의 plan.md 재작성 46회 중 45회가 승인 기준을 바꿨다. 진행 기록 한 줄로도 작업 승인이 무효가 됐다.

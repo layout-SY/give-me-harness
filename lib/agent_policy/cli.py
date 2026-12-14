@@ -66,6 +66,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="기존 명령 호환용 옵션입니다. 중앙 정책은 inject 방식만 지원합니다.",
     )
     start.add_argument("--model", help="host에 전달할 model 이름")
+    start.add_argument(
+        "--runner-model",
+        help="Claude orchest 세션의 검증 실행 전담 하위 에이전트(test-runner) 모델. 기본 haiku, 부모 모델을 쓰려면 inherit",
+    )
     start.add_argument("--resume-assignment", help="원래 native session·bundle·승인을 유지할 assignment ID")
     start.add_argument(
         "--role",
@@ -356,6 +360,7 @@ def run_start(
     task: str | None = None,
     responsibility: str = "owner",
     resume_assignment: str | None = None,
+    runner_model: str | None = None,
 ) -> int:
     if responsibility not in ARTIFACT_RESPONSIBILITIES:
         raise PolicyError(f"지원하지 않는 산출물 책임입니다: {responsibility}")
@@ -402,6 +407,7 @@ def run_start(
         responsibility=responsibility,
         session_dir=selected_session_dir,
         resume_assignment=resume_assignment,
+        runner_model=runner_model,
     )
     if launch.policy_comparison:
         print("policy-comparison: " + json.dumps(launch.policy_comparison, ensure_ascii=False), flush=True)
@@ -544,6 +550,7 @@ def main(argv: Sequence[str] | None = None) -> None:
                 arguments.task,
                 arguments.responsibility,
                 arguments.resume_assignment,
+                arguments.runner_model,
             )
         elif arguments.command == "sessions":
             from .sessions import list_sessions

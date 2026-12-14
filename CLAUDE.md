@@ -29,7 +29,7 @@
 - 소비자 코드 경로 등록부: `projects/paths/{common,admin-ui,user-ui}.json`. 정책 문서는 소비자 경로를 직접 쓰지 않고 `{{PATH:<범위>:<키>}}`로 참조한다. `common`은 두 프로젝트에 같은 경로로 있는 것, 프로젝트 id는 그 프로젝트에만 있는 것이며 키는 FSD 계층·slice·역할 순서로 둔다.
 - 중앙 산출물 archive: `logs/projects/{project}/{host}/sessions/`
 - 소비자 저장소에는 host별 세션 로그와 명시적으로 허용한 개인 설정 외의 정책·프롬프트·훅 사본이나 컴파일 캐시를 두지 않는다. 제거는 확인된 정확한 경로에만 수행한다.
-- 모델 이름은 정책과 분리하고 `start --host`와 `--model`의 독립 인자로 유지한다.
+- 모델 이름은 정책과 분리하고 `start --host`와 `--model`의 독립 인자로 유지한다. Claude `orchest` 세션의 검증 실행 전담 하위 에이전트(`test-runner`) 모델도 `start --runner-model`(기본 `haiku`, 부모 모델은 `inherit`)로만 정하고 정책 문서에는 모델 이름을 적지 않는다.
 - 활성 로그 원본은 소비자 worktree에 두고 중앙 로그는 추가·변경만 반영하는 Git 사본으로 관리한다.
 - 중앙 로그를 자동 삭제하거나 Git add·commit하지 않는다. `logs/**`는 정책 source digest에서 제외한다.
 - 이전 세대 정책 저장소와 백업은 정책 정본으로 읽거나 복사하지 않는다. `archive/**`로의 세대 보존은 사용자 승인이 있을 때 한 번 수행하는 예외이며, 보존된 내용은 렌더·실행·판정에 사용하지 않는다.

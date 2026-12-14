@@ -65,6 +65,10 @@
       "phrase": "피그마 연결",
       "cancel_phrase": "피그마 연결 해제"
     },
+    "test_runner": {
+      "agent": "test-runner",
+      "hosts": ["claude"]
+    },
     "direct_edit_scope": "until-next-user-prompt",
     "commit": "watcher-pass-for-current-fingerprint",
     "artifact_writers": {
@@ -74,6 +78,7 @@
       "generator": ["implementation-log.md", "progress.md", "unknown/"],
       "refactorer": ["implementation-log.md", "progress.md", "unknown/"],
       "watcher": ["review-log.md", "progress.md", "unknown/"],
+      "test-runner": ["progress.md", "unknown/"],
       "evaluator": ["evaluation-log.md", "progress.md", "unknown/"]
     },
     "plan_edit_phrase": "계획 수정",

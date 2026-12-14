@@ -257,6 +257,7 @@ def _bundle_digest(
     role: str,
     project_path: Path,
     claude_mcp_config: bytes | None = None,
+    runner_model: str | None = None,
 ) -> str:
     digest = hashlib.sha256()
     digest.update(host.encode())
@@ -275,6 +276,8 @@ def _bundle_digest(
     if claude_mcp_config is not None:
         digest.update(b"\0claude-mcp.json\0")
         digest.update(claude_mcp_config)
+    if runner_model is not None:
+        digest.update(b"\0runner-model\0" + runner_model.encode())
     return digest.hexdigest()
 
 
@@ -294,15 +297,34 @@ def _runtime_root(host: str, policy_root: Path) -> Path:
 
 
 CLAUDE_PIPELINE_AGENTS: Final = CENTRAL_ROOT / "adapters/claude/pipeline-agents.json"
+# 검증 실행 전담 하위 에이전트(test-runner)의 기본 모델. 정책 문서에는 모델 이름을 두지 않고 launcher만 안다.
+DEFAULT_RUNNER_MODEL: Final = "haiku"
+RUNNER_MODEL_INHERIT: Final = "inherit"
 
 
-def _pipeline_agent(relative: str, content: str, host: str, variant: str | None = None) -> str:
+def _runner_model(host: str, role: str, requested: str | None) -> str | None:
+    """Claude 오케스트레이션 세션의 test-runner 모델. 그 밖의 세션에는 해당 역할이 없다."""
+    if host != "claude" or role not in PIPELINE_ROLES:
+        if requested is not None:
+            raise PolicyError("--runner-model은 Claude Code의 orchest 세션에서만 쓸 수 있습니다.")
+        return None
+    value = requested if requested is not None else DEFAULT_RUNNER_MODEL
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._\[\]-]*", value) is None:
+        raise PolicyError("--runner-model에는 모델 이름이나 inherit만 쓸 수 있습니다.")
+    return value
+
+
+def _pipeline_agent(relative: str, content: str, host: str, variant: str | None = None,
+                    runner_model: str | None = None) -> str:
     """adapter의 형식(이름·설명)에 공통 원본의 역할 본문과 계약을 넣은 파이프라인용 정의.
 
-    variant는 같은 역할 본문에 도구만 다른 Claude 전용 정의다(예: Figma 도구가 있는 publisher-figma).
+    variant는 Claude 전용 정의다. 같은 역할 본문에 도구만 다를 수 있고(예: Figma 도구가 있는 publisher-figma),
+    `body`로 다른 역할 본문을 쓸 수 있다(예: 검증 실행 전담 test-runner). `effort`와 `runner_model`은
+    frontmatter의 effort·model 줄이 된다. 모델 이름은 launcher의 `--runner-model`에서만 온다.
     """
     name = variant or Path(relative).stem
-    body = agent_contracts()[Path(relative).stem]
+    override = (read_json(CLAUDE_PIPELINE_AGENTS).get(name) or {}) if host == "claude" else {}
+    body = agent_contracts()[override.get("body") or Path(relative).stem]
     if relative.endswith(".toml"):
         legacy = tomllib.loads(content)
         return "".join(f"{key} = {json.dumps(legacy[key], ensure_ascii=False)}\n" for key in ("name", "description")) \
@@ -312,7 +334,6 @@ def _pipeline_agent(relative: str, content: str, host: str, variant: str | None 
         raise PolicyError(f"하위 에이전트 정의의 frontmatter를 확인할 수 없습니다: {relative}")
     header, extra = front.group(0), ""
     if host == "claude":
-        override = read_json(CLAUDE_PIPELINE_AGENTS).get(name) or {}
         if variant:
             header = re.sub(r"(?m)^name: .*$", "name: " + variant, header, count=1)
             header = re.sub(r"(?m)^description: .*$", "description: " + override["description"], header, count=1)
@@ -320,6 +341,13 @@ def _pipeline_agent(relative: str, content: str, host: str, variant: str | None 
             header, count = re.subn(r"(?m)^tools: .*$", "tools: " + override["tools"], header)
             if count != 1:
                 raise PolicyError(f"Claude 하위 에이전트의 tools 줄을 확인할 수 없습니다: {relative}")
+        settings = []
+        if override.get("runner_model") and runner_model not in (None, RUNNER_MODEL_INHERIT):
+            settings.append(f"model: {runner_model}")
+        if override.get("effort"):
+            settings.append(f"effort: {override['effort']}")
+        if settings:
+            header = header[:-len("---\n")] + "".join(line + "\n" for line in settings) + "---\n"
         extra = "\n\n" + override["extra"] if override.get("extra") else ""
     return header + "\n" + body + extra + "\n"
 
@@ -331,6 +359,7 @@ def _bind_agent(
     role: str | None,
     policy_root: Path,
     variant: str | None = None,
+    runner_model: str | None = None,
 ) -> bytes:
     """파이프라인 세션에서만 host가 읽는 자식 정의를 계약 본문과 번들 경로로 만든다.
 
@@ -339,8 +368,10 @@ def _bind_agent(
     """
     if role not in PIPELINE_ROLES:
         return rendered[relative]
-    text = _pipeline_agent(relative, rendered[relative].decode("utf-8"), host, variant)
-    text = text.replace("{{SESSION_BINDING}}", _session_binding(role, variant or Path(relative).stem, rendered))
+    text = _pipeline_agent(relative, rendered[relative].decode("utf-8"), host, variant, runner_model)
+    binding = (read_json(CLAUDE_PIPELINE_AGENTS).get(variant) or {}).get("session_binding") if host == "claude" and variant else None
+    text = text.replace("{{SESSION_BINDING}}", f"## 세션 바인딩\n\n- 세션 role은 `{role}`이다.\n{binding}" if binding
+                        else _session_binding(role, variant or Path(relative).stem, rendered))
     text = text.replace(".agent-policy/runtime/", f"{_runtime_root(host, policy_root)}/")
     text = text.replace(".agent-policy/common/", f"{policy_root}/.agent-policy/common/")
     return text.encode("utf-8")
@@ -381,6 +412,12 @@ def _injection_preamble(
     runner = shlex.join(["python3", "-I", str(formatter_root / "git_operations.py")])
     pipeline = ORCHESTRATION_CONTRACT.get("pipeline") or {}
     token = ORCHESTRATION_CONTRACT.get("token_analysis") or {}
+    runner_agent = (pipeline.get("test_runner") or {}).get("agent", "")
+    runner_line = "" if host not in (pipeline.get("test_runner") or {}).get("hosts", ()) else (
+        f"- 전체 lint·test·build는 `{runner_agent}`에 맡긴다. 구현 에이전트에는 이를 알려 포맷과 바꾼 파일의 테스트까지만 하게 한다. "
+        f"구현 에이전트가 반환하면 작업 ID, worktree 절대 경로, 산출물 위치, 실행할 명령과 함께 `{runner_agent}`를 호출한다. "
+        "실패하면 실패 목록과 대상 경로만 담아 새 구현 에이전트를 호출하고, 통과하면 그 결과와 지문을 Watcher에 전달한다. "
+        "하위 에이전트의 캐시는 5분 뒤 만료되므로 구현 에이전트가 긴 검증을 기다리지 않게 하려는 것이다. Claude Code 세션에만 해당한다.\n")
     pipeline_contract = "" if role not in PIPELINE_ROLES else f"""## 파이프라인 계약 (필수)
 
 아래 공통 정책 1절의 "guard가 orchest의 source 변경을 차단한다"는 설명 대신 이 절이 우선한다. 이 세션에서는 부모의 source 쓰기를 막고 구현 하위 에이전트의 쓰기를 허용한다.
@@ -397,7 +434,7 @@ def _injection_preamble(
 - 호스트가 하위 에이전트 호출을 식별하면({', '.join(pipeline.get('child_identifying_hosts', ()))}) 부모와 Planner·Watcher의 source 쓰기를 guard가 거부한다. 그렇지 않은 호스트에서도 같은 계약을 지킨다.
 - 사용자가 `{pipeline.get('direct_edit_phrase', '')}`을 입력한 경우에만 그 응답 동안 부모가 source를 직접 수정할 수 있다. 다음 사용자 입력에서 다시 막힌다. 이 예외를 먼저 요청하거나 전제로 계획하지 않는다.
 - Figma 디자인과 대조해야 하는 UI 항목은 `publisher-figma`에 맡긴다. Figma 도구 정의 때문에 호출마다 약 17~19K 토큰이 들므로 사용자가 이 세션에서 `{(pipeline.get('figma') or {}).get('phrase', '')}`을 입력한 뒤에만 호출할 수 있다. 입력 전이거나 대조가 필요 없는 항목은 Figma 없는 `publisher`에 맡긴다. Claude Code 세션에만 해당한다.
-- 계획과 진행 상황을 나눈다. 작업 계획의 `plan.md`에는 승인 영역 표식이 있어야 현황판에 등록된다. 이 세션이 승인한 계획의 승인 영역은 사용자가 `<작업 ID> {pipeline.get('plan_edit_phrase', '')}`(세션 계획은 `{pipeline.get('plan_edit_phrase', '')}`)을 입력하기 전에는 guard가 막는다. 고친 뒤에는 다시 승인받는다. 단계·완료 항목·막힌 점은 같은 폴더의 `progress.md`에 적는다.
+{runner_line}- 계획과 진행 상황을 나눈다. 작업 계획의 `plan.md`에는 승인 영역 표식이 있어야 현황판에 등록된다. 이 세션이 승인한 계획의 승인 영역은 사용자가 `<작업 ID> {pipeline.get('plan_edit_phrase', '')}`(세션 계획은 `{pipeline.get('plan_edit_phrase', '')}`)을 입력하기 전에는 guard가 막는다. 고친 뒤에는 다시 승인받는다. 단계·완료 항목·막힌 점은 같은 폴더의 `progress.md`에 적는다.
 - 하위 에이전트는 자기 역할의 세션 문서만 쓴다. Planner는 `plan.md`·`exploration.md`, 구현 에이전트는 `implementation-log.md`, Watcher는 `review-log.md`를 쓰고 `progress.md`와 `unknown/`은 모두 쓴다. `final-summary.md`·`handoff.md`는 부모가 쓴다.
 - 작은 수정이라도 하위 에이전트 호출을 생략하지 않는다. 생략이 필요해 보이면 이유와 방안을 사용자에게 제시하고 선택을 받는다.
 
@@ -597,6 +634,7 @@ def _render_claude_files(
     bundle_root: Path,
     mcp_config: bytes | None = None,
     role: str | None = None,
+    runner_model: str | None = None,
 ) -> dict[str, bytes]:
     files: dict[str, bytes] = {}
     plugin = bundle_root / "plugin"
@@ -629,7 +667,7 @@ def _render_claude_files(
                 for variant, override in read_json(CLAUDE_PIPELINE_AGENTS).items():
                     if override.get("base") == Path(relative).stem:
                         files[f"plugin/agents/{variant}.md"] = _bind_agent(
-                            relative, rendered, "claude", role, bundle_root / "policy", variant)
+                            relative, rendered, "claude", role, bundle_root / "policy", variant, runner_model)
 
     for relative, content in rendered.items():
         if relative.startswith(".agent-policy/runtime/"):
@@ -695,6 +733,7 @@ def _render_bundle_files(
     rendered: Mapping[str, bytes],
     bundle_root: Path,
     claude_mcp_config: bytes | None = None,
+    runner_model: str | None = None,
 ) -> dict[str, bytes]:
     files = {f"policy/{relative}": content for relative, content in rendered.items()}
     files["system-prompt.md"] = _system_prompt(
@@ -705,7 +744,7 @@ def _render_bundle_files(
         bundle_root / "policy",
     )
     if host == "claude":
-        files.update(_render_claude_files(rendered, bundle_root, claude_mcp_config, role))
+        files.update(_render_claude_files(rendered, bundle_root, claude_mcp_config, role, runner_model))
     elif host == "opencode":
         files.update(_render_opencode_files(rendered, bundle_root, role))
     elif host != "codex":
@@ -1134,6 +1173,7 @@ def prepare_injection(
     responsibility: str = "owner",
     session_dir: str | None = None,
     resume_assignment: str | None = None,
+    runner_model: str | None = None,
 ) -> InjectionLaunch:
     if host not in HOST_COMMANDS:
         raise PolicyError(f"지원하지 않는 inject host입니다: {host}")
@@ -1151,7 +1191,8 @@ def prepare_injection(
     if resume_assignment is not None:
         if session_dir is not None:
             raise PolicyError("재개 시 --session-dir로 기존 산출물 위치를 변경할 수 없습니다. 저장된 세션 경로를 사용하세요.")
-        return resume_injection(project, host, role, resume_assignment, state_root or STATE_ROOT, model, responsibility)
+        return resume_injection(project, host, role, resume_assignment, state_root or STATE_ROOT, model, responsibility,
+                                runner_model)
 
     selected_state_root = (state_root or STATE_ROOT).resolve()
     common_result = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=project.path,
@@ -1170,11 +1211,12 @@ def prepare_injection(
             policy_project = replace(project, path=anchor.resolve())
             rendered = _role_selected_rendered(render_project(policy_project), host, role)
     claude_mcp_config = _claude_mcp_config(policy_project, role) if host == "claude" else None
-    digest = _bundle_digest(rendered, host, role, policy_project.path, claude_mcp_config)
+    selected_runner_model = _runner_model(host, role, runner_model)
+    digest = _bundle_digest(rendered, host, role, policy_project.path, claude_mcp_config, selected_runner_model)
     # build_root는 테스트/기존 호출 호환용 명시적 override다. 기본 저장소는 보존 state다.
     selected_build_root = (build_root or selected_state_root / "bundles").resolve()
     bundle_root = selected_build_root / project.id / f"{host}-{role}-{digest}"
-    files = _render_bundle_files(policy_project, host, role, rendered, bundle_root, claude_mcp_config)
+    files = _render_bundle_files(policy_project, host, role, rendered, bundle_root, claude_mcp_config, selected_runner_model)
     _install_bundle(bundle_root, policy_project, host, role, digest, files)
     assignment_id = uuid.uuid4().hex
     assignment_root = selected_state_root / "repositories" / sha256_bytes(str(common).encode()) / "assignments" / assignment_id
@@ -1237,7 +1279,7 @@ def prepare_injection(
     command = _host_command(host, model, bundle_root, prompt, codex_overrides, workspaces)
     record_path = assignment_root / "assignment.json"
     record = json.loads(record_path.read_bytes())
-    record.update({"command": list(command), "environment": environment, "model": model,
+    record.update({"command": list(command), "environment": environment, "model": model, "runner_model": selected_runner_model,
                    "system_prompt": str(prompt_path), "additional_workspaces": [str(path) for path in workspaces]})
     atomic_write(record_path, _json_bytes(record))
     return InjectionLaunch(
@@ -1252,7 +1294,8 @@ def prepare_injection(
 
 
 def resume_injection(project: ProjectConfig, host: str, role: str, assignment: str,
-                     state_root: Path, model: str | None, responsibility: str) -> InjectionLaunch:
+                     state_root: Path, model: str | None, responsibility: str,
+                     runner_model: str | None = None) -> InjectionLaunch:
     if re.fullmatch(r"[a-f0-9]{32}", assignment) is None:
         raise PolicyError("--resume-assignment에는 launcher의 32자리 assignment ID가 필요합니다.")
     completed = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=project.path,
@@ -1272,6 +1315,8 @@ def resume_injection(project: ProjectConfig, host: str, role: str, assignment: s
         raise PolicyError("재개 assignment의 저장소·host·role·책임이 요청과 다릅니다.")
     if model is not None and model != record.get("model"):
         raise PolicyError("모델 변경은 새 세션에서 지정하세요. 재개는 원래 실행 계약을 사용합니다.")
+    if runner_model is not None and runner_model != record.get("runner_model"):
+        raise PolicyError("test-runner 모델 변경은 새 세션에서 지정하세요. 재개는 원래 번들의 정의를 사용합니다.")
     from .session_diagnostics import diagnose_assignment, record_problem
     invalid = record_problem(record)
     if invalid:

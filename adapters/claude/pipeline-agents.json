@@ -11,6 +11,16 @@
     "tools": "Read, Grep, Glob, Bash, Edit, Write, Skill",
     "extra": "## Claude Code의 Figma 연결\n\n- 이 에이전트에는 Figma 도구가 없다. Figma 도구 정의만으로도 호출마다 약 17~19K 토큰이 들기 때문이다.\n- 디자인을 Figma와 대조해야 하는 항목이면 추측으로 화면을 만들지 않고, 그 항목과 필요한 Figma 노드·채널을 부모에게 반환한다. 부모는 사용자가 `피그마 연결`을 입력한 세션에서 `publisher-figma`에 그 항목을 맡긴다."
   },
+  "test-runner": {
+    "base": "watcher",
+    "body": "test-runner",
+    "description": "구현 뒤 부모가 맡긴 lint·test·build를 실행하고 결과와 지문만 반환합니다. 코드를 고치거나 검토하지 않습니다.",
+    "tools": "Read, Bash, Edit, Write",
+    "effort": "low",
+    "runner_model": true,
+    "session_binding": "- 이 에이전트는 검증 명령만 실행한다. 역할 계약 문서와 스킬은 읽지 않는다.",
+    "extra": "## Claude Code의 모델\n\n- 이 에이전트의 모델은 launcher의 `--runner-model`로 정해진다(기본은 작은 모델). 검증을 기다리는 동안 캐시가 만료돼 다시 기록해도 비용이 작다.\n- `Write`와 `Edit`는 `progress.md`와 `unknown/`에만 사용한다."
+  },
   "publisher-figma": {
     "base": "publisher",
     "description": "Figma 디자인과 대조해야 하는 UI 항목을 구현합니다. 사용자가 이 세션에서 `피그마 연결`을 입력한 뒤에만 호출할 수 있습니다.",

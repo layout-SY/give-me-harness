@@ -145,6 +145,66 @@ class ClaudeTokenUsageTests(unittest.TestCase):
         cut = self.run_script("summary", "--session", self.session, "--until", "2026-10-10T00:00:30Z")
         self.assertEqual(cut["parent"]["responses"], 2)
 
+    def test_verification_counts_runs_polls_and_recache_after_waits_by_role(self) -> None:
+        # 12-11 분석: 하위 에이전트가 끝나지 않는 테스트를 기다리거나 3~5초 간격으로 로그를 확인해 약 3.7M을 썼다.
+        # 하위 캐시는 5분이라 그보다 긴 대기 뒤 응답은 컨텍스트를 다시 기록한다. test-runner 도입 효과를 이 값으로 잰다.
+        folder = self.home / "projects/-consumer"
+        session = "99999999-2222-3333-4444-555555555555"
+        (folder / f"{session}.jsonl").write_text(lines([
+            {"type": "user", "timestamp": "2026-12-11T00:00:00Z", "cwd": str(self.project),
+             "message": {"role": "user", "content": "구현해"}},
+            *assistant("2026-12-11T00:00:05Z", "p1", usage(1, 100, 0, 10),
+                       {"type": "tool_use", "id": "p-t1", "name": "Bash", "input": {"command": "npm run lint"}}),
+            *assistant("2026-12-11T00:20:00Z", "p2", usage(1, 50, 100, 10), {"type": "text", "text": "통과"}),
+            # 두 시간 뒤 하위 에이전트 종료 알림으로 다시 시작: 검증 대기가 아니다.
+            {"type": "user", "timestamp": "2026-12-11T02:20:00Z", "message": {"role": "user", "content":
+             "<task-notification>\n<summary>Agent \"구현\" finished</summary>\n</task-notification>"}},
+            *assistant("2026-12-11T02:20:05Z", "p3", usage(1, 5000, 0, 10), {"type": "text", "text": "확인"}),
+        ]), encoding="utf-8")
+        agents = folder / session / "subagents"
+        agents.mkdir(parents=True)
+        (agents / "agent-gen111.meta.json").write_text(json.dumps({"agentType": "asan-agent-policy:generator", "description": "구현"}))
+        (agents / "agent-gen111.jsonl").write_text(lines([
+            {"type": "user", "timestamp": "2026-12-11T00:01:00Z", "message": {"role": "user", "content": "구현"}},
+            # tsconfig 읽기는 검증이 아니고, 검증 전의 tail도 폴링이 아니다.
+            *assistant("2026-12-11T00:01:05Z", "g1", usage(1, 10000, 0, 20),
+                       {"type": "tool_use", "id": "g-t1", "name": "Bash", "input": {"command": "cat tsconfig.json; tail -n 5 a.log"}}),
+            *assistant("2026-12-11T00:01:10Z", "g2", usage(1, 100, 10000, 20),
+                       {"type": "tool_use", "id": "g-t2", "name": "Bash", "input": {"command": "npm test", "run_in_background": True}}),
+            *assistant("2026-12-11T00:01:15Z", "g3", usage(1, 100, 10100, 20),
+                       {"type": "tool_use", "id": "g-t3", "name": "Bash", "input": {"command": "sleep 5; tail -n 20 out.log"}}),
+            # 캐시 유지 시간(5분)을 넘긴 대기 뒤 전체 재기록.
+            *assistant("2026-12-11T00:01:20Z", "g4", usage(1, 100, 10200, 20),
+                       {"type": "tool_use", "id": "g-t4", "name": "Bash", "input": {"command": "node --test tests/a.test.mjs"}}),
+            *assistant("2026-12-11T00:09:20Z", "g5", usage(1, 10300, 0, 20),
+                       {"type": "tool_use", "id": "g-t5", "name": "Bash", "input": {"command": "npm run test"}}),
+            {"type": "user", "timestamp": "2026-12-11T00:09:22Z",
+             "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "g-t5",
+                                                       "content": "Command running in background with ID: b1."}]}},
+            *assistant("2026-12-11T00:09:25Z", "g6", usage(1, 10, 10300, 20), {"type": "text", "text": "완료 알림을 기다립니다."}),
+            # 두 시간 뒤 백그라운드 작업 완료 알림으로 다시 시작: 검증 대기다.
+            {"type": "user", "timestamp": "2026-12-11T02:09:00Z",
+             "message": {"role": "user", "content": "<task-notification>\n<status>completed</status>\n</task-notification>"}},
+            *assistant("2026-12-11T02:09:05Z", "g7", usage(1, 12000, 0, 20), {"type": "text", "text": "통과"}),
+            # 사용 한도로 멈췄다가 부모의 재개 지시로 이어진 공백은 검증 대기가 아니다.
+            *assistant("2026-12-11T02:10:00Z", "g8", usage(1, 10, 12000, 20), {"type": "text", "text": "You've hit your 5-hour limit"}),
+            {"type": "user", "timestamp": "2026-12-11T05:10:00Z", "message": {"role": "user", "content": "사용 한도가 풀렸습니다. 이어서 진행하세요."}},
+            *assistant("2026-12-11T05:10:05Z", "g9", usage(1, 13000, 0, 20), {"type": "text", "text": "이어서 합니다"}),
+        ]), encoding="utf-8")
+        result = self.run_script("verification", "--session", session)
+        generator = result["by_role"]["generator"]
+        self.assertEqual(generator["calls"], {"test": 3})
+        self.assertEqual((generator["background"], generator["polls"], generator["waits_over_ttl"]), (1, 1, 2))
+        self.assertEqual(generator["recache_tokens"], 10300 + 12000)
+        self.assertEqual(generator["wait_minutes"], 8 + 120)
+        # g2·g3·g4, 8분 뒤 g5(검증이기도 하다), 알림 뒤 g7. g1·g6·g8·g9는 세지 않는다.
+        self.assertEqual(generator["responses"], 5)
+        self.assertEqual(generator["usage_by_model"]["claude-opus-5-5"]["responses"], 5)
+        # 부모는 캐시가 1시간이라 20분 대기는 재기록으로 세지 않는다.
+        self.assertEqual(result["parent"]["calls"], {"lint": 1})
+        self.assertEqual(result["parent"]["waits_over_ttl"], 0)
+        self.assertEqual(result["total"]["calls"], {"lint": 1, "test": 3})
+
     def test_sessions_lists_only_this_project_with_first_and_last_requests(self) -> None:
         [row] = self.run_script("sessions", "--project", str(self.project))
         self.assertEqual(row["session"], self.session)
