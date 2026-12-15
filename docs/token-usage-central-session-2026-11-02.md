@@ -1109,3 +1109,6 @@
 | 14 | [13.7절 후보의 이후 반영 (2026-12-11)](token-usage-improvement-followup-2026-12-11.md) |
 | 15 | [11-30 이후 세션 10개 분석 (2026-12-11)](token-usage-sessions-2026-12-11.md) |
 | 16 | [중앙 세션 `2342367e` 분석 (2026-12-14)](token-usage-central-session-2026-12-14.md) |
+| — | [중앙 세션 `63d51fe6` 분석 (11-09 ~ 11-18, 2026-12-15 작성)](token-usage-central-session-2026-11-18.md) |
+| — | [중앙 세션 `464a8b57` 분석 (11-19 ~ 12-11, 2026-12-15 작성)](token-usage-central-session-2026-12-11.md) |
+| — | [토큰 분석 보고서 보강 결과와 세션 비교 (2026-12-15)](token-usage-rework-2026-12-15.md) |
