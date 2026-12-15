@@ -543,6 +543,231 @@ class RenderingTests(unittest.TestCase):
         # admin-ui는 자기 overlay의 AuthorBadge 문서를 그대로 받는다.
         self.assertNotIn("UNIDENTIFIED_AUTHOR_NAME", admin[badge].decode())
 
+    def test_user_ui_acp_routes_document_separates_screen_paths_from_api_paths(self) -> None:
+        # 12-14: ACP-스마트폴-이노베이션-API-연결 인계. 실제 API 연결(20b9c97)로 조회 경로가 화면 주소와 달라졌다.
+        user = render_project(load_project("user-ui"))
+        text = user[".agents/skills/reference/config/acp-routes/SKILL.md"].decode()
+        self.assertIn("조회 API(`GET /smart-pole`, `GET /innovation`)", text)
+        self.assertIn("`/acp/smart-pole` 화면은 `GET /smart-pole`을", text)
+        self.assertIn("`bedf450`", text)
+        for stale in ("`GET /acp/smart-pole`", "문자열이 같지만 별개다"):
+            self.assertNotIn(stale, text)
+
+    def test_user_ui_ec_routes_overlay_documents_inquiry_query_contract(self) -> None:
+        # 12-14: API-계약-불일치-수정 ec-inquiry-product 인계. EC 구매자 경로 상수는 acp-routes처럼 user-ui config overlay에 둔다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        entry = ".agents/skills/reference/config/ec-routes/SKILL.md"
+        self.assertNotIn(entry, admin)
+        text = user[entry].decode()
+        self.assertIn("name: config-ec-routes", text)
+        self.assertIn("asan-metaverse-user-ui", text)
+        self.assertIn("`src/shared/config/ecRoutes.ts`", text)
+        self.assertIn("`inquiryCreateFor({ productId, orderId? })`", text)
+        self.assertIn("`src/features/auth/model/authReturnLocation.ts`", text)
+        self.assertNotIn("세션 초안", text)
+
+    def test_user_ui_empty_text_util_is_registered_and_author_name_usage_is_current(self) -> None:
+        # 12-14: API-계약-불일치-수정 api-null-safety 인계. 빈 제목·본문 helper는 author-name처럼 공통 utils에
+        # 적용 프로젝트를 밝혀 두고, 같은 작업에서 늘어난 toAuthorDisplayName 사용처 3곳을 author-name 문서에 더한다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        util = ".agents/skills/reference/utils/empty-text/SKILL.md"
+        for rendered in (user, admin):
+            self.assertIn("](empty-text/SKILL.md)", rendered[".agents/skills/reference/utils/SKILL.md"].decode())
+            text = rendered[util].decode()
+            self.assertIn("`src/shared/lib/utils/empty-text.util.ts`", text)
+            self.assertIn("admin-ui에는 이 파일이 없으므로", text)
+            self.assertIn("12개 파일(사용처 9, 테스트 3)", text)
+            self.assertNotIn("세션 초안", text)
+            author = rendered[".agents/skills/reference/utils/author-name/SKILL.md"].decode()
+            self.assertIn("20개 파일(사용처 9, 테스트 11)", author)
+            self.assertIn("`src/features/meeting/hook/useMeetingEntry.ts`(`viewerName`)", author)
+            self.assertNotIn("19개 파일(사용처 8", author)
+
+    def test_admin_ui_api_page_response_util_documents_unpaged_list_factory(self) -> None:
+        # 12-14: 관리자-개선-9건 list-api-count-audit 인계. 목록 envelope factory는 response-schema-parse처럼 공통 utils에
+        # 적용 프로젝트를 밝혀 두고, 전송 계약의 admin-ui 목록 행이 새 factory와 이 문서를 가리킨다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        util = ".agents/skills/reference/utils/api-page-response/SKILL.md"
+        for rendered in (user, admin):
+            self.assertIn("](api-page-response/SKILL.md)", rendered[".agents/skills/reference/utils/SKILL.md"].decode())
+            text = rendered[util].decode()
+            self.assertIn("`src/shared/api/common/response.dto.ts`", text)
+            self.assertIn("`createUnpagedListResponseSchema(itemSchema)`", text)
+            self.assertIn("정수 **0 이상**(빈 목록 `size: 0`)", text)
+            self.assertNotIn("세션 초안", text)
+            # 공통 문서는 user-ui에도 렌더되므로 admin-ui 전용 overlay 문서로 링크하지 않는다.
+            self.assertNotIn("](../../components/table", text)
+            contracts = rendered[".agents/skills/recipe/api-authoring/references/transport-contracts.md"].decode()
+            self.assertIn("`createUnpagedListResponseSchema(itemSchema)`(페이지 없는 전체 목록, 빈 결과 `size: 0`)", contracts)
+
+    def test_admin_ui_table_row_number_and_list_query_follow_sort_direction(self) -> None:
+        # 12-14: 관리자-개선-9건 list-index-desc 인계. 순번은 전체 개수부터 정렬 방향을 따르고(rowNumberOrder),
+        # 방향은 list-query 계약의 direction에서 온다. list-query는 관리자-보강-15건의 정렬·크기·툴바 초안과 한 문서로 합친다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        table = admin[".agents/skills/reference/components/table/SKILL.md"].decode()
+        for expected in ("| `rowNumberOrder` |", "| `getRowNumber` |", "`itemCount − 쪽 시작 위치 − rowIndex`",
+                         "`rowNumberOrder={toolbar.sort?.direction}`", "`tests/table-row-number.test.mjs`"):
+            self.assertIn(expected, table)
+        self.assertNotIn("`resolveRowNumber`가 `page`, `pageSize`, `itemCount`, `rowsLength`로 계산한다", table)
+        util = ".agents/skills/reference/utils/list-query/SKILL.md"
+        for rendered in (user, admin):
+            self.assertIn("](list-query/SKILL.md)", rendered[".agents/skills/reference/utils/SKILL.md"].decode())
+            text = rendered[util].decode()
+            for expected in ("`src/shared/lib/list-query/sort.ts`", "`src/widgets/admin-page-layout/ui/list-toolbar.tsx`",
+                             "readonly direction: ListSortDirection;", "`toListPageSize`", "| `onBeforeChange` |"):
+                self.assertIn(expected, text)
+            self.assertNotIn("세션 초안", text)
+            self.assertNotIn("](../../components/table", text)
+
+    def test_user_ui_backlog_drafts_are_registered_against_current_sy_main(self) -> None:
+        # 12-15: 미등록 초안 일괄 등록(user-ui). 시민증 경로 상수와 user-ui Thumbnail·ImageModal을 user-ui overlay에 두고,
+        # 이미지 출처 허용 util 삭제(a3fdae2)와 탈퇴 성공 딥링크(df13b70)를 기존 문서에 반영한다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        routes = ".agents/skills/reference/config/citizen-card-routes/SKILL.md"
+        self.assertNotIn(routes, admin)
+        text = user[routes].decode()
+        for expected in ("name: config-citizen-card-routes", "`src/shared/config/citizenCardRoutes.ts`", "`citizenCardScreenRoutes`"):
+            self.assertIn(expected, text)
+        thumbnail = ".agents/skills/reference/components/thumbnail/SKILL.md"
+        self.assertIn("`src && src.trim() ? src : null`", user[thumbnail].decode())
+        self.assertIn("`src/shared/ui/thumbnail/thumbnail.test.tsx`", user[thumbnail].decode())
+        self.assertIn("`emptyLabel`", admin[thumbnail].decode())
+        self.assertNotIn("cp-thumbnail", admin[thumbnail].decode())
+        modal = ".agents/skills/reference/components/image-modal/SKILL.md"
+        self.assertIn("`url.trim() ? url : null`", user[modal].decode())
+        self.assertIn("셸 마운트", admin[modal].decode())
+        self.assertNotIn("셸 마운트", user[modal].decode())
+        withdraw = user[".agents/skills/reference/config/withdraw-routes/SKILL.md"].decode()
+        self.assertIn("`oasisapp://login?withdraw=true`", withdraw)
+        self.assertNotIn("(성공·실패)을 확인하면 `oasisapp://login`(쿼리 없음)", withdraw)
+        for rendered in (user, admin):
+            embla = rendered[".agents/skills/reference/libraries/embla-carousel/SKILL.md"].decode()
+            self.assertIn("`image && image.src.trim() ? image.src : null`", embla)
+            self.assertNotIn("이 폴더는 `b52a5bc` 이후 바뀌지 않았다", embla)
+            for path, content in rendered.items():
+                if path.endswith(".md"):
+                    self.assertNotIn("세션 초안", content.decode(errors="ignore"), path) if "citizen-card-routes" in path or path in (thumbnail, modal) else None
+                    for gone in ("resolveAllowedImageUrl", "VITE_PUBLIC_IMAGE_ORIGINS"):
+                        self.assertNotIn(gone, content.decode(errors="ignore"), path)
+
+    def test_admin_ui_backlog_date_event_and_heroui_drafts_are_registered(self) -> None:
+        # 12-15: 미등록 초안 일괄 등록(admin-ui 관리자-보강-15건). 날짜·시각 2줄 표시와 이벤트 상세 탭·기본 정보 훅을
+        # admin-ui overlay에 두고, 공통 date-format·heroui 문서의 admin-ui 절에 조각 분리와 Select 내용 폭을 더한다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        expected = {
+            "components/date-time-text/SKILL.md": ("name: component-date-time-text", "`src/shared/ui/date-time-text/date-time-text.css`"),
+            "components/event-detail-tab/SKILL.md": ("name: component-event-detail-tab", "`src/widgets/event-admin/ui/event-claim-log-tab.tsx`"),
+            "custom-hooks/event-basic-fields/SKILL.md": ("name: hook-event-basic-fields", "`src/widgets/event-admin/hook/use-event-basic-fields.ts`"),
+        }
+        for entry, phrases in expected.items():
+            path = f".agents/skills/reference/{entry}"
+            self.assertNotIn(path, user)
+            text = admin[path].decode()
+            for phrase in phrases:
+                self.assertIn(phrase, text)
+            self.assertNotIn("세션 초안", text)
+        self.assertIn("`useEventBasicFields`·`useEventInfo`(admin-ui)", admin[".agents/skills/reference/custom-hooks/SKILL.md"].decode())
+        for rendered in (user, admin):
+            date = rendered[".agents/skills/reference/utils/date-format/SKILL.md"].decode()
+            self.assertIn("splitKstDateTimeDisplay(value)", date)
+            self.assertIn("formatDateToLocalTimezone(value, format, timeZone?)", date)
+            heroui = rendered[".agents/skills/reference/libraries/heroui/SKILL.md"].decode()
+            self.assertIn("### Select 내용 폭(fitContent)", heroui)
+            self.assertIn("`src/shared/ui/dropdown/dropdown.css`", heroui)
+            for text in (date, heroui):
+                self.assertNotIn("feature/table-shared-ui", text)
+
+    def test_admin_ui_backlog_ec_admin_event_and_menu_route_drafts_are_registered(self) -> None:
+        # 12-15: 미등록 초안 일괄 등록(admin-ui 12월 세션). 관리자 EC widget·이벤트 관리 hook·메뉴 경로 접근을 admin-ui overlay에,
+        # 관리자 EC 표시 매핑을 공통 utils에 둔다. image-manager 사용처 확인 명령은 경로 키 변환 뒤 import 문자열로 고친다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        expected = {
+            "components/widgets-ec-admin/SKILL.md": ("name: component-widgets-ec-admin", "`src/widgets/ec-admin/ui/ec-admin.css`"),
+            "custom-hooks/event-admin-hooks/SKILL.md": ("EVENT_ADMIN_RESULT_MESSAGES", "hook-event-basic-fields"),
+            # 메뉴 key → 경로 표는 설정이라 user-ui의 경로 상수 문서처럼 admin-ui overlay config에 둔다(12-15 사용자 선택).
+            "config/side-navigation-menu-route/SKILL.md": ("name: config-side-navigation-menu-route", "resolveMenuRouteAccess(source, pathname, options?)", "`src/widgets/side-navigation/model/menu-route-map.ts`"),
+        }
+        for entry, phrases in expected.items():
+            path = f".agents/skills/reference/{entry}"
+            self.assertNotIn(path, user)
+            text = admin[path].decode()
+            for phrase in phrases:
+                self.assertIn(phrase, text)
+            self.assertNotIn("세션 초안", text)
+        self.assertNotIn("onOrderOpen={null}", admin[".agents/skills/reference/components/widgets-ec-admin/SKILL.md"].decode())
+        for rendered in (user, admin):
+            self.assertIn("](ec-admin-display/SKILL.md)", rendered[".agents/skills/reference/utils/SKILL.md"].decode())
+            display = rendered[".agents/skills/reference/utils/ec-admin-display/SKILL.md"].decode()
+            self.assertIn("`src/features/ec-admin/model/ec-admin-display.ts`", display)
+            self.assertIn("user-ui에는 없다", display)
+            self.assertNotIn("](../../components/", display)
+        manager = admin[".agents/skills/reference/components/image-manager/SKILL.md"].decode()
+        self.assertIn("git grep -n \"~/features/image-manager\" -- src tests", manager)
+
+    def test_admin_ui_backlog_list_screen_component_drafts_are_registered(self) -> None:
+        # 12-15: 미등록 초안 일괄 등록(admin-ui 관리자-보강-15건 컴포넌트). 섹션 제목·표 카드·FilterBar를 admin-ui overlay에
+        # 새로 두고, dropdown·pagination·timeline-list·definition-list·table 문서를 30bb23a 코드에 맞춘다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        expected = {
+            "cp-section-heading": ("name: component-cp-section-heading", ".cp-section-heading--split h2"),
+            "table-card": ("name: component-table-card", "`src/shared/ui/table-card/table-card.tsx`"),
+            "filter-bar": ("name: component-filter-bar", "`src/widgets/admin-page-layout/ui/filter-bar.tsx`"),
+            "dropdown": ("dropdown__measure", "`src/widgets/ec/ui/ec-select.tsx`"),
+            "pagination": (".pagination__content", "`tests/table-pagination.test.mjs`"),
+            "timeline-list": ("renderWholeDateTimeText(entry.at)",),
+            "definition-list": ("renderWholeDateTimeText(item.value)",),
+            "table": ("`showPagination`", "is-empty-value", "`src/shared/ui/table/utils/isEmptyTableCell.ts`", "| `rowNumberOrder` |"),
+        }
+        for asset, phrases in expected.items():
+            path = f".agents/skills/reference/components/{asset}/SKILL.md"
+            text = admin[path].decode()
+            for phrase in phrases:
+                self.assertIn(phrase, text, asset)
+            self.assertNotIn("세션 초안", text, asset)
+            if asset in ("cp-section-heading", "table-card", "filter-bar"):
+                self.assertNotIn(path, user)
+        self.assertNotIn("style-cp-section-heading", admin[".agents/skills/reference/components/cp-section-heading/SKILL.md"].decode())
+
+    def test_held_entity_drafts_go_to_existing_categories(self) -> None:
+        # 12-15 사용자 선택(기존 카테고리에 나눠 넣기): user-ui 내 정보 조회와 인증 세션은 user-ui overlay custom-hooks,
+        # 회의 참여 상태는 공통 utils(user-ui 전용)에 두고, admin-ui 아이템 entity 초안은 data-dto 규칙 한 문장으로 대신한다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        me = ".agents/skills/reference/custom-hooks/use-me-query/SKILL.md"
+        self.assertNotIn(me, admin)
+        me_text = user[me].decode()
+        for expected in ("name: hook-use-me-query", "nickname: z.string().nullable()", "`src/features/citizen-participation/api/me/me.dto.ts`"):
+            self.assertIn(expected, me_text)
+        self.assertNotIn("nickname: z.string(),", me_text)
+        auth = ".agents/skills/reference/custom-hooks/use-auth/SKILL.md"
+        user_auth = user[auth].decode()
+        for expected in ("name: hook-use-auth", "`src/features/auth/model/authSession.ts`", "`src/features/withdraw/hook/useWithdrawController.ts`"):
+            self.assertIn(expected, user_auth)
+        self.assertNotIn("`commitSignInSession`", user_auth)
+        # admin-ui는 자기 overlay의 use-auth 문서를 그대로 받는다.
+        self.assertIn("`commitSignInSession`", admin[auth].decode())
+        self.assertNotIn("`src/features/auth/model/authSession.ts`", admin[auth].decode())
+        for rendered in (user, admin):
+            status = rendered[".agents/skills/reference/utils/meeting-participant-status/SKILL.md"].decode()
+            self.assertIn("name: util-meeting-participant-status", status)
+            self.assertIn("**user-ui 전용**", status)
+            self.assertIn("](meeting-participant-status/SKILL.md)", rendered[".agents/skills/reference/utils/SKILL.md"].decode())
+            hooks = rendered[".agents/skills/reference/custom-hooks/SKILL.md"].decode()
+            self.assertIn("`use-me-query`", hooks)
+            self.assertIn("admin-ui의 `use-auth`는 이름만 같고", hooks)
+            self.assertIn("화면 선택지 제한은 page의 config·controller가 맡고, entity의 enum·schema는 서버 계약대로 둡니다.",
+                          rendered[".agents/skills/recipe/data-dto/SKILL.md"].decode())
+            for text in (status, me_text, user_auth):
+                self.assertNotIn("세션 초안", text)
+
     def test_project_overlay_is_rendered_with_project_metadata(self) -> None:
         # 공통 reference의 라이브러리·컴포넌트도 하위 폴더를 사용한다.
         # 디렉터리 깊이가 아닌 실제 프로젝트 overlay 원본을 검증한다.

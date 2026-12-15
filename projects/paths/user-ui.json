@@ -1,15 +1,22 @@
 {
   "App": "src/App.tsx",
+  "App-test": "src/App.test.tsx",
   "app": {
     "layout": {
       "AppMenuDrawer": "src/app/layout/AppMenuDrawer.tsx",
+      "UserAppShell": "src/app/layout/UserAppShell.tsx",
+      "UserAppShell-test": "src/app/layout/UserAppShell.test.tsx",
       "UserAppShellView": "src/app/layout/UserAppShellView.tsx",
       "appMenu": "src/app/layout/appMenu.ts",
       "appMenu-test": "src/app/layout/appMenu.test.ts"
     },
     "providers": {
       "ApiErrorDialogBridge": "src/app/providers/ApiErrorDialogBridge.tsx",
-      "ApiErrorDialogBridge-test": "src/app/providers/ApiErrorDialogBridge.test.tsx"
+      "ApiErrorDialogBridge-test": "src/app/providers/ApiErrorDialogBridge.test.tsx",
+      "AuthRouteBoundary": "src/app/providers/AuthRouteBoundary.tsx",
+      "accessTokenHistory": "src/app/providers/accessTokenHistory.ts",
+      "accessTokenHistory-test": "src/app/providers/accessTokenHistory.test.tsx",
+      "dir": "src/app/providers/"
     },
     "routing": "src/app/routing.ts",
     "routing-test": "src/app/routing.test.ts"
@@ -30,13 +37,30 @@
     },
     "auth": {
       "hook": {
-        "useAppLogout": "src/features/auth/hook/useAppLogout.ts"
+        "useAppLogout": "src/features/auth/hook/useAppLogout.ts",
+        "useAppLogout-test": "src/features/auth/hook/useAppLogout.test.tsx",
+        "useAuthTokenPresence": "src/features/auth/hook/useAuthTokenPresence.ts",
+        "useSignInMutation": "src/features/auth/hook/useSignInMutation.ts"
+      },
+      "model": {
+        "appDeepLink": "src/features/auth/model/appDeepLink.ts",
+        "authReturnLocation": "src/features/auth/model/authReturnLocation.ts",
+        "authSession": "src/features/auth/model/authSession.ts",
+        "authSession-test": "src/features/auth/model/authSession.test.ts",
+        "logoutTasks": "src/features/auth/model/logoutTasks.ts"
       },
       "testing": {
+        "LoginTestPage": "src/features/auth/testing/LoginTestPage.tsx",
         "SignUpTestPage": "src/features/auth/testing/SignUpTestPage.tsx"
       },
       "ui": {
         "SignUpPage": "src/features/auth/ui/SignUpPage.tsx"
+      }
+    },
+    "citizen-card": {
+      "hook": {
+        "useCitizenCardController": "src/features/citizen-card/hook/useCitizenCardController.ts",
+        "useCitizenCardController-test": "src/features/citizen-card/hook/useCitizenCardController.test.tsx"
       }
     },
     "citizen-participation": {
@@ -46,8 +70,13 @@
           "discussion-parser": "src/features/citizen-participation/api/discussion/discussion.parser.ts"
         },
         "http": {
+          "citizenParticipation-api-test": "src/features/citizen-participation/api/http/citizenParticipation.api.test.ts",
           "citizenParticipation-parser": "src/features/citizen-participation/api/http/citizenParticipation.parser.ts",
           "voteComments-api-test": "src/features/citizen-participation/api/http/voteComments.api.test.ts"
+        },
+        "me": {
+          "me-api": "src/features/citizen-participation/api/me/me.api.ts",
+          "me-dto": "src/features/citizen-participation/api/me/me.dto.ts"
         },
         "notice": {
           "notice-api-test": "src/features/citizen-participation/api/notice/notice.api.test.ts"
@@ -56,15 +85,18 @@
       "hook": {
         "useCitizenParticipationMutations": "src/features/citizen-participation/hook/useCitizenParticipationMutations.ts",
         "useCitizenParticipationMutations-test": "src/features/citizen-participation/hook/useCitizenParticipationMutations.test.tsx",
+        "useCitizenParticipationQueries": "src/features/citizen-participation/hook/useCitizenParticipationQueries.ts",
         "useCitizenReport": "src/features/citizen-participation/hook/useCitizenReport.ts",
         "useVoteCommentMutations-test": "src/features/citizen-participation/hook/useVoteCommentMutations.test.tsx"
       },
       "mocks": {
+        "handlers": "src/features/citizen-participation/mocks/handlers.ts",
         "handlers-test": "src/features/citizen-participation/mocks/handlers.test.ts",
         "voteComments-handlers-test": "src/features/citizen-participation/mocks/voteComments.handlers.test.ts"
       },
       "model": {
-        "citizenParticipation-test": "src/features/citizen-participation/model/citizenParticipation.test.ts"
+        "citizenParticipation-test": "src/features/citizen-participation/model/citizenParticipation.test.ts",
+        "queryKeys": "src/features/citizen-participation/model/queryKeys.ts"
       },
       "ui": {
         "dir": "src/features/citizen-participation/ui/",
@@ -100,7 +132,9 @@
           "EcMarketPage": "src/features/ec/ui/market/EcMarketPage.tsx"
         },
         "parts": {
-          "ProductCard": "src/features/ec/ui/parts/ProductCard.tsx"
+          "AttachmentTiles": "src/features/ec/ui/parts/AttachmentTiles.tsx",
+          "ProductCard": "src/features/ec/ui/parts/ProductCard.tsx",
+          "ProductLineItem": "src/features/ec/ui/parts/ProductLineItem.tsx"
         },
         "product": {
           "EcProductDetailPage": "src/features/ec/ui/product/EcProductDetailPage.tsx"
@@ -113,6 +147,7 @@
     },
     "hackathon": {
       "hook": {
+        "dir": "src/features/hackathon/hook/",
         "useHackathonApplyController": "src/features/hackathon/hook/useHackathonApplyController.ts"
       },
       "model": {
@@ -136,6 +171,7 @@
       "api": {
         "meetingReservation-api-test": "src/features/meeting-reservation/api/meetingReservation.api.test.ts",
         "meetingReservation-parser-test": "src/features/meeting-reservation/api/meetingReservation.parser.test.ts",
+        "meetingReservationRead-dto": "src/features/meeting-reservation/api/meetingReservationRead.dto.ts",
         "meetingReservationRead-parser": "src/features/meeting-reservation/api/meetingReservationRead.parser.ts"
       },
       "hook": {
@@ -143,6 +179,10 @@
       },
       "mocks": {
         "reservationRead-test": "src/features/meeting-reservation/mocks/reservationRead.test.ts"
+      },
+      "model": {
+        "reservation": "src/features/meeting-reservation/model/reservation.ts",
+        "reservation-test": "src/features/meeting-reservation/model/reservation.test.ts"
       },
       "ui": {
         "dir": "src/features/meeting-reservation/ui/",
@@ -160,12 +200,21 @@
       "dir": "src/features/meeting/",
       "api": {
         "rooms": {
-          "meetingRoom-api-test": "src/features/meeting/api/rooms/meetingRoom.api.test.ts"
+          "meetingRoom-api-test": "src/features/meeting/api/rooms/meetingRoom.api.test.ts",
+          "meetingRoom-dto": "src/features/meeting/api/rooms/meetingRoom.dto.ts"
         }
       },
       "hook": {
         "dir": "src/features/meeting/hook/",
+        "useMeetingEntry": "src/features/meeting/hook/useMeetingEntry.ts",
         "useMeetingEntry-test": "src/features/meeting/hook/useMeetingEntry.test.tsx"
+      },
+      "index": "src/features/meeting/index.ts",
+      "model": {
+        "rooms": {
+          "meetingRoom": "src/features/meeting/model/rooms/meetingRoom.ts",
+          "meetingRoom-test": "src/features/meeting/model/rooms/meetingRoom.test.ts"
+        }
       },
       "ui": {
         "meeting-css": "src/features/meeting/ui/meeting.css",
@@ -188,12 +237,16 @@
     }
   },
   "index-css": "src/index.css",
+  "main": "src/main.tsx",
   "pages": {
     "acp": {
       "dir": "src/pages/acp/",
       "ui": {
         "AcpRoutes-test": "src/pages/acp/ui/AcpRoutes.test.tsx"
       }
+    },
+    "citizen-card": {
+      "dir": "src/pages/citizen-card/"
     },
     "citizen-participation": {
       "model": {
@@ -204,17 +257,21 @@
       },
       "ui": {
         "CitizenCommentRoutes-test": "src/pages/citizen-participation/ui/CitizenCommentRoutes.test.tsx",
+        "CitizenDataRoutes-test": "src/pages/citizen-participation/ui/CitizenDataRoutes.test.tsx",
         "CitizenResultRoutes-test": "src/pages/citizen-participation/ui/CitizenResultRoutes.test.tsx"
       }
     },
     "ec": {
+      "index": "src/pages/ec/index.ts",
       "model": {
         "presentation": "src/pages/ec/model/presentation.ts",
         "useEcCheckoutController": "src/pages/ec/model/useEcCheckoutController.ts",
         "useEcControllers-test": "src/pages/ec/model/useEcControllers.test.tsx",
-        "useEcSupportControllers": "src/pages/ec/model/useEcSupportControllers.ts"
+        "useEcSupportControllers": "src/pages/ec/model/useEcSupportControllers.ts",
+        "useEcTabNavigation": "src/pages/ec/model/useEcTabNavigation.ts"
       },
       "ui": {
+        "EcInquiryRoutes-test": "src/pages/ec/ui/EcInquiryRoutes.test.tsx",
         "EcRoutes": "src/pages/ec/ui/EcRoutes.tsx"
       }
     },
@@ -225,7 +282,9 @@
         "presentation": "src/pages/manage/model/presentation.ts"
       },
       "ui": {
-        "InquiryRoutes": "src/pages/manage/ui/InquiryRoutes.tsx"
+        "InquiryRoutes": "src/pages/manage/ui/InquiryRoutes.tsx",
+        "InquiryRoutes-test": "src/pages/manage/ui/InquiryRoutes.test.tsx",
+        "NoticeRoutes-test": "src/pages/manage/ui/NoticeRoutes.test.tsx"
       }
     },
     "meeting-reservation": {
@@ -243,13 +302,16 @@
     "config": {
       "acpRoutes": "src/shared/config/acpRoutes.ts",
       "citizenCardRoutes": "src/shared/config/citizenCardRoutes.ts",
+      "ecRoutes": "src/shared/config/ecRoutes.ts",
       "policyRoutes": "src/shared/config/policyRoutes.ts",
       "withdrawRoutes": "src/shared/config/withdrawRoutes.ts"
     },
     "lib": {
       "utils": {
         "author-name-util": "src/shared/lib/utils/author-name.util.ts",
-        "author-name-util-test": "src/shared/lib/utils/author-name.util.test.ts"
+        "author-name-util-test": "src/shared/lib/utils/author-name.util.test.ts",
+        "empty-text-util": "src/shared/lib/utils/empty-text.util.ts",
+        "empty-text-util-test": "src/shared/lib/utils/empty-text.util.test.ts"
       }
     },
     "ui": {
@@ -299,6 +361,10 @@
         "image-gallery-modal": "src/shared/ui/image-gallery-modal/image-gallery-modal.tsx",
         "image-gallery-modal-test": "src/shared/ui/image-gallery-modal/image-gallery-modal.test.tsx"
       },
+      "image-modal": {
+        "image-modal-css": "src/shared/ui/image-modal/image-modal.css",
+        "image-modal-test": "src/shared/ui/image-modal/image-modal.test.tsx"
+      },
       "image-upload": {
         "image-upload": "src/shared/ui/image-upload/image-upload.tsx"
       },
@@ -338,6 +404,9 @@
         "hooks": {
           "useFetchAdapter": "src/shared/ui/table/hooks/useFetchAdapter.ts"
         }
+      },
+      "thumbnail": {
+        "thumbnail-test": "src/shared/ui/thumbnail/thumbnail.test.tsx"
       }
     }
   }

@@ -22,7 +22,7 @@ description: admin-ui·user-ui의 HeroUI v3 기반 shared/ui 어댑터를 재사
 | `button/button.tsx` | `onClick()` → `onPress`; `disabled` → `isDisabled`; `isLoading` → `isPending` |
 | Button의 `className` | 전체 문자열이 `primary/secondary/outline/cancel/ghost/danger` 중 하나일 때 variant 매핑. 여러 클래스를 토큰별로 해석하지 않는다. 미일치 기본은 primary |
 | Button의 `fullWidth` | 기본 true. 인라인 버튼에는 false 명시 |
-| `dropdown/dropdown.tsx` | `index` → `Select.selectedKey`; `onSelect(type, index)`에 인덱스 전달. null 또는 같은 인덱스 재선택은 -1. 빈 items는 disabled |
+| `dropdown/dropdown.tsx` | `index` → `Select.selectedKey`; `onSelect(type, index)`에 인덱스 전달. null 또는 같은 인덱스 재선택은 -1. 빈 items는 disabled. `fitContent`(기본 false): false면 `fullWidth`, true면 `fullWidth`를 끄고 root class `dropdown--fit` + trigger 안 측정용 grid. 아래 `### Select 내용 폭(fitContent)` 참조 |
 | `modal/modal.tsx` | `open` → `Modal.Root.isOpen`; `onOpenChange(false)` → `close()` |
 | `category/category-badge.tsx` | `category`(대문자로 정규화해 `title`·`data-category`), `color?`(`purple/gray/green/blue` → Chip `accent/default/success/accent`), `label?`, `imageUrl?`. 빈 `category`는 `null`. 아래 `### Chip` 참조 |
 | `status/status-badge.tsx` | `status?`, `label`, `variant?`(`default/compact` → Chip `size` `md/sm`), `color?`. `status`가 없으면 Chip 없이 `-`를 표시. `status-badge.css`가 Chip 배경·여백·모서리를 덮어 점+텍스트로 그리고 점은 `data-color`가 있을 때만 그린다. 그래서 두 variant의 모양은 같다 |
@@ -40,6 +40,43 @@ import Button from "~/shared/ui/button/button";
 ```
 
 모달 내용의 제목·접근성 이름, 선택 입력의 `ariaLabel`·label은 소비처에서 확인한다. 모달 닫힘은 위 callback에 연결되며 버전 변경 시 ESC·백드롭 동작도 검증한다. Pagination 등 표에 없는 어댑터는 실제 파일을 읽고 판단한다. Table·KpiCard·FilterTabs·Dialog(`useDialog`)는 이 문서만으로 HeroUI 컴포넌트라고 판단하지 않는다.
+
+### Select 내용 폭(fitContent)
+
+2026-12-15 admin-ui `sy-main` `30bb23a`의 `{{PATH:common:shared.ui.dropdown.dropdown}}`·`{{PATH:common:shared.ui.dropdown.dropdown-css}}`와 설치본 `@heroui/react`·`@heroui/styles` 3.2.4(`select.js`, `select.styles.js`, `select.css`)를 확인했다. 화면 사용 기준은 컴포넌트 스킬 `component-dropdown`을 따른다. 화면은 `Dropdown`이나 이를 감싼 `EcSelect`(`{{PATH:admin-ui:widgets.ec.ui.ec-select}}`)의 `fitContent`만 쓴다.
+
+- HeroUI 구조: `div.select[data-slot=select]` > `button.select__trigger`(inline-flex, `min-h-9 px-3 py-2`, 인디케이터가 있으면 `pe-7`) > `span.select__value`(`flex-1 text-base sm:text-sm wrap-break-word`) + `svg.select__indicator`(absolute). `.select`는 `flex flex-col`이라 trigger가 root 폭으로 늘어난다.
+- `fullWidth`는 `selectVariants`의 `fullWidth: true`가 root에 `select--full-width`, trigger에 `select__trigger--full-width`를 더하고 두 class가 `width: 100%`다. 라이브러리 기본값은 false다.
+- `fullWidth`를 꺼도 root는 블록 수준 flex라 일반 블록 안에서는 칸을 채운다. 내용 폭은 바깥 칸이 내용 폭으로 계산될 때만 생기고(FilterBar `size: "content"`, 목록 툴바), 그때 trigger 폭은 `Select.Value` 글자 길이를 따라가 선택값이 바뀌면 흔들린다.
+- 그래서 `fitContent`는 `Select.Trigger` 안에 `span.dropdown__fit`(inline-grid)을 두고 `Select.Value`와 측정용 `span.dropdown__measure`(`aria-hidden`, `visibility: hidden`, `height: 0; overflow: hidden`, `pointer-events: none`)를 `grid-area: 1 / 1`로 겹친다. 칸 폭은 가장 긴 문구의 폭이 되고 JS 측정은 없다. 측정 문구는 `label`이 있으면 `label` 하나, 없으면 `placeholder`와 항목 label(중복·빈 문자열 제외)이다. `Select.Value`는 Select context로 동작하므로 trigger의 직계 자식이 아니어도 된다.
+- 측정용 글자 크기는 `.select__value`와 같게 1rem, 40rem(640px) 이상에서 0.875rem으로 어댑터 CSS에 적었다. HeroUI가 `.select__value` 글자 크기나 trigger 여백을 바꾸면 폭이 어긋난다.
+- `.select__popover`는 `min-w-(--trigger-width)`라 trigger 폭 이상으로 열린다.
+- `dropdown.css`는 layer 밖에 있지만 `.dropdown--fit` 아래 새 class만 다루고 HeroUI `.select*` 규칙을 덮지 않는다.
+- 접근성: trigger 이름은 react-aria가 value·label로 계산한다. 측정용 요소는 `aria-hidden`과 `visibility: hidden`으로 빠진다. 포커스 ring은 HeroUI 그대로이며 상자 밖에 그려지므로 `### TextInput과 스크롤 영역 잘림`의 주의가 같다.
+
+```tsx
+// 어댑터 내부(dropdown.tsx). 화면은 Dropdown/EcSelect의 fitContent만 쓴다.
+<Select fullWidth={!fitContent} className={fitContent ? "dropdown--fit" : undefined} /* … */>
+  <Select.Trigger>
+    {fitContent ? (
+      <span className="dropdown__fit">
+        {value}
+        {measureTexts.map((text) => (
+          <span key={text} className="dropdown__measure" aria-hidden="true">
+            {text}
+          </span>
+        ))}
+      </span>
+    ) : (
+      value
+    )}
+    <Select.Indicator />
+  </Select.Trigger>
+  {/* Popover·ListBox는 기본 경로와 같다 */}
+</Select>
+```
+
+- 검증: lint·build 통과만으로 완료 처리하지 않는다. 선택 전후 trigger 폭, 640px 경계 양쪽, 포커스 ring, 팝오버 폭은 화면에서 확인한다.
 
 ### Chip
 
@@ -118,7 +155,7 @@ picker 루트와 닫힘:
 
 ### 변경·검증
 
-어댑터에서 의존을 관리하고 기존 호출 계약을 유지한다. 버전 갱신 시 lockfile, export, 스타일 순서, 선택·disabled·pending·모달 닫힘·키보드 접근성을 확인한다. 날짜 어댑터는 `TimeField`·`DatePicker`·`DateRangePicker` export, `UNSTABLE_portalContainer`, `shouldCloseOnSelect`, picker 상태 context 멤버 이름(`timeValue`·`setTimeValue`·`timeRange`·`setTime`·`setTimeRange`)을 다시 확인한다. 포맷 후 lint·build를 실행하며 빌드 통과만으로 화면·접근성 검증을 완료 처리하지 않는다.
+어댑터에서 의존을 관리하고 기존 호출 계약을 유지한다. 버전 갱신 시 lockfile, export, 스타일 순서, 선택·disabled·pending·모달 닫힘·키보드 접근성을 확인한다. 날짜 어댑터는 `TimeField`·`DatePicker`·`DateRangePicker` export, `UNSTABLE_portalContainer`, `shouldCloseOnSelect`, picker 상태 context 멤버 이름(`timeValue`·`setTimeValue`·`timeRange`·`setTime`·`setTimeRange`)을 다시 확인한다. Select는 `fullWidth` 변형 class, `.select__value` 글자 크기, trigger 여백과 `--trigger-width`를 다시 확인한다(`### Select 내용 폭(fitContent)`). 포맷 후 lint·build를 실행하며 빌드 통과만으로 화면·접근성 검증을 완료 처리하지 않는다.
 
 ## user-ui
 

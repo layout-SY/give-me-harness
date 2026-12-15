@@ -85,7 +85,8 @@
       },
       "dir": "src/shared/ui/",
       "dropdown": {
-        "dropdown": "src/shared/ui/dropdown/dropdown.tsx"
+        "dropdown": "src/shared/ui/dropdown/dropdown.tsx",
+        "dropdown-css": "src/shared/ui/dropdown/dropdown.css"
       },
       "fade-in": {
         "fade-in": "src/shared/ui/fade-in/fade-in.tsx",

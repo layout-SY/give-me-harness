@@ -11,4 +11,6 @@ description: 타입이 지정된 요청, 응답, 쿼리, 폼-페이로드 DTO �
 
 외부 응답은 `unknown`에서 parser로 좁히며, TypeScript 응답 타입 지정만으로 검증을 대신하지 않습니다. Query 캐시나 UI 모델로 들어가기 전 한 번 검증하고, 이미 API factory에서 검증한 응답을 hook에서 다시 parse하지 않습니다. admin-ui 운영 빌드의 예외는 [전송 계약](../api-authoring/references/transport-contracts.md)의 "응답 검증의 환경 예외(admin-ui)"를 따릅니다.
 
+화면 선택지 제한은 page의 config·controller가 맡고, entity의 enum·schema는 서버 계약대로 둡니다. 화면에서 새로 고를 수 없게 한 값도 서버가 보낼 수 있으면 enum·라벨·schema에 남겨 기존 데이터의 parse와 표시가 깨지지 않게 합니다. 예: admin-ui 아이템의 판매 보류(`ON_HOLD`)는 화면 선택지에서 빠졌지만 entity enum·라벨·색에는 남아 있습니다(`sy-main` `30bb23a`에서 확인).
+
 목록 pagination·nullable 상세·mutation의 문자열/boolean/빈 body는 각 endpoint 계약대로 정의합니다. request mapper는 허용 필드만 옮기고, null·undefined·필드 생략과 query 배열 직렬화의 차이를 유지합니다. 자세한 경계는 `api-authoring/references/transport-contracts.md`를 참조합니다.

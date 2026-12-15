@@ -5,7 +5,7 @@ description: user-ui에서 서버 응답의 작성자·보낸 사람·예약자 
 
 # 작성자 이름 표시(user-ui)
 
-2026-12-14 user-ui `sy-main` `7189328`(작성자 계약 정리 `author-contract` 병합)에서 확인했다. **user-ui 전용**이다. admin-ui에는 이 파일이 없으므로 같은 자산이 있다고 가정하지 않는다. 사용 전 현재 worktree의 파일·계약을 다시 확인한다.
+2026-12-14 user-ui `sy-main` `7189328`(작성자 계약 정리 `author-contract` 병합)에서 확인했다. 같은 날 `bedf450`(응답 빈 값 처리 `api-null-safety` 병합)에서 계약이 그대로인 것과 늘어난 사용처 3곳을 다시 확인했다. **user-ui 전용**이다. admin-ui에는 이 파일이 없으므로 같은 자산이 있다고 가정하지 않는다. 사용 전 현재 worktree의 파일·계약을 다시 확인한다.
 
 결정 근거는 user-ui 작업 `author-contract`의 계획 D1·D7·D9·D10·D13·D14다. 바탕 자산은 투표 댓글 지역 helper였고 이 자산으로 대체했다(아래 "대체한 자산").
 
@@ -60,9 +60,12 @@ const voteDetailAuthor = UNIDENTIFIED_AUTHOR_NAME;
 | 시민참여 투표·토론 | `{{PATH:user-ui:pages.citizen-participation.model.presentation}}`(`toVoteListView`, `toDiscussionListItem`, `toVoteDetail`, `toDiscussionDetail`) | 응답에 작성자 필드가 없음(D10). 상세·토론 목록은 `UNIDENTIFIED_AUTHOR_NAME`, 투표 목록 공통 변환은 `toAuthorDisplayName(author ?? null)`(MSW 전용 content 변환의 이름도 같은 판정). 토론 상세 미수신 placeholder(`useDiscussionDetailController.ts`)는 빈 값 그대로(D16) |
 | 회의 채팅 | `{{PATH:user-ui:pages.meeting-reservation.ui.MeetingEntryRoute}}`(page container의 `chatMessages` 변환식) | `senderName`(DTO `meetingMessageSchema`는 `z.string().nullable()`, 목록 GET·POST 응답 공통) → `RoomChatMessage.senderName`. `toAuthorDisplayName`(같은 문구, D14) |
 | 회의 예약 | `{{PATH:user-ui:features.meeting-reservation.api.meetingReservationRead-parser}}`(`parseMeetingReservationList`, `parseMeetingReservationDetail`) | `reserverName`(DTO `reservationFields`는 `z.string().nullable()`, 목록·상세·예약 신청 응답 공통. 예약 신청 parse는 이 필드를 읽지 않는다). `toAuthorDisplayName`(같은 문구, D14) |
+| 회의실 본인 | `{{PATH:user-ui:features.meeting.hook.useMeetingEntry}}`(`viewerName`) | `/entry`의 `nickname`. 응답을 받기 전에는 빈 값이다. `toAuthorDisplayName`(`api-null-safety`) |
+| 회의실 참여자 | `{{PATH:user-ui:pages.meeting-reservation.ui.MeetingEntryRoute}}`(참여자 변환) | `/participants[]`의 `nickname`. 참여자 정보를 받기 전에는 `참가자 {번호}`다. `toAuthorDisplayName`(`api-null-safety`) |
+| 초대한 사람 | `{{PATH:user-ui:features.meeting-reservation.api.meetingReservationRead-parser}}`(상세) | `inviteeNames` 안의 이름. 목록이 null이면 초대한 사람이 없는 예약과 같다. `toAuthorDisplayName`(`api-null-safety`) |
 | 공용 UI | `{{PATH:common:shared.ui.author.author-badge}}`(`AuthorBadge`, user-ui) | `author.name`. 1번 분기 `!author \|\| !hasAuthorName(author.name)`, 1번(이름 없음)·3번(id 음수) 분기의 문구 `UNIDENTIFIED_AUTHOR_NAME`. 2번 분기 "미존재 계정"은 이 자산과 무관하게 그대로(D13). 분기 계약은 user-ui `reference/components`의 author 문서(`component-author-badge`)를 본다 |
 
-- 확인 명령: `git grep -l "author-name.util" -- src`. 확인 기준 결과는 19개 파일(사용처 8, 테스트 11)이다. 구현 파일 자신은 이 문자열을 담지 않아 잡히지 않는다.
+- 확인 명령: `git grep -l "author-name.util" -- src`. 확인 기준 결과는 20개 파일(사용처 9, 테스트 11)이다. `7189328`의 19개에서 `useMeetingEntry.ts`가 늘었다. 구현 파일 자신은 이 문자열을 담지 않아 잡히지 않는다.
 
 ## 수정할 때 지킬 규칙
 

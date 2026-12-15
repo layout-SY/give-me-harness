@@ -5,7 +5,7 @@ description: {{PROJECT_NAME}}의 회원 탈퇴 화면 경로 상수 withdrawRout
 
 # 회원 탈퇴 경로 상수 `withdrawRoutes`
 
-2026-12-04 `sy-main` `0e32277`(회원탈퇴 페이지 `01f555c` 병합 뒤)에서 확인했다. 사용 전 현재 worktree의 파일·계약을 다시 확인한다.
+2026-12-04 `sy-main` `0e32277`(회원탈퇴 페이지 `01f555c` 병합 뒤)에서 확인했다. 2026-12-15 `sy-main` `bedf450`에서 탈퇴 뒤 앱 복귀 주소(`df13b70`, 병합 `7c2d43d`)를 다시 확인했다. 사용 전 현재 worktree의 파일·계약을 다시 확인한다.
 
 ## 경로와 공개 import
 
@@ -30,7 +30,7 @@ export const withdrawRoutes = {
   - 인증 경계 안: 탈퇴 API(`DELETE /me`)에 Bearer 토큰이 필요하다. 미로그인·토큰 오류로 진입하지 못하면 기존 `/login` 흐름을 탄다.
   - 공통 셸 밖: 화면이 자체 제목("회원 탈퇴")을 쓰므로 공통 상단 바(로그아웃·전체 메뉴)가 없다. 뒤로 가기·닫기 버튼도 없다.
 - 연결 route: `{{PATH:user-ui:pages.withdraw.dir}}`의 `WithdrawRoute`(인자 없는 `useWithdrawController()` → `WithdrawView`의 `isWithdrawing`·`onWithdraw`).
-- 탈퇴에 성공하면 controller가 저장 세션과 query 캐시를 지운 뒤 결과 팝업을 띄우므로, 팝업 뒤 배경은 인증 경계에 의해 `/login`으로 바뀐다. 결과 팝업(성공·실패)을 확인하면 `oasisapp://login`(쿼리 없음)으로 이동한다.
+- 탈퇴에 성공하면 controller가 저장 세션과 query 캐시를 지운 뒤 결과 팝업을 띄우므로, 팝업 뒤 배경은 인증 경계에 의해 `/login`으로 바뀐다. 결과 팝업을 확인하면 성공은 `oasisapp://login?withdraw=true`, 실패는 쿼리 없는 `oasisapp://login`으로 이동한다. 성공 주소는 controller가 `APP_LOGIN_DEEP_LINK`에 `withdraw=true`를 붙여 만든다.
 
 ## 사용 기준
 

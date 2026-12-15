@@ -9,6 +9,7 @@
       "ec-seller-shell": "src/app/router/ec-seller-shell.tsx",
       "event-admin-shell": "src/app/router/event-admin-shell.tsx",
       "manage-admin-shell": "src/app/router/manage-admin-shell.tsx",
+      "menu-route-guard": "src/app/router/menu-route-guard.tsx",
       "routes": "src/app/router/routes.tsx"
     },
     "styles": {
@@ -20,6 +21,18 @@
       "api": {
         "auth-dto": "src/entities/auth/api/auth.dto.ts",
         "dir": "src/entities/auth/api/"
+      }
+    },
+    "dao": {
+      "api": {
+        "dir": "src/entities/dao/api/"
+      }
+    },
+    "ec-admin": {
+      "api": {
+        "dir": "src/entities/ec-admin/api/",
+        "ec-admin-api": "src/entities/ec-admin/api/ec-admin.api.ts",
+        "ec-admin-common-dto": "src/entities/ec-admin/api/ec-admin-common.dto.ts"
       }
     },
     "ec-seller": {
@@ -37,6 +50,11 @@
     "hackathon": {
       "api": {
         "hackathon-parser": "src/entities/hackathon/api/hackathon.parser.ts"
+      }
+    },
+    "menus": {
+      "api": {
+        "menus-dto": "src/entities/menus/api/menus.dto.ts"
       }
     },
     "users": {
@@ -60,6 +78,16 @@
       "use-auth": "src/features/auth/use-auth.ts",
       "use-auth-route-session": "src/features/auth/use-auth-route-session.ts"
     },
+    "ec-admin": {
+      "model": {
+        "ec-admin-display": "src/features/ec-admin/model/ec-admin-display.ts"
+      }
+    },
+    "ec-seller": {
+      "model": {
+        "ec-display": "src/features/ec-seller/model/ec-display.ts"
+      }
+    },
     "image-manager": {
       "dir": "src/features/image-manager/",
       "ui": {
@@ -79,12 +107,28 @@
         "billboard-detail-view": "src/pages/billboard/ui/billboard-detail-view.tsx"
       }
     },
+    "cp-activity-log": {
+      "ui": {
+        "cp-activity-log-list-page-css": "src/pages/cp-activity-log/ui/cp-activity-log-list-page.css"
+      }
+    },
+    "cp-comment": {
+      "ui": {
+        "cp-comment-list-page-css": "src/pages/cp-comment/ui/cp-comment-list-page.css"
+      }
+    },
     "cp-dashboard": {
       "dir": "src/pages/cp-dashboard/"
     },
     "cp-news": {
       "hook": {
         "use-cp-news-form-controller": "src/pages/cp-news/hook/use-cp-news-form-controller.ts"
+      },
+      "lib": {
+        "cp-news-list-model": "src/pages/cp-news/lib/cp-news-list.model.ts"
+      },
+      "ui": {
+        "cp-news-list-view": "src/pages/cp-news/ui/cp-news-list-view.tsx"
       }
     },
     "cp-survey": {
@@ -103,9 +147,26 @@
         "ec-admin-category-form-dialog": "src/pages/ec-admin-category/ui/ec-admin-category-form-dialog.tsx"
       }
     },
+    "ec-admin-dashboard": {
+      "ui": {
+        "ec-admin-dashboard-view": "src/pages/ec-admin-dashboard/ui/ec-admin-dashboard-view.tsx"
+      }
+    },
     "ec-admin-inquiry": {
       "hook": {
         "use-ec-admin-inquiry-controllers": "src/pages/ec-admin-inquiry/hook/use-ec-admin-inquiry-controllers.ts"
+      },
+      "ui": {
+        "ec-admin-inquiry-detail-view": "src/pages/ec-admin-inquiry/ui/ec-admin-inquiry-detail-view.tsx"
+      }
+    },
+    "ec-admin-item": {
+      "lib": {
+        "ec-admin-item-model": "src/pages/ec-admin-item/lib/ec-admin-item.model.ts"
+      },
+      "ui": {
+        "ec-admin-item-detail-view": "src/pages/ec-admin-item/ui/ec-admin-item-detail-view.tsx",
+        "ec-admin-item-list-view": "src/pages/ec-admin-item/ui/ec-admin-item-list-view.tsx"
       }
     },
     "ec-admin-order": {
@@ -121,6 +182,11 @@
         "ec-admin-review-detail-view": "src/pages/ec-admin-review/ui/ec-admin-review-detail-view.tsx"
       }
     },
+    "ec-admin-seller": {
+      "ui": {
+        "ec-admin-seller-detail-view": "src/pages/ec-admin-seller/ui/ec-admin-seller-detail-view.tsx"
+      }
+    },
     "ec-all-glob": "src/pages/ec-*",
     "ec-dashboard": {
       "ui": {
@@ -134,6 +200,7 @@
         "use-ec-inquiry-controllers": "src/pages/ec-inquiry/hook/use-ec-inquiry-controllers.ts"
       },
       "ui": {
+        "ec-inquiry-css": "src/pages/ec-inquiry/ui/ec-inquiry.css",
         "ec-inquiry-detail-view": "src/pages/ec-inquiry/ui/ec-inquiry-detail-view.tsx",
         "ec-inquiry-list-columns": "src/pages/ec-inquiry/ui/ec-inquiry-list-columns.tsx"
       }
@@ -143,6 +210,7 @@
         "use-ec-order-controllers": "src/pages/ec-order/hook/use-ec-order-controllers.ts"
       },
       "ui": {
+        "ec-order-css": "src/pages/ec-order/ui/ec-order.css",
         "ec-order-detail-view": "src/pages/ec-order/ui/ec-order-detail-view.tsx"
       }
     },
@@ -167,7 +235,35 @@
     },
     "event-attendance": {
       "hook": {
-        "use-event-attendance-detail-controller": "src/pages/event-attendance/hook/use-event-attendance-detail-controller.ts"
+        "use-attendance-claim-log-controller": "src/pages/event-attendance/hook/use-attendance-claim-log-controller.ts",
+        "use-event-attendance-detail-controller": "src/pages/event-attendance/hook/use-event-attendance-detail-controller.ts",
+        "use-event-attendance-form-controller": "src/pages/event-attendance/hook/use-event-attendance-form-controller.ts"
+      },
+      "lib": {
+        "attendance-rewards": "src/pages/event-attendance/lib/attendance-rewards.ts"
+      },
+      "model": {
+        "event-attendance-config": "src/pages/event-attendance/model/event-attendance.config.ts"
+      },
+      "ui": {
+        "attendance-claim-log-panel": "src/pages/event-attendance/ui/attendance-claim-log-panel.tsx",
+        "event-attendance-detail-view": "src/pages/event-attendance/ui/event-attendance-detail-view.tsx"
+      }
+    },
+    "event-roulette": {
+      "hook": {
+        "use-event-roulette-detail-controller": "src/pages/event-roulette/hook/use-event-roulette-detail-controller.ts",
+        "use-event-roulette-form-controller": "src/pages/event-roulette/hook/use-event-roulette-form-controller.ts",
+        "use-roulette-claim-log-controller": "src/pages/event-roulette/hook/use-roulette-claim-log-controller.ts"
+      },
+      "ui": {
+        "event-roulette-detail-view": "src/pages/event-roulette/ui/event-roulette-detail-view.tsx",
+        "roulette-claim-log-panel": "src/pages/event-roulette/ui/roulette-claim-log-panel.tsx"
+      }
+    },
+    "event-roulette-coupon": {
+      "ui": {
+        "roulette-coupon-view": "src/pages/event-roulette-coupon/ui/roulette-coupon-view.tsx"
       }
     },
     "hackathon-all-glob": "src/pages/hackathon-*",
@@ -193,6 +289,9 @@
       }
     },
     "menu-management": {
+      "hook": {
+        "use-menu-management-controller": "src/pages/menu-management/hook/use-menu-management-controller.ts"
+      },
       "ui": {
         "menu-management-view": "src/pages/menu-management/ui/menu-management-view.tsx"
       }
@@ -201,6 +300,11 @@
       "dir": "src/pages/npc/",
       "ui": {
         "npc-editor-view": "src/pages/npc/ui/npc-editor-view.tsx"
+      }
+    },
+    "parcel": {
+      "ui": {
+        "parcel-send-view": "src/pages/parcel/ui/parcel-send-view.tsx"
       }
     },
     "sign-in": {
@@ -217,10 +321,20 @@
         "use-unused-files-controller": "src/pages/unused-files/hook/use-unused-files-controller.ts"
       }
     },
+    "usage": {
+      "model": {
+        "point-usage-config": "src/pages/usage/model/point-usage.config.ts"
+      }
+    },
     "video": {
       "ui": {
         "playlist-editor-view": "src/pages/video/ui/playlist-editor-view.tsx",
         "video-table": "src/pages/video/ui/video-table.tsx"
+      }
+    },
+    "vo-live-session": {
+      "ui": {
+        "vo-live-session-view": "src/pages/vo-live-session/ui/vo-live-session-view.tsx"
       }
     }
   },
@@ -244,6 +358,11 @@
       },
       "image-file": {
         "dir": "src/shared/lib/image-file/"
+      },
+      "list-query": {
+        "index": "src/shared/lib/list-query/index.ts",
+        "page-size": "src/shared/lib/list-query/page-size.ts",
+        "sort": "src/shared/lib/list-query/sort.ts"
       },
       "utils": {
         "array-move-util": "src/shared/lib/utils/array-move.util.ts",
@@ -277,6 +396,11 @@
       "date-range-picker": {
         "date-range-picker-css": "src/shared/ui/date-range-picker/date-range-picker.css",
         "date-range-picker-value": "src/shared/ui/date-range-picker/date-range-picker.value.ts"
+      },
+      "date-time-text": {
+        "date-time-text": "src/shared/ui/date-time-text/date-time-text.tsx",
+        "date-time-text-css": "src/shared/ui/date-time-text/date-time-text.css",
+        "render-whole-date-time-text": "src/shared/ui/date-time-text/render-whole-date-time-text.tsx"
       },
       "definition-list": {
         "definition-list": "src/shared/ui/definition-list/definition-list.tsx",
@@ -319,8 +443,13 @@
       },
       "table": {
         "utils": {
+          "isEmptyTableCell": "src/shared/ui/table/utils/isEmptyTableCell.ts",
           "toTableSelection": "src/shared/ui/table/utils/toTableSelection.ts"
         }
+      },
+      "table-card": {
+        "table-card": "src/shared/ui/table-card/table-card.tsx",
+        "table-card-css": "src/shared/ui/table-card/table-card.css"
       },
       "timeline-list": {
         "timeline-list": "src/shared/ui/timeline-list/timeline-list.tsx",
@@ -337,31 +466,71 @@
     "auth-login-flow-test": "tests/auth-login-flow.test.mjs",
     "auth-route-guard-test": "tests/auth-route-guard.test.mjs",
     "auth-session-test": "tests/auth-session.test.mjs",
+    "common-response-contract-test": "tests/common-response-contract.test.mjs",
     "date-picker-value-test": "tests/date-picker-value.test.mjs",
     "dialog-result-test": "tests/dialog-result.test.mjs",
     "ec-admin-api-test": "tests/ec-admin-api.test.mjs",
     "ec-admin-controllers-test": "tests/ec-admin-controllers.test.mjs",
     "ec-boundary-test": "tests/ec-boundary.test.mjs",
     "ec-seller-api-test": "tests/ec-seller-api.test.mjs",
+    "event-claim-log-contract-test": "tests/event-claim-log-contract.test.mjs",
+    "event-claim-log-controller-test": "tests/event-claim-log-controller.test.mjs",
+    "events-controller-test": "tests/events-controller.test.mjs",
+    "fixtures": {
+      "me-menus-response-sample": "tests/fixtures/me-menus-response.sample.json"
+    },
+    "hackathon-application-controller-test": "tests/hackathon-application-controller.test.mjs",
     "hackathon-event-editor-view-test": "tests/hackathon-event-editor-view.test.mjs",
+    "hackathon-route-menu-test": "tests/hackathon-route-menu.test.mjs",
     "image-file-input-view-test": "tests/image-file-input-view.test.mjs",
     "image-file-test": "tests/image-file.test.mjs",
     "image-manager-slots-test": "tests/image-manager-slots.test.mjs",
     "image-preview-modal-view-test": "tests/image-preview-modal-view.test.mjs",
     "item-list-batch-selection-test": "tests/item-list-batch-selection.test.mjs",
     "kst-date-util-test": "tests/kst-date-util.test.mjs",
+    "list-query-test": "tests/list-query.test.mjs",
     "logic-api-contract-test": "tests/logic-api-contract.test.mjs",
+    "menu-management-view-test": "tests/menu-management-view.test.mjs",
+    "menu-route-guard-test": "tests/menu-route-guard.test.mjs",
+    "menu-route-map-test": "tests/menu-route-map.test.mjs",
+    "menu-shell-groups-test": "tests/menu-shell-groups.test.mjs",
+    "news-list-controller-test": "tests/news-list-controller.test.mjs",
     "npc-controller-test": "tests/npc-controller.test.mjs",
     "response-schema-parse-test": "tests/response-schema-parse.test.mjs",
+    "side-navigation-my-menus-test": "tests/side-navigation-my-menus.test.mjs",
+    "table-empty-cell-test": "tests/table-empty-cell.test.mjs",
+    "table-index-cell-test": "tests/table-index-cell.test.mjs",
+    "table-pagination-test": "tests/table-pagination.test.mjs",
+    "table-row-number-test": "tests/table-row-number.test.mjs",
     "table-selection-adapter-test": "tests/table-selection-adapter.test.mjs",
     "thumbnail-view-test": "tests/thumbnail-view.test.mjs",
     "tutorial-controller-test": "tests/tutorial-controller.test.mjs",
     "unused-files-route-menu-test": "tests/unused-files-route-menu.test.mjs",
+    "usage-controller-test": "tests/usage-controller.test.mjs",
+    "usage-route-menu-test": "tests/usage-route-menu.test.mjs",
     "use-list-selection-test": "tests/use-list-selection.test.mjs"
   },
   "widgets": {
+    "admin-page-layout": {
+      "ui": {
+        "admin-page-layout-css": "src/widgets/admin-page-layout/ui/admin-page-layout.css",
+        "filter-bar": "src/widgets/admin-page-layout/ui/filter-bar.tsx",
+        "list-toolbar": "src/widgets/admin-page-layout/ui/list-toolbar.tsx",
+        "list-toolbar-css": "src/widgets/admin-page-layout/ui/list-toolbar.css"
+      }
+    },
     "app-header": {
       "dir": "src/widgets/app-header/"
+    },
+    "ec-admin": {
+      "dir": "src/widgets/ec-admin/",
+      "index": "src/widgets/ec-admin/index.ts",
+      "model": {
+        "ec-admin-common-types": "src/widgets/ec-admin/model/ec-admin-common.types.ts"
+      },
+      "ui": {
+        "ec-admin-css": "src/widgets/ec-admin/ui/ec-admin.css"
+      }
     },
     "ec-seller": {
       "dir": "src/widgets/ec-seller/",
@@ -387,20 +556,51 @@
     },
     "event-admin": {
       "hook": {
+        "use-event-basic-fields": "src/widgets/event-admin/hook/use-event-basic-fields.ts",
         "use-event-configs": "src/widgets/event-admin/hook/use-event-configs.ts",
-        "use-event-item-search": "src/widgets/event-admin/hook/use-event-item-search.ts"
+        "use-event-detail-state": "src/widgets/event-admin/hook/use-event-detail-state.ts",
+        "use-event-info": "src/widgets/event-admin/hook/use-event-info.ts",
+        "use-event-item-search": "src/widgets/event-admin/hook/use-event-item-search.ts",
+        "use-event-request": "src/widgets/event-admin/hook/use-event-request.ts"
       },
+      "index": "src/widgets/event-admin/index.ts",
       "lib": {
-        "event-form": "src/widgets/event-admin/lib/event-form.ts"
+        "event-config": "src/widgets/event-admin/lib/event-config.ts",
+        "event-form": "src/widgets/event-admin/lib/event-form.ts",
+        "event-request": "src/widgets/event-admin/lib/event-request.ts"
+      },
+      "model": {
+        "event-admin-config": "src/widgets/event-admin/model/event-admin.config.ts",
+        "event-admin-types": "src/widgets/event-admin/model/event-admin.types.ts",
+        "event-claim-log-types": "src/widgets/event-admin/model/event-claim-log.types.ts",
+        "event-detail-tab": "src/widgets/event-admin/model/event-detail-tab.ts"
       },
       "ui": {
+        "event-admin-css": "src/widgets/event-admin/ui/event-admin.css",
+        "event-basic-fields": "src/widgets/event-admin/ui/event-basic-fields.tsx",
+        "event-claim-log-tab": "src/widgets/event-admin/ui/event-claim-log-tab.tsx",
         "event-config-list": "src/widgets/event-admin/ui/event-config-list.tsx",
+        "event-detail-layout": "src/widgets/event-admin/ui/event-detail-layout.tsx",
         "item-search-popup": "src/widgets/event-admin/ui/item-search-popup.tsx"
       }
     },
     "side-navigation": {
+      "dir": "src/widgets/side-navigation/",
+      "lib": {
+        "build-my-menu-navigation": "src/widgets/side-navigation/lib/build-my-menu-navigation.ts",
+        "build-navigation-items": "src/widgets/side-navigation/lib/build-navigation-items.ts",
+        "build-shell-menu-groups": "src/widgets/side-navigation/lib/build-shell-menu-groups.ts"
+      },
       "model": {
-        "_navigation8": "src/widgets/side-navigation/model/_navigation8.ts"
+        "_navigation8": "src/widgets/side-navigation/model/_navigation8.ts",
+        "_navigation9": "src/widgets/side-navigation/model/_navigation9.ts",
+        "menu-key": "src/widgets/side-navigation/model/menu-key.ts",
+        "menu-route-map": "src/widgets/side-navigation/model/menu-route-map.ts",
+        "use-menu-route-access": "src/widgets/side-navigation/model/use-menu-route-access.ts"
+      },
+      "ui": {
+        "my-menu-navigation": "src/widgets/side-navigation/ui/my-menu-navigation.tsx",
+        "navigation": "src/widgets/side-navigation/ui/navigation.tsx"
       }
     }
   }

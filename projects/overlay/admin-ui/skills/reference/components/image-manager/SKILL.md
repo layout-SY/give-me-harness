@@ -10,6 +10,8 @@ description: {{PROJECT_NAME}}의 이미지 업로드·정렬 관리자(src/featu
 
 2026-11-26 `sy-main` `a59e70a`(아이템 폼 정리 `f6c5d1a` 병합 뒤)에서 확인했다. 위치는 `{{PATH:common:shared.ui.dir}}`가 아니라 기능 슬라이스 `{{PATH:admin-ui:features.image-manager.dir}}`이며, 세 화면이 함께 쓰는 재사용 UI라 이 카탈로그에 둔다. 사용 전 현재 worktree의 파일·계약을 다시 확인한다.
 
+2026-12-15 admin-ui `sy-main` `30bb23a`에서 사용처 확인 명령과 그 결과만 다시 확인해 고쳤다. 공개 계약과 다른 절은 다시 검증하지 않았다.
+
 ## 대상
 
 - 공개 import: `~/features/image-manager/ui`(`{{PATH:admin-ui:features.image-manager.ui.index}}`)
@@ -104,7 +106,7 @@ description: {{PROJECT_NAME}}의 이미지 업로드·정렬 관리자(src/featu
 
 ## 사용처(확인 시점)
 
-`git grep -n "{{PATH:admin-ui:features.image-manager.dir}}" -- src tests`로 다시 확인한다.
+`git grep -n "~/features/image-manager" -- src tests`로 다시 확인한다. 확인 기준 결과는 4줄(아래 세 화면 + 아이템 폼 타입)이다. 단위 테스트(`image-manager-slots.test.mjs`)는 공개 import가 아니라 파일 경로로 불러오므로 이 명령에 잡히지 않는다.
 
 | 화면 | layout | 주요 props | 안내 위치 |
 | --- | --- | --- | --- |

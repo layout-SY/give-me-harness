@@ -21,7 +21,7 @@ API 연결 시 현재 프로젝트의 `{{PATH:common:shared.api.common.dir}}`과
 | 프로젝트 | 응답 경계 | 기존 자산 |
 | --- | --- | --- |
 | admin-ui | `code`, `message`, `data` envelope | `{{PATH:admin-ui:shared.api.common.response-dto}}`의 `ApiResponseDto<TData>` |
-| admin-ui | `items`, `total`, `page`, `size` 목록 payload | `{{PATH:admin-ui:shared.api.common.response-dto}}`의 `PageResponseDto<TItem>`, `createPageResponseSchema(itemSchema)` |
+| admin-ui | `items`, `total`, `page`, `size` 목록 payload | `{{PATH:admin-ui:shared.api.common.response-dto}}`의 `PageResponseDto<TItem>`, `createPageResponseSchema(itemSchema)`(페이지 목록), `createUnpagedListResponseSchema(itemSchema)`(페이지 없는 전체 목록, 빈 결과 `size: 0`). 사용 계약은 [목록 응답 envelope](../../../reference/utils/api-page-response/SKILL.md) |
 | user-ui | 기존 client·mapper의 서버 응답 정규화 | `{{PATH:common:shared.api.common.api-result.types}}`의 `ServerResponse<TData>`, `ApiResult<TData>` |
 | user-ui·admin-ui | `content`, `count`, `pagination` 테이블 payload | 각 프로젝트의 `{{PATH:common:shared.api.common.dto}}`에 있는 `TableApiResponseDto<TItem, TKey>`, `TablePagination`, `TableItemCountMap<TKey>` |
 
