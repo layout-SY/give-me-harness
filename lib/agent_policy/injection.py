@@ -87,6 +87,9 @@ CONSUMER_POLICY_PRESERVED_PREFIXES: Final = (
 CONSUMER_POLICY_PRESERVED_FILES: Final = frozenset(
     {
         ".claude/settings.local.json",
+        # Claude Code가 /loop·예약 작업을 쓰는 실행 중 세션에 만드는 상태 파일이다.
+        ".claude/scheduled_tasks.json",
+        ".claude/scheduled_tasks.lock",
         ".opencode/.gitignore",
         ".opencode/bun.lock",
         ".opencode/package-lock.json",

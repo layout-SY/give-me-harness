@@ -548,6 +548,37 @@ class InjectionTests(unittest.TestCase):
 
         self.assertEqual(consumer_policy_sources(project), policy_files)
 
+    def test_claude_scheduled_task_runtime_files_are_not_consumer_policy(self) -> None:
+        root = self.root / "scheduled-task-runtime"
+        root.mkdir()
+        project = ProjectConfig(
+            id="admin-ui",
+            name="temporary-admin-ui",
+            path=root,
+            commands=self.project.commands,
+        )
+        runtime_files = {
+            ".claude/scheduled_tasks.lock": (
+                '{"sessionId":"live-session","pid":1,"acquiredAt":1}\n'
+            ),
+            ".claude/scheduled_tasks.json": "[]\n",
+        }
+        for relative, content in runtime_files.items():
+            target = root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
+
+        self.assertEqual(consumer_policy_sources(project), ())
+
+        stale = root / ".claude/hooks/harness_hook.py"
+        stale.parent.mkdir(parents=True)
+        stale.write_text("legacy guard\n", encoding="utf-8")
+
+        self.assertEqual(
+            consumer_policy_sources(project),
+            (".claude/hooks/harness_hook.py",),
+        )
+
     def test_start_rejects_stale_consumer_policy_for_every_host(self) -> None:
         stale_by_host = {
             "codex": ".codex/hooks/branch_guard.py",
