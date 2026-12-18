@@ -36,6 +36,9 @@
       }
     },
     "auth": {
+      "api": {
+        "auth-dto": "src/features/auth/api/auth.dto.ts"
+      },
       "hook": {
         "useAppLogout": "src/features/auth/hook/useAppLogout.ts",
         "useAppLogout-test": "src/features/auth/hook/useAppLogout.test.tsx",
@@ -80,6 +83,12 @@
         },
         "notice": {
           "notice-api-test": "src/features/citizen-participation/api/notice/notice.api.test.ts"
+        },
+        "report": {
+          "report-dto": "src/features/citizen-participation/api/report/report.dto.ts"
+        },
+        "survey": {
+          "survey-dto": "src/features/citizen-participation/api/survey/survey.dto.ts"
         }
       },
       "hook": {
@@ -96,6 +105,9 @@
       },
       "model": {
         "citizenParticipation-test": "src/features/citizen-participation/model/citizenParticipation.test.ts",
+        "forms": {
+          "proposalForm": "src/features/citizen-participation/model/forms/proposalForm.ts"
+        },
         "queryKeys": "src/features/citizen-participation/model/queryKeys.ts"
       },
       "ui": {
@@ -151,6 +163,9 @@
         "useHackathonApplyController": "src/features/hackathon/hook/useHackathonApplyController.ts"
       },
       "model": {
+        "forms": {
+          "dir": "src/features/hackathon/model/forms/"
+        },
         "hackathonApply-types": "src/features/hackathon/model/hackathonApply.types.ts",
         "hackathonRules": "src/features/hackathon/model/hackathonRules.ts"
       },
@@ -165,6 +180,11 @@
       "hook": {
         "useInquiryControllers-test": "src/features/inquiry/hook/useInquiryControllers.test.tsx",
         "useInquiryListController": "src/features/inquiry/hook/useInquiryListController.ts"
+      },
+      "model": {
+        "forms": {
+          "inquiryForm": "src/features/inquiry/model/forms/inquiryForm.ts"
+        }
       }
     },
     "meeting-reservation": {
@@ -181,6 +201,9 @@
         "reservationRead-test": "src/features/meeting-reservation/mocks/reservationRead.test.ts"
       },
       "model": {
+        "forms": {
+          "meetingReservationForm": "src/features/meeting-reservation/model/forms/meetingReservationForm.ts"
+        },
         "reservation": "src/features/meeting-reservation/model/reservation.ts",
         "reservation-test": "src/features/meeting-reservation/model/reservation.test.ts"
       },
@@ -312,6 +335,11 @@
         "author-name-util-test": "src/shared/lib/utils/author-name.util.test.ts",
         "empty-text-util": "src/shared/lib/utils/empty-text.util.ts",
         "empty-text-util-test": "src/shared/lib/utils/empty-text.util.test.ts"
+      },
+      "validation": {
+        "index": "src/shared/lib/validation/index.ts",
+        "required-fields": "src/shared/lib/validation/required-fields.ts",
+        "required-fields-test": "src/shared/lib/validation/required-fields.test.ts"
       }
     },
     "ui": {
@@ -338,6 +366,11 @@
         "chip-group": "src/shared/ui/chip-group/chip-group.tsx",
         "chip-group-css": "src/shared/ui/chip-group/chip-group.css",
         "chip-group-test": "src/shared/ui/chip-group/chip-group.test.tsx"
+      },
+      "content": {
+        "content-css": "src/shared/ui/content/content.css",
+        "section-block": "src/shared/ui/content/section-block.tsx",
+        "section-block-test": "src/shared/ui/content/section-block.test.tsx"
       },
       "dialog": {
         "dialog-test": "src/shared/ui/dialog/dialog.test.tsx"
@@ -389,6 +422,11 @@
       },
       "reason-prompt": {
         "reason-prompt-host-test": "src/shared/ui/reason-prompt/reason-prompt-host.test.tsx"
+      },
+      "required-mark": {
+        "required-mark": "src/shared/ui/required-mark/required-mark.tsx",
+        "required-mark-css": "src/shared/ui/required-mark/required-mark.css",
+        "required-mark-test": "src/shared/ui/required-mark/required-mark.test.tsx"
       },
       "screen": {
         "screen-css": "src/shared/ui/screen/screen.css",

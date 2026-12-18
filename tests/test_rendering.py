@@ -768,6 +768,48 @@ class RenderingTests(unittest.TestCase):
             for text in (status, me_text, user_auth):
                 self.assertNotIn("세션 초안", text)
 
+    def test_user_ui_required_field_drafts_are_registered_against_merge_commit(self) -> None:
+        # 12-17: user-ui dto-required-fields(sy-main 7c29ee6) 초안 등록. 필수 맵 util은 공통 utils에 user-ui 전용으로,
+        # RequiredMark·SectionBlock은 user-ui overlay에 둔다. 작업 중 branch·묶음 번호·줄 번호는 문서에 남기지 않는다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        util = ".agents/skills/reference/utils/required-fields/SKILL.md"
+        mark = ".agents/skills/reference/components/required-mark/SKILL.md"
+        block = ".agents/skills/reference/components/section-block/SKILL.md"
+        expected = {
+            util: (
+                "name: util-required-fields",
+                "**user-ui 전용**",
+                "`src/shared/lib/validation/required-fields.ts`",
+                "`EMPTY_VALUE_CANDIDATES`",
+                "`git grep -l \"~/shared/lib/validation\" -- src`",
+                "`sy-main` `7c29ee6`",
+            ),
+            mark: (
+                "name: component-required-mark",
+                "`<span class=\"cp-field__required\" aria-hidden=\"true\"> *</span>`",
+                "`src/shared/ui/required-mark/required-mark.css`",
+                "`vo-field__required`",
+            ),
+            block: (
+                "name: component-section-block",
+                "`src/shared/ui/content/section-block.tsx`",
+                "`HackathonFormSection`",
+                "29개 파일",
+            ),
+        }
+        for path, phrases in expected.items():
+            text = user[path].decode()
+            for phrase in phrases:
+                self.assertIn(phrase, text, path)
+            for stale in ("세션 초안", "중앙 등록 전", "task/dto-required-fields", "미커밋", "419행", "Watcher", "Q15", "Q14"):
+                self.assertNotIn(stale, text, path)
+            self.assertNotRegex(text, r"묶음 ?\d", path)
+        self.assertNotIn(mark, admin)
+        self.assertNotIn(block, admin)
+        index = user[".agents/skills/reference/utils/SKILL.md"].decode()
+        self.assertIn("[필수 필드 파생](required-fields/SKILL.md)", index)
+
     def test_project_overlay_is_rendered_with_project_metadata(self) -> None:
         # 공통 reference의 라이브러리·컴포넌트도 하위 폴더를 사용한다.
         # 디렉터리 깊이가 아닌 실제 프로젝트 overlay 원본을 검증한다.

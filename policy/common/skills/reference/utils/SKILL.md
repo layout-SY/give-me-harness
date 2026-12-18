@@ -12,6 +12,7 @@ description: 화면 표시와 값 변환에 쓰는 공용 유틸 함수의 프�
 - [빈 제목·본문 표시](empty-text/SKILL.md): user-ui에서 응답의 제목·본문이 없을 때(null·빈 값·공백) "제목 미등록"·"등록된 내용이 없습니다."를 보이는 공용 문구 상수와 변환 함수. admin-ui에는 없다.
 - [목록 조회 계약](list-query/SKILL.md): admin-ui 목록 controller의 정렬 선택지·정렬 방향·페이지 크기·툴바 초기화 계약과 표 카드 툴바 widget `ListToolbar`. user-ui에는 없다.
 - [관리자 EC 표시 매핑](ec-admin-display/SKILL.md): admin-ui 관리자 EC 화면의 응답 코드 → 라벨·StatusBadge 색 매핑(`ecAdmin*Status`), 필터·페이지 크기 선택지, 카테고리 알약 색, 미지원 안내 문구. user-ui에는 없다.
+- [필수 필드 파생](required-fields/SKILL.md): user-ui에서 zod object schema의 최상위 필드마다 필수 여부를 파생하는 `getRequiredFields`와 schema 모듈의 필수 맵(`*_REQUIRED`) 관례. 라벨의 필수 `*`·`aria-required` 값은 이 맵에서 가져온다. admin-ui에는 없다.
 - [회의 참여 상태](meeting-participant-status/SKILL.md): user-ui 회의 참여 상태 값의 정본(`MEETING_RESERVATION_MY_STATUS`)·복제 상수와 화면 라벨 함수 `meetingStatusLabel`, 값을 바꿀 때 함께 고칠 곳. admin-ui에는 없다.
 
 현재 작업에서 쓸 유틸의 하위 스킬을 찾고, 문서의 적용 프로젝트·경로·형식을 실제 코드와 대조한다. 공통 카탈로그에 있다는 사실만으로 모든 소비자 프로젝트에 같은 함수와 규칙이 있다고 가정하지 않는다.
