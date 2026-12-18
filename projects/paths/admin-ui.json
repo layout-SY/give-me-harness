@@ -272,6 +272,7 @@
         "hackathon-event-form-model": "src/pages/hackathon-event/lib/hackathon-event-form.model.ts"
       },
       "ui": {
+        "hackathon-event-css": "src/pages/hackathon-event/ui/hackathon-event.css",
         "hackathon-event-editor-view": "src/pages/hackathon-event/ui/hackathon-event-editor-view.tsx"
       }
     },
@@ -391,7 +392,10 @@
         "date-time-picker": "src/shared/ui/date-picker/date-time-picker.tsx",
         "date-time-range-field": "src/shared/ui/date-picker/date-time-range-field.tsx",
         "date-time-range-picker": "src/shared/ui/date-picker/date-time-range-picker.tsx",
-        "date-time-range-value": "src/shared/ui/date-picker/date-time-range.value.ts"
+        "date-time-range-value": "src/shared/ui/date-picker/date-time-range.value.ts",
+        "multi-range-calendar": "src/shared/ui/date-picker/multi-range-calendar.tsx",
+        "multi-range-calendar-css": "src/shared/ui/date-picker/multi-range-calendar.css",
+        "multi-range-calendar-value": "src/shared/ui/date-picker/multi-range-calendar.value.ts"
       },
       "date-range-picker": {
         "date-range-picker-css": "src/shared/ui/date-range-picker/date-range-picker.css",
@@ -494,6 +498,7 @@
     "menu-route-guard-test": "tests/menu-route-guard.test.mjs",
     "menu-route-map-test": "tests/menu-route-map.test.mjs",
     "menu-shell-groups-test": "tests/menu-shell-groups.test.mjs",
+    "multi-range-calendar-test": "tests/multi-range-calendar.test.mjs",
     "news-list-controller-test": "tests/news-list-controller.test.mjs",
     "npc-controller-test": "tests/npc-controller.test.mjs",
     "response-schema-parse-test": "tests/response-schema-parse.test.mjs",

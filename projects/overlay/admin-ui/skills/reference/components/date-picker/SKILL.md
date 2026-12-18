@@ -1,13 +1,15 @@
 ---
 name: component-date-picker
-description: {{PROJECT_NAME}}의 공용 단일 날짜 DatePicker, 날짜+시각 DateTimePicker, 기간 일시 DateTimeRangePicker(src/shared/ui/date-picker) 사용 및 수정 가이드. 날짜·일시 문자열 계약, 달력 안 시각 선택(calendarTime), 기간 일시 역순·미완성 되돌림, Popup 안 달력과 날짜 어댑터 공용 부품을 다룰 때 사용.
+description: {{PROJECT_NAME}}의 공용 단일 날짜 DatePicker, 날짜+시각 DateTimePicker, 기간 일시 DateTimeRangePicker, 여러 기간을 표시만 하는 인라인 달력 MultiRangeCalendar(src/shared/ui/date-picker) 사용 및 수정 가이드. 날짜·일시 문자열 계약, 달력 안 시각 선택(calendarTime), 기간 일시 역순·미완성 되돌림, 여러 기간 색칠 표시, Popup 안 달력과 날짜 어댑터 공용 부품을 다룰 때 사용.
 ---
 
-# DatePicker · DateTimePicker · DateTimeRangePicker
+# DatePicker · DateTimePicker · DateTimeRangePicker · MultiRangeCalendar
 
 ## 확인 범위
 
 2026-11-19 관리자 프로젝트 `sy-main` `4ee1c23`의 `{{PATH:common:shared.ui.date-picker.dir}}`, `{{PATH:common:shared.ui.date-range-picker.dir}}`, `{{PATH:admin-ui:tests.date-picker-value-test}}`를 읽어 확인했다. 설치본은 `@heroui/react`·`@heroui/styles` 3.2.4, `react-aria-components` 1.21.0이다. 팝오버를 연 뒤의 동작(시각 칸 반영, 바깥 클릭·Esc 뒤 값, Tab 순서, 포커스 링)은 브라우저에서 확인하지 않았다.
+
+`MultiRangeCalendar`는 2026-12-18 admin-ui `sy-main` `8e53ca6`(해커톤 운영 기간 캘린더 `hackathon-period-calendar` 병합)에서 확인했다. 어댑터 3파일, 소비처, `{{PATH:admin-ui:tests.multi-range-calendar-test}}`와 같은 설치본(`react-stately` 3.50.0 포함)을 읽었다. 칸 누름·드래그·Enter 무반응, hover 없음, 달 이동·방향키, 같은 날 반반 표시, 스크린리더 요약 읽기는 브라우저에서 확인하지 않았다.
 
 ## 대상
 
@@ -23,13 +25,17 @@ description: {{PROJECT_NAME}}의 공용 단일 날짜 DatePicker, 날짜+시각 
 - `{{PATH:admin-ui:shared.ui.date-picker.date-field-portal}}`: dialog 안 달력 portal 대상
 - `{{PATH:admin-ui:shared.ui.date-picker.date-field-escape-guard}}`: dialog 안 달력의 Esc keyup 차단
 - `{{PATH:common:shared.ui.date-picker.date-picker-css}}`, `date-field-box.css`, `date-field-time.css`, `date-time-range-field.css`
+- `{{PATH:admin-ui:shared.ui.date-picker.multi-range-calendar}}`: 여러 기간을 표시만 하는 인라인 달력 공개 컴포넌트와 `MultiRangeCalendarProps` 타입(`MultiRangeCalendarRange` 타입 재수출)
+- `{{PATH:admin-ui:shared.ui.date-picker.multi-range-calendar-value}}`: 표시 기간 정리(`toVisibleMultiRanges`)·칸 표시 조회(`getMultiRangeCellMarks`) 순수 함수. 공급자 import 없음
+- `{{PATH:admin-ui:shared.ui.date-picker.multi-range-calendar-css}}`: 달력 폭·칸 높이·기간 띠 색칠(색은 소비처 CSS 변수)
 
-`date-field-*`와 `date-picker.value.ts`는 `DateRangePicker`(`component-date-range-picker`)도 함께 쓰는 어댑터 내부 부품이다. 화면은 공개 컴포넌트 세 개만 import한다.
+`date-field-*`와 `date-picker.value.ts`는 `DateRangePicker`(`component-date-range-picker`)도 함께 쓰는 어댑터 내부 부품이다. 화면은 공개 컴포넌트 네 개만 import한다.
 
 ```ts
 import DatePicker from "~/shared/ui/date-picker/date-picker";
 import DateTimePicker from "~/shared/ui/date-picker/date-time-picker";
 import DateTimeRangePicker, { type DateTimeRangeValue } from "~/shared/ui/date-picker/date-time-range-picker";
+import MultiRangeCalendar, { type MultiRangeCalendarRange } from "~/shared/ui/date-picker/multi-range-calendar";
 ```
 
 ## 계약
@@ -101,7 +107,63 @@ import DateTimeRangePicker, { type DateTimeRangeValue } from "~/shared/ui/date-p
 />
 ```
 
-사용 예: `{{PATH:admin-ui:pages.hackathon-event.ui.hackathon-event-editor-view}}`(행사 운영 7개 기간, 보이는 행 이름을 `label`로 넘긴다). 이 화면 테스트는 `{{PATH:admin-ui:tests.hackathon-event-editor-view-test}}`다.
+사용 예: `{{PATH:admin-ui:pages.hackathon-event.ui.hackathon-event-editor-view}}`("행사 운영 기간 단계별 설정" 카드의 단계 7행. 행 머리는 순번·단계명이고 그 단계명을 `label`로 넘긴다). 이 화면 테스트는 `{{PATH:admin-ui:tests.hackathon-event-editor-view-test}}`다.
+
+## MultiRangeCalendar
+
+여러 기간을 한 달력(1개월, 이전/다음 달 이동)에 색으로 함께 **보이기만 하는** 인라인 달력이다. 날짜를 고를 수 없다. 모양은 `DateTimeRangePicker` 팝오버 달력(HeroUI `RangeCalendar`)과 같다. 도메인 지식이 없다. 라이브러리 연결은 공통 HeroUI 문서 admin-ui `### 날짜·시각 입력`의 인라인 `RangeCalendar` 항목을 함께 본다.
+
+| prop | 기본값 | 설명 |
+| --- | --- | --- |
+| `label` | 필수 | 달력 접근 이름. react-aria가 뒤에 보이는 달 이름을 붙인다(예: "행사 운영 기간 달력, 2026년 11월") |
+| `ranges` | 필수 | `{ start, end, tone, label }[]`. `start`·`end`는 `"YYYY-MM-DD"`(그날 포함). 날짜가 실재하지 않는 기간은 칠하지 않고 요약에도 넣지 않는다. 시작 > 종료면 바꿔 본다. 기간끼리 겹쳐도 그대로 받는다 |
+| `focusDate` | 필수 | 보여 줄 달의 기준일 `"YYYY-MM-DD"`(controlled). 실재하지 않는 날짜면 넘기지 않아 라이브러리 기본(오늘)이 된다 |
+| `onFocusDateChange` | 필수 | 이전/다음 달·방향키로 초점 날짜가 바뀔 때 `"YYYY-MM-DD"`. 소비처가 `focusDate`에 반영해야 달이 바뀐다 |
+
+동작:
+
+- 늘 읽기 전용이다. 내부에서 `RangeCalendar`에 `isReadOnly`를 넘기고 `value`·`onChange`를 쓰지 않는다. 칸을 누르거나 끌거나 Enter를 눌러도 아무 일이 없고, grid에 `aria-readonly="true"`가 붙으며, HeroUI가 칸 포인터를 꺼 hover 표시도 없다.
+- 이전/다음 달 버튼과 방향키 초점 이동은 된다. 읽기 전용 grid도 초점 날짜 칸 하나가 Tab 정지점이다.
+- 잠금(권한 없음·요청 중) prop은 없다. 늘 같은 표시 전용이라 소비처는 입력 칸만 잠근다.
+- 칸 data 속성(소비처 CSS용): `data-range-tone`(그 날짜를 포함하는 첫 기간, 시작일 순. 같으면 받은 순서), `data-range-tone-secondary`(같은 날 두 번째 기간. 세 번째부터 표시 안 함), `data-range-start`·`data-range-end`(첫 기간의 양 끝, `"true"`).
+- 색은 소비처 CSS가 tone별 변수로 정한다. 정하지 않으면 칠하지 않는다.
+  - `--multi-range-fill`: 채움. `[data-range-tone="<tone>"]`에서 정한다.
+  - `--multi-range-fill-secondary`: 같은 날 두 번째 기간(오른쪽 절반) 채움. `[data-range-tone-secondary="<tone>"]`에서 정한다.
+  - `--multi-range-ink`: 채운 칸 글자색. 기본 HeroUI 글자색.
+  - `--multi-range-edge`: 띠 테두리. 기본 없음.
+  - 크기 변수 `--multi-range-cell-height`: 칸 높이. 기본 2.75rem.
+- 같은 날 두 기간은 왼쪽 절반·오른쪽 절반으로 칠하고 모서리를 둥글리지 않는다. 채운 칸 안의 오늘 표시는 진한 채움 위 대비를 위해 글자색 기준 반투명 원으로 바꾼다. 다른 달 칸은 HeroUI가 흐리게 보인다.
+- 접근성: 칸 접근 이름은 라이브러리가 날짜로만 만들고 바꿀 공개 방법이 없다. 그래서 표시할 수 있는 기간의 `label`을 받은 순서대로 이어 화면에 보이지 않는 요약(`p.sr-only`, 달력 루트의 형제)으로 두고 루트 `aria-describedby`로 연결한다. 표시할 기간이 없으면 연결하지 않는다. `label`은 문장 단위로 끝나게 쓴다(예: "IDEA 접수 2026. 12. 11. ~ 2026. 12. 13.").
+- `value`를 넘기지 않는다. 라이브러리 선택 표시는 기간 하나만 보일 수 있고 tone을 줄 수 없어 기간 표시는 칸 data 속성이 맡는다. 기간끼리 겹침도 판정하지 않는다(같은 날 셋째 기간부터는 칸에 보이지 않고 요약에만 있다).
+
+사용 예(`{{PATH:admin-ui:pages.hackathon-event.ui.hackathon-event-editor-view}}`, "행사 운영 기간 단계별 설정" 카드):
+
+```tsx
+// ranges: controller 구간을 화면 단계 순서로 바꾼다. tone은 "<tone>-<toneStep>", label은 보이지 않는 요약 한 줄이다.
+// { start: range.startDate, end: range.endDate, tone: "idea-1", label: "IDEA 접수 2026. 12. 11. ~ 2026. 12. 13." }
+// 잠금 여부는 넘기지 않는다(늘 표시 전용). 단계 행 머리는 순번·단계명만 두고 색 칩은 없다.
+<div className="hackathon-event-schedule">
+  <div className="hackathon-event-schedule__calendar">
+    <MultiRangeCalendar
+      label={PERIOD_CALENDAR_TEXT.calendarLabel} // "행사 운영 기간 달력"
+      ranges={toCalendarRanges(periodFields, periodCalendar.ranges)}
+      focusDate={periodCalendar.focusDate}
+      onFocusDateChange={periodCalendar.onFocusDateChange}
+    />
+  </div>
+  <ol className="hackathon-event-periods">{/* 단계별 순번·단계명 + DateTimeRangePicker */}</ol>
+</div>
+```
+
+```css
+/* 소비처 CSS(hackathon-event.css): 달력 칸 tone별 색 변수 */
+.hackathon-event-schedule [data-range-tone="idea-1"] { --multi-range-fill: var(--clr-success-100); }
+.hackathon-event-schedule [data-range-tone-secondary="idea-1"] { --multi-range-fill-secondary: var(--clr-success-100); }
+.hackathon-event-schedule__calendar { --multi-range-cell-height: 3rem; }
+```
+
+- 소비처 배치: 어댑터 CSS는 달력을 감싼 칸 폭을 다 쓴다(HeroUI 기본 15.75rem 고정 폭을 풀었다). 최대 폭과 남는 폭의 자리는 소비처 grid가 정한다. 이 화면(`{{PATH:admin-ui:pages.hackathon-event.ui.hackathon-event-css}}`)은 `grid-template-columns: minmax(18rem, 32rem) minmax(22rem, 32rem)`과 `justify-content: start`로 오른쪽을 비운다. 달력 열 최소 18rem은 HeroUI 기본 폭 15.75rem에 표면 좌우 여백 2rem과 테두리를 더한 값이다. 카드 폭이 두 열 최소 폭보다 좁으면 달력과 목록을 감싼 본문만 `overflow-x: auto`로 가로 스크롤하고, 포커스 링이 잘리지 않게 그 영역에 `margin: -0.25rem; padding: 0.25rem`을 둔다. `DateTimeRangePicker` 팝오버는 body로 portal되어 이 스크롤 영역에 잘리지 않는다.
+- 사용처: 확인 명령 `git grep -l "date-picker/multi-range-calendar" -- src`. 확인 기준 결과는 `{{PATH:admin-ui:pages.hackathon-event.ui.hackathon-event-editor-view}}` 1개 파일이다. 보이는 달과 구간은 같은 page의 `use-hackathon-event-period-calendar.ts`(hook)와 `hackathon-event-period-calendar.model.ts`(lib)가 만든다.
 
 ## 사용 기준
 
@@ -109,6 +171,8 @@ import DateTimeRangePicker, { type DateTimeRangeValue } from "~/shared/ui/date-p
 - 기간 일시를 단일 `DateTimePicker` 두 개로 나눠 만들지 않는다.
 - 값은 화면·controller가 소유하는 문자열이다. 소비처는 라이브러리 날짜 타입을 알지 않는다.
 - 오류는 `error`와 화면 문구로 표시한다.
+- 여러 기간을 한 달력에 함께 색으로 보여 줘야 하면 `MultiRangeCalendar`를 쓴다. 값 입력은 각 기간의 `DateTimeRangePicker`가 맡고, 이 달력은 그 값을 보여 주기만 한다.
+- `MultiRangeCalendar`를 쓰면 색만으로 기간을 구분하지 않도록 보이는 범례(기간 이름·값)를 소비처가 둔다. 해커톤 화면은 단계 행의 순번·단계명과 입력 상자 값이 그 역할을 한다.
 
 ```tsx
 <span className="cp-field-label">종료일</span>
@@ -134,3 +198,14 @@ import DateTimeRangePicker, { type DateTimeRangeValue } from "~/shared/ui/date-p
 - 상자 테두리는 `date-field-box` 한 겹만 그린다. 기준은 공용 TextInput의 field 토큰이다. 시각 칸 상자도 `date-field-box`를 함께 붙인다.
 - `DateTimeRangePicker`의 class는 `date-time-range-field*`다. HeroUI 루트 class `date-range-picker`와 같은 이름을 쓰면 상자 안 요소가 세로로 쌓인다.
 - 팝오버를 연 뒤의 동작은 SSR 테스트로 확인되지 않는다. 바꾸면 화면에서 날짜 클릭 후 열림 유지, 시각 반영, 바깥 클릭·Esc 뒤 값, Tab 순서를 확인한다.
+- `MultiRangeCalendar`는 표시 전용이다. `isReadOnly`를 늘 넘기고 `isDisabled`로 바꾸지 않는다. `isDisabled`는 이전/다음 달 버튼까지 막는다(react-aria `useCalendarBase`).
+- 날짜 선택이 필요해지면 `MultiRangeCalendar`에 선택 prop을 더하기 전에 계약을 다시 정한다. 선택 기능은 이 컴포넌트를 만든 작업에서 한 번 만들었다가 사용자 요청으로 지웠다.
+- 칸 표시 조회는 `multi-range-calendar.value.ts`에 둔다. `.tsx`에서 소문자 함수를 export하면 `react-refresh/only-export-components` 오류가 난다. 바꾸면 `{{PATH:admin-ui:tests.multi-range-calendar-test}}`를 함께 고친다.
+- `multi-range-calendar.css`는 색을 정하지 않는다. tone 이름과 색 매핑은 소비처 CSS에 둔다. 칸 버튼(`.range-calendar__cell-button`)에는 box-shadow를 주지 않는다(HeroUI 포커스 링이 box-shadow다). 띠 테두리는 칸(바깥 요소)의 안쪽 그림자로 그린다.
+
+## 함께 고칠 테스트
+
+- `{{PATH:admin-ui:tests.date-picker-value-test}}`: 값 판정 순수 함수와 `DatePicker`·`DateTimePicker`·`DateTimeRangePicker`의 닫힌 상태 SSR markup.
+- `{{PATH:admin-ui:tests.multi-range-calendar-test}}`(10건): `multi-range-calendar.value.ts` 단위(표시 기간 정리, 칸 표시, 반반, 셋째 미표시)와 `MultiRangeCalendar` SSR(루트 class·접근 이름·보이는 달, 칸 data 속성, 늘 `aria-readonly="true"`인 grid, 이전/다음 달 버튼이 막히지 않음, 요약 연결과 기간이 없을 때 미연결). `data-today`는 실행일에 따라 바뀌어 단언하지 않는다.
+- `{{PATH:admin-ui:tests.hackathon-event-editor-view-test}}`(소비처): `DateTimeRangePicker` 행(값 있는 행만 지우기 버튼)과 큰 달력 연결(섹션 본문 순서, 접근 이름·칸 data 속성·요약 연결, 잠금과 관계없이 읽기 전용). 어댑터 markup(`data-slot`, 칸 접근 이름 형식)을 바꾸면 이 테스트의 helper도 함께 본다.
+- SSR로 확인되지 않는 항목(화면에서 확인): 칸 누름·드래그·Enter 무반응, hover 표시 없음, 이전/다음 달·방향키 이동, 같은 날 반반 표시, 진한 채움 글자 대비, 스크린리더 요약 읽기.

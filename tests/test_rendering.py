@@ -810,6 +810,36 @@ class RenderingTests(unittest.TestCase):
         index = user[".agents/skills/reference/utils/SKILL.md"].decode()
         self.assertIn("[필수 필드 파생](required-fields/SKILL.md)", index)
 
+    def test_admin_ui_multi_range_calendar_drafts_are_registered_against_merge_commit(self) -> None:
+        # 12-18: admin-ui hackathon-period-calendar(sy-main 8e53ca6) 초안 등록. 표시 전용 MultiRangeCalendar를
+        # admin-ui date-picker 문서와 공통 HeroUI 문서 admin-ui 절에 더하고, 작업 중 계획 번호·줄 번호는 남기지 않는다.
+        user = render_project(load_project("user-ui"))
+        admin = render_project(load_project("admin-ui"))
+        picker = ".agents/skills/reference/components/date-picker/SKILL.md"
+        heroui = ".agents/skills/reference/libraries/heroui/SKILL.md"
+        picker_text = admin[picker].decode()
+        for phrase in (
+            "## MultiRangeCalendar",
+            "`src/shared/ui/date-picker/multi-range-calendar.tsx`",
+            "`src/shared/ui/date-picker/multi-range-calendar.value.ts`",
+            "`--multi-range-fill-secondary`",
+            "`tests/multi-range-calendar.test.mjs`",
+            "`sy-main` `8e53ca6`",
+            "화면은 공개 컴포넌트 네 개만 import한다.",
+            "\"행사 운영 기간 단계별 설정\" 카드의 단계 7행",
+        ):
+            self.assertIn(phrase, picker_text)
+        self.assertNotIn("행사 운영 7개 기간", picker_text)
+        self.assertNotIn(picker, user)
+        for rendered in (user, admin):
+            text = rendered[heroui].decode()
+            self.assertIn("인라인 `RangeCalendar`, 읽기 전용(`MultiRangeCalendar`)", text)
+            self.assertIn("| `date-picker/multi-range-calendar.tsx` |", text)
+        for text in (picker_text, admin[heroui].decode()):
+            for stale in ("세션 초안", "중앙 미등록", "미커밋", "Watcher", "plan D", "plan.md", ".mjs:", "hackathon-period-calendar`, branch"):
+                self.assertNotIn(stale, text)
+            self.assertNotRegex(text, r"\b(?:C[13]|D(?:2[2-9]|3\d))\b")
+
     def test_project_overlay_is_rendered_with_project_metadata(self) -> None:
         # 공통 reference의 라이브러리·컴포넌트도 하위 폴더를 사용한다.
         # 디렉터리 깊이가 아닌 실제 프로젝트 overlay 원본을 검증한다.

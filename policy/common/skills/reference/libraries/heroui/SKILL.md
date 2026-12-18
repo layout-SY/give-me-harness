@@ -30,6 +30,7 @@ description: admin-ui·user-ui의 HeroUI v3 기반 shared/ui 어댑터를 재사
 | `date-picker/date-picker.tsx`·`date-time-picker.tsx` | 문자열 `value` → `DatePicker.Root value`(`parseDate`·`parseDateTime`, `useMemo`); 라이브러리 `onChange` → 문자열; `disabled`·`readOnly`·`error` → `isDisabled`·`isReadOnly`·`isInvalid`; `aria-required` → `isRequired`; `calendarTime` → `shouldCloseOnSelect={false}` + 팝오버 `TimeField`. 아래 `### 날짜·시각 입력` 참조 |
 | `date-picker/date-time-range-picker.tsx` | `{ startsAt, endsAt }` → 두 값이 모두 실재할 때만 `DateRangePicker.Root value`(`RangeValue`), 아니면 `null`; `shouldCloseOnSelect={false}` + 시작·종료 `TimeField`. 아래 `### 날짜·시각 입력` 참조 |
 | `date-range-picker/date-range-picker.tsx` | `Partial<DateRange>` → 두 날짜가 모두 실재할 때만 `RangeValue`, 아니면 `null`; `onChange`는 두 날짜 확정 때만. 아래 `### 날짜·시각 입력` 참조 |
+| `date-picker/multi-range-calendar.tsx` | 인라인 `RangeCalendar`, 표시 전용. `isReadOnly` 고정(`isDisabled`는 쓰지 않음); `value`·`onChange`는 넘기지 않음; `focusDate` → `focusedValue`(`parseDate`, `useMemo`, 실재하는 날짜일 때만), `onFocusChange` → `onFocusDateChange("YYYY-MM-DD")`; `ranges` → `RangeCalendar.Cell`의 `data-range-tone`·`data-range-tone-secondary`·`data-range-start`·`data-range-end`; 기간 요약(`p.sr-only`) → 루트 `aria-describedby`. 아래 `### 날짜·시각 입력` 참조 |
 
 페이지·기능은 라이브러리를 직접 import하지 않고 공용 어댑터를 사용한다. EC의 key 기반 계약은 `{{PATH:admin-ui:widgets.ec.ui.ec-select}}`가 index 기반 Dropdown을 감싼다. API key·DTO를 라이브러리 선택 상태로 직접 노출하지 않는다.
 
@@ -153,9 +154,33 @@ picker 루트와 닫힘:
 
 - 닫힌 상태 markup과 props 반영은 `{{PATH:admin-ui:tests.date-picker-value-test}}`의 SSR 렌더로 확인한다. 팝오버는 닫힌 상태에서 렌더되지 않고 `shouldCloseOnSelect`는 DOM 속성이 아니다. 날짜 클릭 후 열림 유지, 시각 반영, 바깥 클릭·Esc 뒤 값, Tab 순서는 화면에서 확인한다.
 
+인라인 `RangeCalendar`, 읽기 전용(`MultiRangeCalendar`):
+
+2026-12-18 admin-ui `sy-main` `8e53ca6`의 `{{PATH:admin-ui:shared.ui.date-picker.multi-range-calendar}}`·`multi-range-calendar.value.ts`·`multi-range-calendar.css`와 같은 설치본의 `range-calendar.js`·`range-calendar.css`(HeroUI), `Calendar.mjs`(react-aria-components), `useCalendarBase`·`useCalendarGrid`·`useCalendarCell`(react-aria), `useRangeCalendarState`(react-stately)를 확인했다. props·색 변수·사용 기준은 컴포넌트 스킬 `component-date-picker`의 `## MultiRangeCalendar`가 정본이다. 칸 누름 무반응, 달 이동·방향키, Tab 정지점은 브라우저에서 확인하지 않았다.
+
+- 팝오버 달력과 같은 구성(`Header`(`NavButton previous`·`Heading`·`NavButton next`) > `Grid` > `GridHeader`(`HeaderCell`) > `GridBody`(`Cell`))을 루트에서 `DateFieldLocale`(ko-KR)로 감싼다. `Cell`에 children을 주지 않는다.
+- 표시 전용은 `isReadOnly`로만 만든다. `useRangeCalendarState`의 `selectDate`가 바로 끝나 마우스·드래그·Enter 모두 선택되지 않는다. `useCalendarGrid`가 grid에 `aria-readonly="true"`를 붙이고, `useCalendarCell`이 칸 누름과 범위 안내를 끄며, HeroUI CSS가 `[aria-readonly="true"]` grid의 칸 포인터를 꺼(`pointer-events-none`) hover 표시도 없다. 이전/다음 달 버튼과 방향키 초점 이동은 된다. 읽기 전용 grid도 초점 날짜 칸 하나가 Tab 정지점이다.
+- `isDisabled`는 쓰지 않는다. `useCalendarBase`는 `isDisabled`이거나 보이는 범위가 잘못됐을 때 이전/다음 달 버튼을 막는다.
+- `value`를 넘기지 않는다. 라이브러리 선택 표시(`data-selected`)는 기간 하나만 보일 수 있고 tone을 줄 수 없다. 여러 기간 표시는 칸 data 속성과 어댑터 CSS 변수가 맡는다. 읽기 전용이라 `data-selected` 칸이 생기지 않으므로 어댑터 CSS에 선택 칸 제외 조건을 두지 않는다.
+- `focusedValue`를 controlled로 넘기면 이전/다음 달 버튼·방향키가 `onFocusChange`로 온다. 소비처가 반영하지 않으면 보이는 달이 원래 달로 돌아간다. `focusedValue`는 실재하는 날짜일 때만 `parseDate`로 만든다(아니면 넘기지 않아 라이브러리 기본 오늘).
+- 칸(`CalendarCell`)은 `filterDOMProps`로 `data-*`·전역 속성만 DOM에 넘기고 `aria-label`·`aria-describedby`는 버린다. 칸 접근 이름은 `useCalendarCell`이 날짜로 만든다(ko-KR 예: "2026년 11월 3일 화요일"). 기간 이름은 `useCalendarBase`가 받는 루트 `aria-describedby`에 연결한 요약으로 전한다.
+- 루트 접근 이름은 `aria-label` 뒤에 react-aria가 보이는 달 이름을 붙인다(예: "행사 운영 기간 달력, 2026년 11월").
+- `.range-calendar`는 `w-63 max-w-63`(15.75rem) 고정이다. layer 밖 어댑터 CSS에서 `width: 100%; max-width: none`으로 덮는다(최대 폭은 소비처 배치가 정한다). 칸 버튼은 `aspect-square w-full`이라 넓은 달력에서 칸이 커진다. `aspect-ratio: auto`와 높이(`--multi-range-cell-height`, 기본 2.75rem)로 고정한다.
+- 칸 버튼(`.range-calendar__cell-button`)의 포커스 링은 Tailwind ring(box-shadow)이다. 칸 색칠·테두리는 칸(`.range-calendar__cell`)에 두고 칸 버튼에는 box-shadow를 주지 않는다.
+
+```tsx
+// 어댑터 내부(multi-range-calendar.tsx). 화면은 공개 컴포넌트만 import한다.
+<RangeCalendar className="multi-range-calendar__calendar" aria-label={label} aria-describedby={summary === "" ? undefined : summaryId} focusedValue={focusedValue} onFocusChange={(date) => onFocusDateChange(toDatePickerValue("date", date.toString()))} isReadOnly>
+  {/* Header·Grid는 팝오버 달력과 같다 */}
+  <RangeCalendar.Cell date={date} className="multi-range-calendar__cell" data-range-tone={marks?.tone} data-range-tone-secondary={marks?.secondaryTone ?? undefined} data-range-start={marks?.isStart || undefined} data-range-end={marks?.isEnd || undefined} />
+</RangeCalendar>
+```
+
+- SSR(`renderToString`) 확인은 `{{PATH:admin-ui:tests.multi-range-calendar-test}}`다. grid `aria-readonly="true"`, 이전/다음 달 버튼에 `disabled`·`aria-disabled`·`data-disabled`가 없음, 칸 data 속성, 요약 연결을 본다.
+
 ### 변경·검증
 
-어댑터에서 의존을 관리하고 기존 호출 계약을 유지한다. 버전 갱신 시 lockfile, export, 스타일 순서, 선택·disabled·pending·모달 닫힘·키보드 접근성을 확인한다. 날짜 어댑터는 `TimeField`·`DatePicker`·`DateRangePicker` export, `UNSTABLE_portalContainer`, `shouldCloseOnSelect`, picker 상태 context 멤버 이름(`timeValue`·`setTimeValue`·`timeRange`·`setTime`·`setTimeRange`)을 다시 확인한다. Select는 `fullWidth` 변형 class, `.select__value` 글자 크기, trigger 여백과 `--trigger-width`를 다시 확인한다(`### Select 내용 폭(fitContent)`). 포맷 후 lint·build를 실행하며 빌드 통과만으로 화면·접근성 검증을 완료 처리하지 않는다.
+어댑터에서 의존을 관리하고 기존 호출 계약을 유지한다. 버전 갱신 시 lockfile, export, 스타일 순서, 선택·disabled·pending·모달 닫힘·키보드 접근성을 확인한다. 날짜 어댑터는 `TimeField`·`DatePicker`·`DateRangePicker` export, `UNSTABLE_portalContainer`, `shouldCloseOnSelect`, picker 상태 context 멤버 이름(`timeValue`·`setTimeValue`·`timeRange`·`setTime`·`setTimeRange`)을 다시 확인한다. 인라인 `RangeCalendar`(`MultiRangeCalendar`)는 `isReadOnly` 처리(`selectDate`, grid `aria-readonly`, 칸 `pointer-events-none`), 이전/다음 달 버튼이 막히는 조건, 칸 `filterDOMProps` 범위, `.range-calendar` 고정 폭 class를 다시 확인한다. Select는 `fullWidth` 변형 class, `.select__value` 글자 크기, trigger 여백과 `--trigger-width`를 다시 확인한다(`### Select 내용 폭(fitContent)`). 포맷 후 lint·build를 실행하며 빌드 통과만으로 화면·접근성 검증을 완료 처리하지 않는다.
 
 ## user-ui
 
